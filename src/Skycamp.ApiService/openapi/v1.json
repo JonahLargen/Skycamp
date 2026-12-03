@@ -291,6 +291,10 @@
       "GetAllAccessProjectsResponse": {
         "additionalProperties": false,
         "properties": {
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          },
           "projects": {
             "items": {
               "$ref": "#/components/schemas/GetAllAccessProjectsResponseProject"
@@ -545,6 +549,89 @@
         },
         "required": [
           "userId"
+        ],
+        "type": "object"
+      },
+      "GetMyTodosRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "GetMyTodosResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          },
+          "todos": {
+            "items": {
+              "$ref": "#/components/schemas/GetMyTodosResponseTodo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "todos"
+        ],
+        "type": "object"
+      },
+      "GetMyTodosResponseTodo": {
+        "additionalProperties": false,
+        "properties": {
+          "completedUtc": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "createdUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dueDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "guid",
+            "type": "string"
+          },
+          "isCompleted": {
+            "type": "boolean"
+          },
+          "lastUpdatedUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "projectId": {
+            "format": "guid",
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "projectRoleName": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "projectId",
+          "projectName",
+          "projectRoleName",
+          "text",
+          "isCompleted"
         ],
         "type": "object"
       },
@@ -826,6 +913,10 @@
       "GetProjectsByWorkspaceIdResponse": {
         "additionalProperties": false,
         "properties": {
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          },
           "projects": {
             "items": {
               "$ref": "#/components/schemas/GetProjectsByWorkspaceIdResponseItem"
@@ -1133,12 +1224,20 @@
         ],
         "type": "object"
       },
-      "GetWorkspacesByIdResponse": {
+      "GetWorkspacesRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "GetWorkspacesResponse": {
         "additionalProperties": false,
         "properties": {
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          },
           "workspaces": {
             "items": {
-              "$ref": "#/components/schemas/GetWorkspacesByIdResponseItem"
+              "$ref": "#/components/schemas/GetWorkspacesResponseItem"
             },
             "type": "array"
           }
@@ -1148,7 +1247,7 @@
         ],
         "type": "object"
       },
-      "GetWorkspacesByIdResponseItem": {
+      "GetWorkspacesResponseItem": {
         "additionalProperties": false,
         "properties": {
           "createUserDisplayName": {
@@ -1253,6 +1352,20 @@
           "isCompleted"
         ],
         "type": "object"
+      },
+      "MyTodosStatus": {
+        "description": "",
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "x-enumNames": [
+          "All",
+          "Open",
+          "Completed"
+        ]
       },
       "NotificationType": {
         "description": "",
@@ -1962,14 +2075,33 @@
     },
     "/projectmanagement/workspaces/v1": {
       "get": {
-        "description": "Retrieves all workspaces accessible to the user.",
+        "description": "Retrieves the workspaces the caller belongs to, one page at a time.",
         "operationId": "GetWorkspacesV1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "format": "int32",
+              "nullable": true,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GetWorkspacesByIdResponse"
+                  "$ref": "#/components/schemas/GetWorkspacesResponse"
                 }
               }
             },
@@ -1984,7 +2116,7 @@
             "JWTBearerAuth": []
           }
         ],
-        "summary": "Get all workspaces",
+        "summary": "Get workspaces",
         "tags": [
           "Projectmanagement"
         ]
@@ -2396,7 +2528,7 @@
     },
     "/projectmanagement/workspaces/{workspaceId}/all-access-projects/v1": {
       "get": {
-        "description": "Retrieves all projects marked as all-access in the workspace that the user is not already a member of.",
+        "description": "Retrieves the all-access projects of the workspace that the user is not already a member of, one page at a time.",
         "operationId": "GetAllAccessProjectsV1",
         "parameters": [
           {
@@ -2405,6 +2537,23 @@
             "required": true,
             "schema": {
               "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "format": "int32",
+              "nullable": true,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "nullable": true,
               "type": "string"
             }
           }
@@ -2437,7 +2586,7 @@
     },
     "/projectmanagement/workspaces/{workspaceId}/projects/v1": {
       "get": {
-        "description": "Retrieves all projects within a specific workspace.",
+        "description": "Retrieves the projects of a workspace that the caller belongs to, one page at a time.",
         "operationId": "GetProjectsByWorkspaceIdV1",
         "parameters": [
           {
@@ -2500,6 +2649,23 @@
               ],
               "nullable": true
             }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "format": "int32",
+              "nullable": true,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2522,7 +2688,7 @@
             "JWTBearerAuth": []
           }
         ],
-        "summary": "Get all projects by workspace ID",
+        "summary": "Get projects by workspace ID",
         "tags": [
           "Projectmanagement"
         ]
@@ -4653,6 +4819,94 @@
           }
         ],
         "summary": "Update a todo",
+        "tags": [
+          "Todomanagement"
+        ]
+      }
+    },
+    "/todomanagement/workspaces/{workspaceId}/my-todos/v1": {
+      "get": {
+        "description": "Retrieves the todos assigned to the caller in the active projects they belong to, one page at a time and by due date. Undated todos sort last and match no due date range.",
+        "operationId": "GetMyTodosV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/MyTodosStatus"
+                }
+              ],
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "dueFrom",
+            "schema": {
+              "format": "date",
+              "nullable": true,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dueTo",
+            "schema": {
+              "format": "date",
+              "nullable": true,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "format": "int32",
+              "nullable": true,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetMyTodosResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Get the caller\u0027s todos in a workspace",
         "tags": [
           "Todomanagement"
         ]

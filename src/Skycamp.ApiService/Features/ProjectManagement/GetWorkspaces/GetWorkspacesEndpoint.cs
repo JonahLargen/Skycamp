@@ -1,9 +1,9 @@
 using Skycamp.ApiService.Common.Endpoints;
 using Skycamp.ApiService.Common.Http;
 
-namespace Skycamp.ApiService.Features.ProjectManagement.GetWorkspacesById;
+namespace Skycamp.ApiService.Features.ProjectManagement.GetWorkspaces;
 
-public sealed class GetWorkspacesByIdEndpoint : MessageEndpointWithoutRequest<GetWorkspacesByIdResponse, GetWorkspacesByIdQuery, GetWorkspacesByIdResult>
+public sealed class GetWorkspacesEndpoint : MessageEndpoint<GetWorkspacesRequest, GetWorkspacesResponse, GetWorkspacesQuery, GetWorkspacesResult>
 {
     public override void Configure()
     {
@@ -17,16 +17,17 @@ public sealed class GetWorkspacesByIdEndpoint : MessageEndpointWithoutRequest<Ge
 
         Summary(s =>
         {
-            s.Summary = "Get all workspaces";
-            s.Description = "Retrieves all workspaces accessible to the user.";
+            s.Summary = "Get workspaces";
+            s.Description = "Retrieves the workspaces the caller belongs to, one page at a time.";
         });
     }
 
-    public override GetWorkspacesByIdResponse MapFromResult(GetWorkspacesByIdResult e)
+    public override GetWorkspacesResponse MapFromResult(GetWorkspacesResult e)
     {
-        return new GetWorkspacesByIdResponse
+        return new GetWorkspacesResponse
         {
-            Workspaces = e.Workspaces.Select(w => new GetWorkspacesByIdResponseItem
+            NextCursor = e.NextCursor,
+            Workspaces = e.Workspaces.Select(w => new GetWorkspacesResponseItem
             {
                 Id = w.Id,
                 Version = EntityVersion.Format(w.RowVersion),
@@ -42,18 +43,29 @@ public sealed class GetWorkspacesByIdEndpoint : MessageEndpointWithoutRequest<Ge
         };
     }
 
-    public override GetWorkspacesByIdQuery MapToMessage()
+    public override GetWorkspacesQuery MapToMessage(GetWorkspacesRequest r)
     {
-        return new GetWorkspacesByIdQuery();
+        return new GetWorkspacesQuery
+        {
+            Limit = r.Limit ?? 100,
+            Cursor = r.Cursor
+        };
     }
 }
 
-public sealed record GetWorkspacesByIdResponse
+public sealed record GetWorkspacesRequest
 {
-    public required List<GetWorkspacesByIdResponseItem> Workspaces { get; init; }
+    public int? Limit { get; init; }
+    public string? Cursor { get; init; }
 }
 
-public sealed record GetWorkspacesByIdResponseItem
+public sealed record GetWorkspacesResponse
+{
+    public required List<GetWorkspacesResponseItem> Workspaces { get; init; }
+    public string? NextCursor { get; init; }
+}
+
+public sealed record GetWorkspacesResponseItem
 {
     public required Guid Id { get; init; }
     public required string Version { get; init; }
