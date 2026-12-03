@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Skycamp.ApiService.Common.Boards;
 using Skycamp.ApiService.Common.Cqrs;
 using Skycamp.ApiService.Common.Errors;
 using Skycamp.ApiService.Common.Http;
@@ -30,10 +31,12 @@ public sealed record ToggleTodoCompleteResult
     public required bool IsCompleted { get; set; }
 }
 
-public sealed class ToggleTodoCompleteCommandHandler(ApplicationDbContext dbContext, AccessGuard access, TimeProvider timeProvider) : ICommandHandler<ToggleTodoCompleteCommand, ToggleTodoCompleteResult>
+public sealed class ToggleTodoCompleteCommandHandler(ApplicationDbContext dbContext, AccessGuard access, CardPlacement placement, TimeProvider timeProvider) : ICommandHandler<ToggleTodoCompleteCommand, ToggleTodoCompleteResult>
 {
     public async Task<ToggleTodoCompleteResult> ExecuteAsync(ToggleTodoCompleteCommand command, CancellationToken ct = default)
     {
+        await placement.LockBoardOfTodoAsync(command.TodoId, ct);
+
         var (project, _, user) = await access.RequireProjectOfTodoAsync(command.TodoId, Permission.EditTodos, ct);
 
         if (project.ArchivedUtc != null)
@@ -48,9 +51,13 @@ public sealed class ToggleTodoCompleteCommandHandler(ApplicationDbContext dbCont
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
-        todo.IsCompleted = !todo.IsCompleted;
-        todo.CompletedUtc = todo.IsCompleted ? now : null;
-        todo.LastUpdatedUtc = now;
+        var column = todo.IsCompleted
+            ? await placement.GetFirstOpenColumnAsync(project.Id, ct)
+            : await placement.GetDoneColumnAsync(project.Id, ct);
+
+        await placement.RequireRoomAsync(column, added: 1, ct);
+
+        todo.Place(column, await placement.RankAtEndAsync(column.Id, todo, ct), now);
 
         if (todo.IsCompleted)
         {

@@ -18,7 +18,7 @@ namespace Skycamp.ApiService.IntegrationTests;
 
 public sealed class CachingTests(ApiFixture fixture) : ApiTest(fixture)
 {
-    public static TheoryData<string> CachedEndpoints() => ["GetWorkspaceUsersV1", "GetProjectByIdV1", "GetTodosByProjectV1"];
+    public static TheoryData<string> CachedEndpoints() => ["GetWorkspaceUsersV1", "GetProjectByIdV1", "GetTodosByProjectV1", "GetBoardV1"];
 
     [Fact]
     public async Task Concurrent_requests_on_two_hosts_load_once()

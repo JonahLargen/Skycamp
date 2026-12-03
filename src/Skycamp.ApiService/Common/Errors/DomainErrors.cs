@@ -37,6 +37,18 @@ public static class TodoErrors
     public static readonly DomainError AssigneeNotMember = new("todo-assignee-not-member", ErrorKind.Invalid, "Assignee must be a member of the project.");
 }
 
+public static class BoardErrors
+{
+    public static readonly DomainError ColumnNotFound = new("board-column-not-found", ErrorKind.NotFound, "Column does not exist.");
+    public static readonly DomainError WipLimitReached = new("board-wip-limit-reached", ErrorKind.Conflict, "The column's work in progress limit does not allow more todos.");
+    public static readonly DomainError NeighborMoved = new("board-neighbor-moved", ErrorKind.Conflict, "The neighboring todos are no longer in this column. Reload the board and try again.");
+    public static readonly DomainError TooManyColumns = new("board-too-many-columns", ErrorKind.Conflict, "A board can have at most 20 columns.");
+    public static readonly DomainError ColumnsChanged = new("board-columns-changed", ErrorKind.Conflict, "The order must name every column of the board once. Reload the board and try again.");
+    public static readonly DomainError DoneColumnProtected = new("board-done-column-protected", ErrorKind.Conflict, "The done column cannot be deleted or limited.");
+    public static readonly DomainError OpenColumnRequired = new("board-open-column-required", ErrorKind.Invalid, "The column must not be the done column.");
+    public static readonly DomainError OtherColumnRequired = new("board-other-column-required", ErrorKind.Invalid, "The todos must go to another column.");
+}
+
 public static class VersionErrors
 {
     public static readonly DomainError Required = new("version-required", ErrorKind.PreconditionRequired, "Send the version the change is based on in If-Match.");

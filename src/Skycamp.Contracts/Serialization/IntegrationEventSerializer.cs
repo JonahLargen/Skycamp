@@ -16,6 +16,7 @@ public static class IntegrationEventSerializer
         IntegrationEventJsonContext.Default.TodoUncompletedEventV1,
         IntegrationEventJsonContext.Default.TodoTextEditedEventV1,
         IntegrationEventJsonContext.Default.TodoDueDateChangedEventV1,
+        IntegrationEventJsonContext.Default.TodoMovedEventV1,
         IntegrationEventJsonContext.Default.TodoDeletedEventV1
     }.ToFrozenDictionary(
         typeInfo => typeInfo.Type.GetCustomAttribute<EventTypeAttribute>()?.Name

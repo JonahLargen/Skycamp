@@ -16,6 +16,7 @@ public sealed class IdempotencyTests(ApiFixture fixture) : ApiTest(fixture)
     [InlineData("CreateWorkspaceV1")]
     [InlineData("CreateProjectV1")]
     [InlineData("CreateTodoV1")]
+    [InlineData("CreateBoardColumnV1")]
     public async Task Repeated_create_returns_the_stored_response(string endpointName)
     {
         var endpoint = EndpointCatalog.All[endpointName];

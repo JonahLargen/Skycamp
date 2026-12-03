@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Skycamp.ApiService.Common.Boards;
 using Skycamp.ApiService.Common.Cqrs;
 using Skycamp.ApiService.Common.Errors;
 using Skycamp.ApiService.Common.Security;
@@ -19,6 +20,7 @@ public sealed record CreateTodoCommand : ICommand<CreateTodoResult>, IIdempotent
     public DateOnly? DueDate { get; set; }
     public string? PrimaryAssigneeId { get; set; }
     public string? Notes { get; set; }
+    public Guid? ColumnId { get; init; }
 }
 
 public sealed class CreateTodoCommandValidator : AbstractValidator<CreateTodoCommand>
@@ -43,10 +45,12 @@ public sealed record CreateTodoResult
     public required Guid Id { get; set; }
 }
 
-public sealed class CreateTodoCommandHandler(ApplicationDbContext dbContext, AccessGuard access, TimeProvider timeProvider) : ICommandHandler<CreateTodoCommand, CreateTodoResult>
+public sealed class CreateTodoCommandHandler(ApplicationDbContext dbContext, AccessGuard access, CardPlacement placement, TimeProvider timeProvider) : ICommandHandler<CreateTodoCommand, CreateTodoResult>
 {
     public async Task<CreateTodoResult> ExecuteAsync(CreateTodoCommand command, CancellationToken ct = default)
     {
+        await placement.LockBoardAsync(command.ProjectId, ct);
+
         var (project, _, user) = await access.RequireProjectAsync(command.ProjectId, Permission.EditTodos, ct);
 
         if (project.ArchivedUtc != null)
@@ -67,9 +71,22 @@ public sealed class CreateTodoCommandHandler(ApplicationDbContext dbContext, Acc
                 ?? throw new DomainException(TodoErrors.AssigneeNotMember);
         }
 
+        var column = command.ColumnId is { } columnId
+            ? await placement.GetColumnAsync(project.Id, columnId, ct)
+            : await placement.GetFirstOpenColumnAsync(project.Id, ct);
+
+        if (column.IsDone)
+        {
+            throw new DomainException(BoardErrors.OpenColumnRequired);
+        }
+
+        await placement.RequireRoomAsync(column, added: 1, ct);
+
         var todo = new Todo
         {
             ProjectId = project.Id,
+            ColumnId = column.Id,
+            Rank = await placement.RankAtEndAsync(column.Id, moving: null, ct),
             Text = command.Text.Trim(),
             DueDate = command.DueDate,
             PrimaryAssigneeId = primaryAssignee?.Id,

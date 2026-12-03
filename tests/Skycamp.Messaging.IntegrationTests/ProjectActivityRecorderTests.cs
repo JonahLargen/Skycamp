@@ -25,6 +25,7 @@ public sealed class ProjectActivityRecorderTests(ContainersFixture containers) :
             new TodoUncompletedEventV1 { EventId = Guid.CreateVersion7(), OccurredUtc = At(2), WorkspaceId = workspace.Id, ProjectId = project.Id, ProjectName = "Apollo", ActorUserId = user.Id, ActorDisplayName = "Ada", TodoId = template.TodoId, Text = "Launch" },
             new TodoTextEditedEventV1 { EventId = Guid.CreateVersion7(), OccurredUtc = At(3), WorkspaceId = workspace.Id, ProjectId = project.Id, ProjectName = "Apollo", ActorUserId = user.Id, ActorDisplayName = "Ada", TodoId = template.TodoId, OldText = "Launch", NewText = "Land" },
             new TodoDueDateChangedEventV1 { EventId = Guid.CreateVersion7(), OccurredUtc = At(4), WorkspaceId = workspace.Id, ProjectId = project.Id, ProjectName = "Apollo", ActorUserId = user.Id, ActorDisplayName = "Ada", TodoId = template.TodoId, Text = "Land" },
+            TestEvents.TodoMoved(project.Id, "Land", user.Id, At(5)),
             new TodoDeletedEventV1 { EventId = Guid.CreateVersion7(), OccurredUtc = At(5), WorkspaceId = workspace.Id, ProjectId = project.Id, ProjectName = "Apollo", ActorUserId = user.Id, ActorDisplayName = "Ada", TodoId = template.TodoId, Text = "Land" }
         ];
 
@@ -42,6 +43,7 @@ public sealed class ProjectActivityRecorderTests(ContainersFixture containers) :
         Assert.Equal("Launch", activities["TodoUncompleted"].Message);
         Assert.Equal("Land", activities["TodoTextEdited"].Message);
         Assert.Equal("Land", activities["TodoDueDateChanged"].Message);
+        Assert.Equal("Land (Review)", activities["TodoMoved"].Message);
         Assert.Equal("Land", activities["TodoDeleted"].Message);
         Assert.Equal(events[0].OccurredUtc, activities["ProjectCreated"].OccurredUtc);
         Assert.Equal(At(5), activities["TodoDeleted"].OccurredUtc);
@@ -51,6 +53,18 @@ public sealed class ProjectActivityRecorderTests(ContainersFixture containers) :
             Assert.Equal("Ada", a.UserDisplayName);
             Assert.Equal(user.AvatarUrl, a.UserAvatarUrl);
         });
+    }
+
+    [Fact]
+    public async Task Moves_within_a_column_or_with_a_completion_are_not_recorded()
+    {
+        var (project, integrationEvent) = await ArrangeAsync();
+        var moved = TestEvents.TodoMoved(project.Id, "Launch", integrationEvent.ActorUserId, At(1));
+
+        await RecordAsync(moved with { ToColumnId = moved.FromColumnId });
+        await RecordAsync(moved with { EventId = Guid.CreateVersion7(), ChangedCompletion = true });
+
+        Assert.Empty(await GetActivitiesAsync(project.Id));
     }
 
     [Fact]

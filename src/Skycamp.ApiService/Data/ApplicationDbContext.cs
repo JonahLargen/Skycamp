@@ -15,6 +15,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IDataPro
     public DbSet<Workspace> Workspaces => Set<Workspace>();
     public DbSet<WorkspaceUser> WorkspaceUsers => Set<WorkspaceUser>();
     public DbSet<WorkspaceRole> WorkspaceRoles => Set<WorkspaceRole>();
+    public DbSet<BoardColumn> BoardColumns => Set<BoardColumn>();
     public DbSet<Todo> Todos => Set<Todo>();
     public DbSet<ProjectActivity> ProjectActivities => Set<ProjectActivity>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();

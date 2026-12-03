@@ -132,6 +132,7 @@ public sealed class TodoTests(ApiFixture fixture) : ApiTest(fixture)
     [Theory]
     [InlineData("UpdateTodoV1")]
     [InlineData("ToggleTodoCompleteV1")]
+    [InlineData("MoveTodoV1")]
     [InlineData("DeleteTodoV1")]
     public async Task Concurrent_change_is_a_conflict_and_emits_nothing(string endpointName)
     {
