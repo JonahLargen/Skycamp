@@ -18,7 +18,7 @@ public sealed class GetAllAccessProjectsEndpoint : MessageEndpoint<GetAllAccessP
         Summary(s =>
         {
             s.Summary = "Gets all-access projects in a workspace that the user can join.";
-            s.Description = "Retrieves all projects marked as all-access in the workspace that the user is not already a member of.";
+            s.Description = "Retrieves the all-access projects of the workspace that the user is not already a member of, one page at a time.";
         });
     }
 
@@ -26,7 +26,9 @@ public sealed class GetAllAccessProjectsEndpoint : MessageEndpoint<GetAllAccessP
     {
         return new GetAllAccessProjectsQuery()
         {
-            WorkspaceId = r.WorkspaceId
+            WorkspaceId = r.WorkspaceId,
+            Limit = r.Limit ?? 100,
+            Cursor = r.Cursor
         };
     }
 
@@ -34,6 +36,7 @@ public sealed class GetAllAccessProjectsEndpoint : MessageEndpoint<GetAllAccessP
     {
         return new GetAllAccessProjectsResponse()
         {
+            NextCursor = e.NextCursor,
             Projects = e.Projects.Select(p => new GetAllAccessProjectsResponseProject()
             {
                 Id = p.Id,
@@ -50,11 +53,14 @@ public sealed class GetAllAccessProjectsEndpoint : MessageEndpoint<GetAllAccessP
 public sealed record GetAllAccessProjectsRequest
 {
     public Guid WorkspaceId { get; init; }
+    public int? Limit { get; init; }
+    public string? Cursor { get; init; }
 }
 
 public sealed record GetAllAccessProjectsResponse
 {
     public List<GetAllAccessProjectsResponseProject> Projects { get; init; } = [];
+    public string? NextCursor { get; init; }
 }
 
 public sealed record GetAllAccessProjectsResponseProject

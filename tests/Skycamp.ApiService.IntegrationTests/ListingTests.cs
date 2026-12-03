@@ -236,6 +236,82 @@ public sealed class ListingTests(ApiFixture fixture) : ApiTest(fixture)
         await AssertProblemAsync(response, "validation-failed");
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("sort=name")]
+    [InlineData("sort=name&order=desc")]
+    [InlineData("sort=created")]
+    [InlineData("sort=lastUpdated&order=desc")]
+    [InlineData("sort=endDate")]
+    [InlineData("sort=endDate&order=desc")]
+    [InlineData("status=active&search=project")]
+    public async Task Pages_of_projects_join_into_the_whole_list(string parameters)
+    {
+        await SeedProjectsAsync(17, Actor.Viewer);
+
+        var whole = await GetPageAsync($"{WorkspaceUrl}/projects?{parameters}", "projects");
+        var pages = await GetAllAsync($"{WorkspaceUrl}/projects?{parameters}&limit=3", "projects");
+
+        Assert.InRange(whole.Ids.Count, 10, 19);
+        Assert.Null(whole.Next);
+        Assert.Equal(whole.Ids, pages);
+    }
+
+    [Fact]
+    public async Task Pages_of_all_access_projects_join_into_the_whole_list()
+    {
+        await SeedProjectsAsync(8, Actor.Owner);
+
+        var whole = await GetPageAsync($"{WorkspaceUrl}/all-access-projects?limit=100", "projects");
+        var pages = await GetAllAsync($"{WorkspaceUrl}/all-access-projects?limit=3", "projects");
+
+        Assert.Equal(8, whole.Ids.Count);
+        Assert.Equal(whole.Ids, pages);
+    }
+
+    [Fact]
+    public async Task Pages_of_workspaces_join_into_the_whole_list()
+    {
+        await using (var db = Fixture.CreateDbContext())
+        {
+            db.AddRange(Enumerable.Range(0, 8).Select(i => new WorkspaceUser
+            {
+                Workspace = new Workspace { Name = $"Workspace {i / 3}", CreateUserId = World.UserId(Actor.Owner) },
+                UserId = World.UserId(Actor.Viewer),
+                RoleName = Role.Viewer
+            }));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var whole = await GetPageAsync("/projectmanagement/workspaces?limit=100", "workspaces");
+        var pages = await GetAllAsync("/projectmanagement/workspaces?limit=3", "workspaces");
+
+        Assert.Equal(9, whole.Ids.Count);
+        Assert.Equal(whole.Ids, pages);
+    }
+
+    [Theory]
+    [InlineData("projects")]
+    [InlineData("all-access-projects")]
+    [InlineData("")]
+    public async Task Invalid_limit_or_cursor_of_a_listing_is_rejected(string listing)
+    {
+        var path = listing == "" ? "/projectmanagement/workspaces" : $"{WorkspaceUrl}/{listing}";
+
+        await AssertProblemAsync(await SendAsync(Actor.Owner, HttpMethod.Get, $"{path}?limit=101"), "validation-failed");
+        await AssertProblemAsync(await SendAsync(Actor.Owner, HttpMethod.Get, $"{path}?cursor=nonsense"), "cursor-invalid");
+    }
+
+    [Fact]
+    public async Task Project_cursor_fits_neither_another_caller_nor_another_order()
+    {
+        await SeedProjectsAsync(4, Actor.Viewer);
+        var cursor = (await GetPageAsync($"{WorkspaceUrl}/projects?limit=2", "projects")).Next;
+
+        await AssertProblemAsync(await SendAsync(Actor.Owner, HttpMethod.Get, $"{WorkspaceUrl}/projects?cursor={cursor}"), "cursor-invalid");
+        await AssertProblemAsync(await SendAsync(Actor.Viewer, HttpMethod.Get, $"{WorkspaceUrl}/projects?sort=name&cursor={cursor}"), "cursor-invalid");
+    }
+
     private async Task<List<Guid>> GetAllAsync(string path, string list)
     {
         var ids = new List<Guid>();
@@ -276,6 +352,31 @@ public sealed class ListingTests(ApiFixture fixture) : ApiTest(fixture)
             DueDate = i % 2 == 0 ? new DateOnly(2031, 1, 1 + (i % 5)) : null,
             CreatedUtc = _start.AddMinutes(i / 2),
             CreateUserId = World.UserId(Actor.Owner)
+        }));
+
+        await db.SaveChangesAsync(Ct);
+    }
+
+    private async Task SeedProjectsAsync(int count, Actor member)
+    {
+        await using var db = Fixture.CreateDbContext();
+
+        db.AddRange(Enumerable.Range(0, count).Select(i => new ProjectUser
+        {
+            Project = new Project
+            {
+                WorkspaceId = World.WorkspaceId,
+                Name = $"Project {i % 4}",
+                IsAllAccess = true,
+                CreateUserId = World.UserId(Actor.Owner),
+                CreatedUtc = _start.AddMinutes(i / 3),
+                LastUpdatedUtc = _start.AddMinutes(-i / 3),
+                ArchivedUtc = i % 5 == 0 ? _start : null,
+                EndDate = i % 3 == 0 ? null : new DateOnly(2031, 1, 1 + (i % 4))
+            },
+            UserId = World.UserId(member),
+            RoleName = Role.Viewer,
+            IsFavorite = i % 3 == 0
         }));
 
         await db.SaveChangesAsync(Ct);

@@ -77,7 +77,7 @@ public sealed class CacheInvalidationInterceptor(CacheGenerations generations) :
             return;
         }
 
-        var tags = context.ChangeTracker.Entries().Select(CacheTags.AffectedBy).OfType<string>().ToList();
+        var tags = context.ChangeTracker.Entries().SelectMany(CacheTags.AffectedBy).ToList();
 
         if (tags.Count > 0)
         {

@@ -146,6 +146,21 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
         await command.ExecuteNonQueryAsync(Ct);
     }
 
+    protected async Task WaitUntilBlockedOrDoneAsync(Task task)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        await using var db = fixture.CreateDbContext();
+        await using var connection = new SqlConnection(db.Database.GetConnectionString());
+        await connection.OpenAsync(timeout.Token);
+        await using var command = new SqlCommand("SELECT COUNT(*) FROM sys.dm_exec_requests WHERE blocking_session_id > 0 AND database_id = DB_ID()", connection);
+
+        while (!task.IsCompleted && (int)(await command.ExecuteScalarAsync(timeout.Token))! == 0)
+        {
+            await Task.Delay(20, timeout.Token);
+        }
+    }
+
     // A checksum over every application table, used to show that a rejected request changed nothing.
     protected async Task<string> GetDatabaseStateAsync()
     {

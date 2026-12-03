@@ -8,14 +8,14 @@ var builder = DistributedApplication.CreateBuilder(args);
 // Automated runs turn the volumes off so that they leave nothing behind and cannot see data from earlier runs.
 var persistData = builder.Configuration.GetValue("PersistData", defaultValue: true);
 
-var cache = builder.AddRedis("cache");
+var cache = builder.AddRedis("cache").WithImageTag("8.6.8");
 var sql = builder.AddSqlServer("sqldb");
 
 if (persistData)
 {
     // Data protection keys and sign-in sessions live in Redis.
     cache.WithDataVolume()
-        .WithRedisInsight();
+        .WithRedisInsight(insight => insight.WithImageTag("3.4.2"));
     sql.WithDataVolume();
 }
 
@@ -43,6 +43,12 @@ var serviceBus = builder.AddAzureServiceBus("messaging")
             }
         });
     });
+
+// The emulator brings a second SQL Server.
+foreach (var image in builder.Resources.SelectMany(r => r.Annotations.OfType<ContainerImageAnnotation>()).Where(i => i.Image == "mssql/server"))
+{
+    image.Tag = "2022-CU28-ubuntu-22.04";
+}
 
 var outboxTopic = serviceBus.AddServiceBusTopic("outbox");
 

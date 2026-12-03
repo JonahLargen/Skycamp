@@ -22,6 +22,7 @@ public enum Permission
 }
 
 // Workspace permissions follow the role in the workspace, project permissions the role in the project.
+// DeleteWorkspace covers the projects inside as well, but only while the caller can see all of them.
 public static class PermissionPolicy
 {
     private static readonly Permission[] _viewer = [Permission.ViewWorkspace, Permission.ViewProject];

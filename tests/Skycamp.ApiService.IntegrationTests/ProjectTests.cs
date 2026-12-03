@@ -111,6 +111,38 @@ public sealed class ProjectTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal(5, (await GetWorkspaceRolesAsync(World.WorkspaceId)).Count);
     }
 
+    [Fact]
+    public async Task Delete_does_not_read_the_todos()
+    {
+        await SendOkAsync(Actor.Owner, HttpMethod.Delete, ProjectUrl);
+
+        Assert.NotEmpty(Fixture.Factory.Recorder.Statements);
+        Assert.DoesNotContain(Fixture.Factory.Recorder.Statements, s => s.Contains("[projectmgmt].[Todos]", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Delete_waits_for_a_todo_that_is_being_added_and_takes_it_along()
+    {
+        await using var db = Fixture.CreateDbContext();
+        await using var transaction = await db.Database.BeginTransactionAsync(Ct);
+        db.Todos.Add(new Todo
+        {
+            ProjectId = World.ProjectId,
+            ColumnId = World.OtherColumnId,
+            Rank = "z",
+            Text = "Just in time",
+            CreateUserId = World.UserId(Actor.Owner)
+        });
+        await db.SaveChangesAsync(Ct);
+
+        var deletion = SendAsync(Actor.Owner, HttpMethod.Delete, ProjectUrl);
+        await WaitUntilBlockedOrDoneAsync(deletion);
+        await transaction.CommitAsync(Ct);
+
+        await AssertStatusAsync(HttpStatusCode.OK, await deletion);
+        Assert.False(await db.Todos.AnyAsync(t => t.ProjectId == World.ProjectId, Ct));
+    }
+
     [Theory]
     [MemberData(nameof(VersionedWrites))]
     public async Task Concurrent_change_is_a_conflict(string endpointName)

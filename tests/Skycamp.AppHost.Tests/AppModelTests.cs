@@ -106,11 +106,12 @@ public sealed class AppModelTests(AppHostFixture fixture)
     }
 
     [Fact]
-    public void Identity_provider_image_is_pinned()
+    public void Container_images_are_pinned()
     {
-        var image = Assert.Single(GetResource("keycloak").Annotations.OfType<ContainerImageAnnotation>());
+        var images = fixture.Resources.SelectMany(r => r.Annotations.OfType<ContainerImageAnnotation>()).ToList();
 
-        Assert.Matches(@"^\d+\.\d+\.\d+$", image.Tag);
+        Assert.Equal(6, images.Count);
+        Assert.All(images, image => Assert.Matches(@"^(\d+\.\d+\.\d+|\d{4}-CU\d+-ubuntu-\d+\.\d+)$", $"{image.Tag}"));
     }
 
     [Fact]

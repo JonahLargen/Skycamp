@@ -23,7 +23,7 @@ public sealed record DevelopmentUser(string Subject, string Email, string Displa
     {
         Id = Guid.Parse(Subject).ToString("N"),
         UserName = Subject,
-        NormalizedUserName = Subject.ToUpperInvariant(),
+        NormalizedUserName = Subject,
         Email = Email,
         NormalizedEmail = Email.ToUpperInvariant(),
         EmailConfirmed = true,

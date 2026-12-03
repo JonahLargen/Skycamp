@@ -133,6 +133,10 @@ public static class EndpointCatalog
         {
             HasProject = true
         },
+        new("GetMyTodosV1", HttpMethod.Get, w => $"/todomanagement/workspaces/{w.WorkspaceId}/my-todos", _workspaceMembers)
+        {
+            HasWorkspace = true
+        },
         new("CreateTodoV1", HttpMethod.Post, w => $"/todomanagement/projects/{w.ProjectId}/todos", _projectContributors,
             _ => new { text = "Boil water" })
         {

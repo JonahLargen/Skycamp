@@ -161,6 +161,20 @@ public sealed class CachingTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal(1, await CountTodosAsync(other.Client));
     }
 
+    // The contents of the project are deleted without being tracked.
+    [Fact]
+    public async Task Deleting_a_project_invalidates_what_was_cached_of_it()
+    {
+        var generations = Fixture.Factory.Services.GetRequiredService<CacheGenerations>();
+        string[][] tags = [[CacheTags.ProjectMembers(World.ProjectId)], [CacheTags.ProjectTodos(World.ProjectId)], [CacheTags.ProjectBoard(World.ProjectId)]];
+        var before = await Task.WhenAll(tags.Select(t => generations.TryResolveAsync(t, Ct)));
+
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(Actor.Owner, HttpMethod.Delete, ProjectUrl));
+
+        var after = await Task.WhenAll(tags.Select(t => generations.TryResolveAsync(t, Ct)));
+        Assert.All(before.Zip(after), p => Assert.NotEqual(p.First, p.Second));
+    }
+
     [Fact]
     public async Task Renamed_user_is_visible_in_cached_members()
     {

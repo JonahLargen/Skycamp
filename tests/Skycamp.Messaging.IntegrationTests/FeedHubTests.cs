@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Configuration;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Identity;
@@ -44,7 +45,7 @@ public sealed class FeedHubTests(ContainersFixture containers) : DatabaseTest(co
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(ConnectionString));
-        builder.Services.AddSingleton<ILookupNormalizer, UpperInvariantLookupNormalizer>();
+        builder.Services.AddSingleton<ILookupNormalizer, SubjectNormalizer>();
         builder.Services.AddFeedHub(Containers.RedisConnectionString);
         builder.Services.AddAuthorization();
         builder.Services.AddAuthentication("test").AddScheme<AuthenticationSchemeOptions, BearerIsUserName>("test", null);
@@ -158,6 +159,27 @@ public sealed class FeedHubTests(ContainersFixture containers) : DatabaseTest(co
         await BroadcastAsync(created);
 
         Assert.Equal(created.EventId, (await client.ReceiveAsync()).EventId);
+    }
+
+    [Fact]
+    public async Task Deletion_of_a_restricted_project_reaches_only_its_former_members()
+    {
+        var (owner, project, _) = await ArrangeAsync();
+        await using var former = await ConnectAsync("owner");
+        await using var other = await ConnectAsync("member");
+        await former.Connection.InvokeAsync("JoinWorkspace", project.WorkspaceId, Cancellation);
+        await other.Connection.InvokeAsync("JoinWorkspace", project.WorkspaceId, Cancellation);
+        var restricted = TestEvents.ProjectDeleted(project.WorkspaceId, Guid.NewGuid(), isAllAccess: false, owner.Id);
+        var open = TestEvents.ProjectDeleted(project.WorkspaceId, Guid.NewGuid(), isAllAccess: true, owner.Id);
+
+        await BroadcastAsync(restricted);
+        await BroadcastAsync(open);
+
+        var message = await former.ReceiveAsync();
+        Assert.Equal(restricted.EventId, message.EventId);
+        Assert.DoesNotContain(owner.Id, message.Payload, StringComparison.Ordinal);
+        Assert.Equal(open.EventId, (await former.ReceiveAsync()).EventId);
+        Assert.Equal(open.EventId, (await other.ReceiveAsync()).EventId);
     }
 
     [Fact]

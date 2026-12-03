@@ -11,9 +11,9 @@ namespace Skycamp.ApiService.IntegrationTests.Infrastructure;
 
 public sealed class ApiFixture : IAsyncLifetime
 {
-    public const string RedisImage = "redis:8.6";
+    public const string RedisImage = "redis:8.6.8";
 
-    private readonly MsSqlContainer _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+    private readonly MsSqlContainer _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04").Build();
     private readonly RedisContainer _redis = new RedisBuilder(RedisImage).Build();
     private Respawner _respawner = null!;
     private string _connectionString = null!;
