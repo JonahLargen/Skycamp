@@ -41,7 +41,10 @@
             model.Text.Trim(),
             model.DueDate,
             string.IsNullOrEmpty(model.AssigneeId) ? null : model.AssigneeId,
-            string.IsNullOrWhiteSpace(model.Notes) ? null : model.Notes.Trim());
+            string.IsNullOrWhiteSpace(model.Notes) ? null : model.Notes.Trim())
+        {
+            ColumnId = Content.ColumnId
+        };
 
         return Content.Todo is { } todo
             ? await Todos.UpdateAsync(todo.Id, version!, request, cancellationToken)

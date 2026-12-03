@@ -1,0 +1,88 @@
+.column {
+    display: flex;
+    flex: 0 0 18rem;
+    flex-direction: column;
+    max-height: 100%;
+    padding: var(--sc-space-3);
+    border: 1px solid transparent;
+    border-radius: var(--sc-radius-md);
+    background: var(--sc-surface-sunken);
+    scroll-snap-align: start;
+}
+
+.column.over {
+    border-color: var(--sc-warning);
+}
+
+.column[data-over="true"] {
+    border-color: var(--sc-accent);
+}
+
+.column-header {
+    display: flex;
+    align-items: center;
+    gap: var(--sc-space-2);
+    min-height: 2.25rem;
+    margin-bottom: var(--sc-space-2);
+}
+
+.column-header h2 {
+    min-width: 0;
+    font-size: var(--sc-size-base);
+}
+
+.column-count {
+    padding: 0 var(--sc-space-2);
+    border-radius: var(--sc-radius-pill);
+    background: var(--sc-surface);
+    color: var(--sc-text-muted);
+    font-size: var(--sc-size-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.over .column-count {
+    background: var(--sc-warning-soft);
+    color: var(--sc-warning);
+}
+
+.column-tools {
+    display: flex;
+    margin-inline: auto calc(-1 * var(--sc-space-2));
+}
+
+.column-note {
+    margin-bottom: var(--sc-space-2);
+    color: var(--sc-text-muted);
+    font-size: var(--sc-size-xs);
+}
+
+.over .column-note {
+    color: var(--sc-warning);
+    font-weight: 600;
+}
+
+.column-cards {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--sc-space-2);
+    min-height: 4rem;
+}
+
+/* Where a dragged card would land. The script sets the attributes. */
+.column-cards ::deep > li[data-drop="before"],
+.column-cards[data-drop="end"]::after {
+    box-shadow: 0 -3px 0 -1px var(--sc-accent);
+}
+
+.column-cards[data-drop="end"]::after {
+    content: "";
+    height: 1px;
+}
+
+@media (max-width: 40rem) {
+    .column {
+        flex-basis: 84vw;
+    }
+}

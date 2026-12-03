@@ -16,20 +16,23 @@ public enum FeedStatus
     Disconnected
 }
 
-// The live events of one workspace.
+// Keeps listening to one scope of the live feed.
 public sealed partial class FeedConnection(HubConnection connection, ILogger<FeedConnection> logger) : IAsyncDisposable
 {
-    private Guid _workspaceId;
+    private FeedScope _scope = null!;
 
     public event Func<ProjectEvent, Task>? Received;
 
+    public event Func<NotificationMessage, Task>? NotificationReceived;
+
     public event Func<FeedStatus, Task>? StatusChanged;
 
-    public async Task StartAsync(Guid workspaceId, CancellationToken cancellationToken)
+    public async Task StartAsync(FeedScope scope, CancellationToken cancellationToken)
     {
-        _workspaceId = workspaceId;
+        _scope = scope;
 
         connection.On<FeedMessage>(nameof(IFeedClient.ReceiveEvent), ReceiveAsync);
+        connection.On<NotificationMessage>(nameof(IFeedClient.ReceiveNotification), message => NotificationReceived?.Invoke(message) ?? Task.CompletedTask);
         connection.Reconnecting += _ => SetStatusAsync(FeedStatus.Reconnecting);
         connection.Closed += _ => SetStatusAsync(FeedStatus.Disconnected);
         // The server forgets group membership with the old connection.
@@ -52,6 +55,7 @@ public sealed partial class FeedConnection(HubConnection connection, ILogger<Fee
     public ValueTask DisposeAsync()
     {
         Received = null;
+        NotificationReceived = null;
         StatusChanged = null;
 
         return connection.DisposeAsync();
@@ -61,7 +65,7 @@ public sealed partial class FeedConnection(HubConnection connection, ILogger<Fee
     {
         try
         {
-            await connection.InvokeAsync("JoinWorkspace", _workspaceId, cancellationToken);
+            await connection.InvokeCoreAsync(_scope.Method, _scope.Arguments, cancellationToken);
             await SetStatusAsync(FeedStatus.Live);
         }
         catch (HubException exception)

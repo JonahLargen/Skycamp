@@ -1,0 +1,57 @@
+@inherits CancellableComponent
+@implements IDialogContentComponent<DeleteColumnContent>
+@inject BoardsApiClient Boards
+
+<DialogForm Title="@($"Delete {Content.Column.Name}")" SubmitText="Delete column" Danger="true" EditContext="_editContext" Error="@_error" Saving="_busy"
+            OnSubmit="DeleteAsync" OnClose="() => Dialog.CancelAsync()">
+    @if (Content.Column.CardCount == 0)
+    {
+        <p class="muted">The column is empty.</p>
+    }
+    else
+    {
+        <FormField Id="column-target" Label="@($"Move its todos ({Content.Column.CardCount}) to")" For="() => _form.TargetId">
+            <InputSelect @bind-Value="_form.TargetId" id="@context.Input" class="input" aria-describedby="@context.Error" autofocus>
+                @foreach (var target in Content.Targets)
+                {
+                    <option value="@target.Id">@target.Name</option>
+                }
+            </InputSelect>
+        </FormField>
+    }
+</DialogForm>
+
+@code {
+    private readonly DeleteColumnForm _form = new();
+    private EditContext _editContext = null!;
+    private string? _error;
+    private bool _busy;
+
+    [Parameter]
+    public DeleteColumnContent Content { get; set; } = null!;
+
+    [CascadingParameter]
+    public FluentDialog Dialog { get; set; } = null!;
+
+    protected override void OnInitialized()
+    {
+        _form.TargetId = Content.Targets[0].Id;
+        _editContext = new EditContext(_form);
+    }
+
+    private async Task DeleteAsync()
+    {
+        _busy = true;
+        var result = await Boards.DeleteColumnAsync(Content.ProjectId, Content.Column.Id, Content.Column.Version, _form.TargetId!.Value, Disposed);
+        _busy = false;
+
+        if (result.IsSuccess)
+        {
+            await Dialog.CloseAsync();
+        }
+        else
+        {
+            _error = result.Error.Message;
+        }
+    }
+}

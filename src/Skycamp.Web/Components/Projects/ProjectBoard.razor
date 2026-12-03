@@ -1,8 +1,37 @@
-<Message Icon="@(new Icons.Regular.Size24.Board())" Title="No board yet" Text="The todos of this project are listed on the Todos tab.">
-    <a class="btn" href="@($"/projects/{Project.Id}/todos")">Go to todos</a>
-</Message>
+@inherits CancellableComponent
+@implements IAsyncDisposable
 
-@code {
-    [Parameter, EditorRequired]
-    public ProjectDetails Project { get; set; } = null!;
-}
+<p class="visually-hidden" role="status">@_announcement</p>
+
+<LoadView State="_state" OnRetry="LoadAsync">
+    <Loading>
+        <Skeleton Cards="true" Rows="3" />
+    </Loading>
+    <ChildContent Context="board">
+        <div class="board" role="region" aria-label="Board" tabindex="0" @ref="_root">
+            @foreach (var column in board.Columns)
+            {
+                <BoardColumnView @key="column.Id" Column="column" CanEdit="CanEdit" CanManage="CanManage" CanDelete="Targets(board, column).Count > 0"
+                                 IsFirst="column == board.Columns[0]" IsLast="column == board.Columns[^1]"
+                                 OnAddCard="() => AddCardAsync(column)" OnEdit="() => EditColumnAsync(column)" OnDelete="() => DeleteColumnAsync(column)"
+                                 OnShift="offset => ShiftColumnAsync(column, offset)">
+                    @for (var i = 0; i < column.Cards.Count; i++)
+                    {
+                        var card = column.Cards[i];
+                        <li @key="card.Id">
+                            <BoardCard Card="card" Column="column" Columns="board.Columns" Index="i" CanEdit="CanEdit"
+                                       OnMove="position => MoveFromMenuAsync(card.Id, position)"
+                                       OnEdit="() => EditCardAsync(card)" OnDelete="() => DeleteCardAsync(card)" />
+                        </li>
+                    }
+                </BoardColumnView>
+            }
+            @if (CanManage)
+            {
+                <div class="new-column">
+                    <AppButton Ghost="true" Icon="@(new Icons.Regular.Size16.Add())" OnClick="AddColumnAsync">Add column</AppButton>
+                </div>
+            }
+        </div>
+    </ChildContent>
+</LoadView>

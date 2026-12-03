@@ -1,4 +1,5 @@
 using Skycamp.Web.Api.Activities;
+using Skycamp.Web.Api.Boards;
 using Skycamp.Web.Api.Projects;
 using Skycamp.Web.Api.Todos;
 using Skycamp.Web.Api.Users;
@@ -22,6 +23,7 @@ public static class ApiClientExtensions
         services.AddTransient(sp => new ProjectsApiClient(CreateUserClient(sp)));
         services.AddTransient(sp => new ProjectMembersApiClient(CreateUserClient(sp)));
         services.AddTransient(sp => new TodosApiClient(CreateUserClient(sp)));
+        services.AddTransient(sp => new BoardsApiClient(CreateUserClient(sp)));
         services.AddTransient(sp => new ActivitiesApiClient(CreateUserClient(sp)));
 
         return services;
