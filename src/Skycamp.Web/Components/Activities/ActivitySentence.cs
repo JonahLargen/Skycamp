@@ -45,4 +45,14 @@ public sealed record ActivitySentence(string Verb, string? Subject = null, strin
         ProjectRoleChangedEventV1 e => new("changed the role of", e.UserDisplayName, $"to {e.NewRoleName}"),
         _ => new("updated the project")
     };
+
+    // The API stores these as "<subject> (<target>)".
+    private static ActivitySentence WithTarget(string verb, string description)
+    {
+        var target = description.LastIndexOf(" (", StringComparison.Ordinal);
+
+        return target > 0 && description.EndsWith(')')
+            ? new(verb, description[..target], $"to {description[(target + 2)..^1]}")
+            : new(verb, description);
+    }
 }
