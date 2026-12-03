@@ -50,3 +50,8 @@ public static class IdempotencyErrors
     public static readonly DomainError KeyReused = new("idempotency-key-reused", ErrorKind.Unprocessable, "Idempotency-Key was already used for a different request.");
     public static readonly DomainError InProgress = new("idempotency-in-progress", ErrorKind.Conflict, "A request with this Idempotency-Key is still in progress.");
 }
+
+public static class PagingErrors
+{
+    public static readonly DomainError InvalidCursor = new("cursor-invalid", ErrorKind.Invalid, "The cursor is invalid or belongs to a different list or filter.");
+}

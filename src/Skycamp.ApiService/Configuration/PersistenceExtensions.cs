@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Data;
 
@@ -11,6 +12,11 @@ public static class PersistenceExtensions
         builder.Services.AddDbContext<ApplicationDbContext>((provider, options) => options
             .UseSqlServer(builder.Configuration.GetConnectionString("sqldb"), sql => sql.EnableRetryOnFailure())
             .AddInterceptors(provider.GetRequiredService<ReadOnlyInterceptor>()));
+
+        // Every replica has to read the cursors and tokens that another one issued.
+        builder.Services.AddDataProtection()
+            .SetApplicationName("Skycamp.ApiService")
+            .PersistKeysToDbContext<ApplicationDbContext>();
 
         return builder;
     }

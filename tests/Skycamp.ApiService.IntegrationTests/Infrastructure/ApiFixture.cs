@@ -51,6 +51,7 @@ public sealed class ApiFixture : IAsyncLifetime
             TablesToIgnore =
             [
                 new Table("dbo", "__EFMigrationsHistory"),
+                new Table("dbo", "DataProtectionKeys"),
                 new Table("projectmgmt", "ProjectRoles"),
                 new Table("projectmgmt", "WorkspaceRoles")
             ]

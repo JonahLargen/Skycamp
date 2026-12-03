@@ -3,6 +3,7 @@ using FastEndpoints.Swagger;
 using FluentValidation;
 using Skycamp.ApiService.Common.Cqrs;
 using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Paging;
 using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Configuration;
@@ -17,6 +18,7 @@ public static class EndpointExtensions
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.AddScoped<AccessGuard>();
+        services.AddSingleton<CursorProtector>();
 
         services.AddFastEndpoints()
             .SwaggerDocument(o =>
