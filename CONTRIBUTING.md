@@ -1,12 +1,13 @@
 # Contributing
 
-You need the .NET 10 SDK and Docker. The README covers local configuration.
+You need the .NET 10 SDK, Docker and, for the browser tests, Google Chrome. The [README](README.md) describes how to run the application and [docs/testing.md](docs/testing.md) the tests.
 
 ```bash
 dotnet tool restore
 dotnet restore Skycamp.slnx
 dotnet build Skycamp.slnx
-dotnet test --solution Skycamp.slnx
+dotnet test --solution Skycamp.slnx --filter-not-trait Category=EndToEnd
+dotnet test --project tests/Skycamp.EndToEndTests
 dotnet format Skycamp.slnx --verify-no-changes
 ```
 
@@ -20,4 +21,6 @@ dotnet format Skycamp.slnx --verify-no-changes
   ```
 
   CI fails when the model and the last migration differ.
+- When the API changes on purpose, update `src/Skycamp.ApiService/openapi/v1.json` as described in [docs/testing.md](docs/testing.md#changing-the-openapi-document).
+- Record a decision that others would otherwise question in `docs/adr`, and update the documentation that a change makes wrong.
 - Tests must run without secrets or cloud services.
