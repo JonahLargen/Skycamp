@@ -18,7 +18,6 @@ namespace Skycamp.Web.Components.Projects;
 public sealed partial class ProjectBoard(
     BoardsApiClient boardsClient,
     TodosApiClient todosClient,
-    FeedConnectionFactory connections,
     IDialogService dialogs,
     IToastService toasts,
     IJSRuntime jsRuntime)
@@ -29,7 +28,7 @@ public sealed partial class ProjectBoard(
     // Moves are sent one after the other, each based on the version that the one before it produced.
     private readonly SemaphoreSlim _sending = new(1, 1);
     private LoadState<Board> _state = LoadState.Loading<Board>();
-    private FeedConnection? _connection;
+    private FeedConnection? _listeningTo;
     private DotNetObjectReference<ProjectBoard>? _reference;
     private IJSObjectReference? _module;
     private IJSObjectReference? _dragging;
@@ -42,12 +41,18 @@ public sealed partial class ProjectBoard(
     [Parameter, EditorRequired]
     public ProjectDetails Project { get; set; } = null!;
 
+    // The live events of the project, once the page has a connection.
+    [Parameter]
+    public FeedConnection? Feed { get; set; }
+
     [PersistentState]
     public Board? Prerendered { get; set; }
 
     private bool CanEdit => Project.ArchivedUtc is null && Roles.CanContribute(Project.RoleName);
 
     private bool CanManage => Project.ArchivedUtc is null && Roles.CanManage(Project.RoleName);
+
+    protected override void OnParametersSet() => Listen(Feed);
 
     protected override async Task OnInitializedAsync()
     {
@@ -68,13 +73,6 @@ public sealed partial class ProjectBoard(
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-        {
-            _connection = connections.Create();
-            _connection.Received += OnEventAsync;
-            await _connection.StartAsync(FeedScope.Project(Project.Id), Disposed);
-        }
-
         if (_state.Data is not null && _dragging is null && CanEdit && !Disposed.IsCancellationRequested)
         {
             _reference ??= DotNetObjectReference.Create(this);
@@ -94,6 +92,26 @@ public sealed partial class ProjectBoard(
     {
         await MoveAsync(cardId, columnId, index);
         StateHasChanged();
+    }
+
+    private void Listen(FeedConnection? feed)
+    {
+        if (_listeningTo == feed)
+        {
+            return;
+        }
+
+        if (_listeningTo is not null)
+        {
+            _listeningTo.Received -= OnEventAsync;
+        }
+
+        if (feed is not null)
+        {
+            feed.Received += OnEventAsync;
+        }
+
+        _listeningTo = feed;
     }
 
     private static List<BoardColumn> Targets(Board board, BoardColumn column) =>
@@ -286,10 +304,7 @@ public sealed partial class ProjectBoard(
     {
         Dispose();
 
-        if (_connection is not null)
-        {
-            await _connection.DisposeAsync();
-        }
+        Listen(null);
 
         try
         {

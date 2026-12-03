@@ -4,7 +4,6 @@ using Microsoft.FluentUI.AspNetCore.Components;
 using Skycamp.Web.Api;
 using Skycamp.Web.Api.Projects;
 using Skycamp.Web.Api.Todos;
-using Skycamp.Web.Authentication;
 using Skycamp.Web.Components.Common;
 using Skycamp.Web.Components.Todos;
 using Skycamp.Web.Services;
@@ -24,7 +23,6 @@ public sealed partial class HomeDashboard(
     private LoadState<Dashboard> _state = LoadState.Loading<Dashboard>();
     private Guid? _loadedWorkspaceId;
     private string? _announcement;
-    private string _userId = "";
     private string? _firstName;
 
     [PersistentState]
@@ -77,7 +75,6 @@ public sealed partial class HomeDashboard(
         workspaces.Changed += OnWorkspaceChanged;
 
         var user = (await AuthenticationState).User;
-        _userId = user.FindFirst(SessionClaims.AppUserId)?.Value ?? "";
         _firstName = user.Identity?.Name?.Split(' ')[0];
 
         await workspaces.EnsureLoadedAsync();
@@ -138,7 +135,7 @@ public sealed partial class HomeDashboard(
 
         _loadedWorkspaceId = workspace.Id;
 
-        var result = await loader.LoadAsync(workspace.Id, _userId, timeZone.Today, Disposed);
+        var result = await loader.LoadAsync(workspace.Id, timeZone.Today, Disposed);
 
         if (_loadedWorkspaceId == workspace.Id)
         {

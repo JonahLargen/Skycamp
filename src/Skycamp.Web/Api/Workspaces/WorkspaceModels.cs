@@ -7,7 +7,6 @@ public sealed record WorkspaceItem
     public required string Name { get; init; }
     public string? Description { get; init; }
     public required string RoleName { get; init; }
-    public DateTime CreatedUtc { get; init; }
     public int MemberCount { get; init; }
 }
 

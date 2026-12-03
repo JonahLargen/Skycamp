@@ -1,7 +1,4 @@
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
 using Skycamp.Contracts.Events;
-using Skycamp.Web.Authentication;
 using Skycamp.Web.Components.Common;
 using Skycamp.Web.Services;
 
@@ -9,21 +6,20 @@ namespace Skycamp.Web.Components.Pages;
 
 public sealed partial class Feed(
     FeedConnectionFactory connections,
-    DashboardLoader loader,
+    RecentActivityLoader loader,
     WorkspaceContext workspaces,
     TimeZoneService timeZone)
 {
     private const int MaxEvents = 200;
+    private const int MaxEarlier = 20;
 
     // Newest first.
     private readonly List<ProjectEvent> _events = [];
-    private LoadState<Dashboard> _earlier = LoadState.Loading<Dashboard>();
+    private readonly HashSet<Guid> _deleted = [];
+    private LoadState<RecentActivity> _earlier = LoadState.Loading<RecentActivity>();
     private FeedConnection? _connection;
     private FeedStatus _status;
     private Guid? _workspaceId;
-
-    [CascadingParameter]
-    private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
 
     private WorkspaceContext Workspaces => workspaces;
 
@@ -61,6 +57,7 @@ public sealed partial class Feed(
 
         _workspaceId = workspaces.Current?.Id;
         _events.Clear();
+        _deleted.Clear();
 
         await Task.WhenAll(ConnectAsync(), LoadEarlierAsync());
         StateHasChanged();
@@ -98,11 +95,9 @@ public sealed partial class Feed(
             return;
         }
 
-        _earlier = LoadState.Loading<Dashboard>();
+        _earlier = LoadState.Loading<RecentActivity>();
 
-        var userId = (await AuthenticationState).User.FindFirst(SessionClaims.AppUserId)?.Value ?? "";
-
-        _earlier = LoadState.From(await loader.LoadAsync(workspace.Id, userId, timeZone.Today, Disposed));
+        _earlier = LoadState.From(await loader.LoadAsync(workspace.Id, MaxEarlier, Disposed));
     }
 
     // Sorting a column is not worth a line, and moving a card to the done column is announced as a completion.
@@ -115,6 +110,11 @@ public sealed partial class Feed(
         if (!IsNews(item) || _events.Any(known => known.EventId == item.EventId))
         {
             return;
+        }
+
+        if (item is ProjectDeletedEventV1)
+        {
+            _deleted.Add(item.ProjectId);
         }
 
         _events.Insert(0, item);

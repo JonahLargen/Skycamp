@@ -5,6 +5,7 @@
 @page "/projects/{ProjectId:guid}/people"
 @attribute [Authorize]
 @inherits CancellableComponent
+@implements IAsyncDisposable
 
 <PageTitle>@(_state.Data?.Name ?? "Project") · Skycamp</PageTitle>
 
@@ -24,7 +25,9 @@
     </Actions>
 </PageHeader>
 
-<ProjectTabs ProjectId="ProjectId" />
+<div data-feed="@_feedStatus">
+    <ProjectTabs ProjectId="ProjectId" />
+</div>
 
 <LoadView State="_state" OnRetry="LoadAsync" Context="project">
     @switch (Tab)
@@ -33,7 +36,7 @@
             <ProjectTodos @key="ProjectId" Project="project" />
             break;
         case "board":
-            <ProjectBoard @key="ProjectId" Project="project" />
+            <ProjectBoard @key="ProjectId" Project="project" Feed="_feed" />
             break;
         case "activity":
             <ProjectActivity @key="ProjectId" Project="project" />

@@ -20,7 +20,6 @@ public sealed record TodoQuery
     public bool Descending { get; init; }
     public string? AssigneeId { get; init; }
     public string? Search { get; init; }
-    public DateOnly? DueTo { get; init; }
     public int Limit { get; init; } = 50;
 }
 
@@ -35,8 +34,33 @@ public sealed record TodoItem
     public string? PrimaryAssigneeAvatarUrl { get; init; }
     public string? Notes { get; init; }
     public bool IsCompleted { get; init; }
-    public DateTime? CompletedUtc { get; init; }
 }
+
+// A todo of the signed-in user, from any project of a workspace.
+public sealed record MyTodo
+{
+    public required Guid Id { get; init; }
+    public required string Version { get; init; }
+    public required Guid ProjectId { get; init; }
+    public required string ProjectName { get; init; }
+    public required string ProjectRoleName { get; init; }
+    public required string Text { get; init; }
+    public DateOnly? DueDate { get; init; }
+    public string? Notes { get; init; }
+    public bool IsCompleted { get; init; }
+
+    public TodoItem ToTodo() => new()
+    {
+        Id = Id,
+        Version = Version,
+        Text = Text,
+        DueDate = DueDate,
+        Notes = Notes,
+        IsCompleted = IsCompleted
+    };
+}
+
+public sealed record MyTodoPage(List<MyTodo> Todos, string? NextCursor);
 
 public sealed record TodoPage(List<TodoItem> Todos, string? NextCursor);
 

@@ -17,12 +17,24 @@ public sealed class TodosApiClient(HttpClient httpClient) : ApiClient(httpClient
             ["order"] = query.Descending ? "Desc" : "Asc",
             ["assigneeId"] = query.AssigneeId,
             ["search"] = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim(),
-            ["dueTo"] = query.DueTo?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             ["limit"] = query.Limit.ToString(CultureInfo.InvariantCulture),
             ["cursor"] = cursor
         });
 
         return GetAsync<TodoPage>(url, cancellationToken);
+    }
+
+    // Ordered by due date.
+    public Task<ApiResult<List<MyTodo>>> ListMineAsync(Guid workspaceId, DateOnly dueTo, CancellationToken cancellationToken = default)
+    {
+        var url = QueryHelpers.AddQueryString($"/todomanagement/workspaces/{workspaceId}/my-todos/v1", new Dictionary<string, string?>
+        {
+            ["status"] = nameof(TodoStatus.Open),
+            ["dueTo"] = dueTo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["limit"] = MaxLimit.ToString(CultureInfo.InvariantCulture)
+        });
+
+        return GetAllAsync<MyTodoPage, MyTodo>(url, page => (page.Todos, page.NextCursor), cancellationToken);
     }
 
     // The API has no endpoint for a single todo. Its text finds it in one request unless that is what changed.

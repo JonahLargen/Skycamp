@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.FluentUI.AspNetCore.Components;
+using Skycamp.Contracts.Events;
 using Skycamp.Web.Api;
 using Skycamp.Web.Api.Projects;
 using Skycamp.Web.Components.Common;
@@ -13,6 +14,7 @@ namespace Skycamp.Web.Components.Pages;
 public sealed partial class ProjectPage(
     ProjectsApiClient projectsClient,
     WorkspaceContext workspaces,
+    FeedConnectionFactory connections,
     NavigationManager navigation,
     IDialogService dialogs,
     IToastService toasts)
@@ -20,6 +22,9 @@ public sealed partial class ProjectPage(
     private LoadState<ProjectDetails> _state = LoadState.Loading<ProjectDetails>();
     private Guid _loadedId;
     private Guid _workspaceId;
+    private FeedConnection? _feed;
+    private Guid _feedProjectId;
+    private FeedStatus _feedStatus;
 
     [Parameter]
     public Guid ProjectId { get; set; }
@@ -61,6 +66,41 @@ public sealed partial class ProjectPage(
             Prerendered = _state.Data;
         }
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_state.Data is null || _feedProjectId == _state.Data.Id)
+        {
+            return;
+        }
+
+        _feedProjectId = _state.Data.Id;
+
+        if (_feed is not null)
+        {
+            await _feed.DisposeAsync();
+        }
+
+        _feed = connections.Create();
+        _feed.Received += OnEventAsync;
+        _feed.StatusChanged += status => InvokeAsync(() =>
+        {
+            _feedStatus = status;
+            StateHasChanged();
+        });
+        StateHasChanged();
+
+        await _feed.StartAsync(FeedScope.Project(_feedProjectId), Disposed);
+    }
+
+    private Task OnEventAsync(ProjectEvent projectEvent) => InvokeAsync(() =>
+    {
+        if (projectEvent is ProjectDeletedEventV1 && projectEvent.ProjectId == ProjectId)
+        {
+            toasts.ShowInfo($"{projectEvent.ProjectName} was deleted by {projectEvent.ActorDisplayName ?? "someone"}.");
+            navigation.NavigateTo("/projects");
+        }
+    });
 
     private async Task LoadAsync()
     {
@@ -154,10 +194,15 @@ public sealed partial class ProjectPage(
         }
     }
 
-    protected override void Dispose(bool disposing)
+    public async ValueTask DisposeAsync()
     {
         workspaces.Changed -= OnWorkspaceChanged;
         navigation.LocationChanged -= OnLocationChanged;
-        base.Dispose(disposing);
+        Dispose();
+
+        if (_feed is not null)
+        {
+            await _feed.DisposeAsync();
+        }
     }
 }

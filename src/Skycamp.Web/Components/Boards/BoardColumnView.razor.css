@@ -1,7 +1,8 @@
 .column {
     display: flex;
-    flex: 0 0 18rem;
+    flex: 1 0 14rem;
     flex-direction: column;
+    max-width: 18rem;
     max-height: 100%;
     padding: var(--sc-space-3);
     border: 1px solid transparent;
@@ -83,6 +84,7 @@
 
 @media (max-width: 40rem) {
     .column {
-        flex-basis: 84vw;
+        flex: 0 0 84vw;
+        max-width: none;
     }
 }
