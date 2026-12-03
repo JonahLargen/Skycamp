@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Options;
-using Skycamp.Web.Api;
+using Skycamp.Web.Api.Users;
 using System.Security.Claims;
 
 namespace Skycamp.Web.Authentication;
@@ -40,7 +40,7 @@ public sealed class UserSyncEvents(UserDirectoryApiClient apiClient, IOptions<Id
 
         if (!response.IsSuccess)
         {
-            context.Fail($"Failed to sync user: {response.ErrorMessage}");
+            context.Fail($"Failed to sync user: {response.Error.Message}");
             return;
         }
 
