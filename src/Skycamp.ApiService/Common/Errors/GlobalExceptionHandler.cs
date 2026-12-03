@@ -1,8 +1,8 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Skycamp.ApiService.Data;
 
 namespace Skycamp.ApiService.Common.Errors;
 
@@ -10,9 +10,6 @@ public sealed partial class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
     ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
-    private const int UniqueConstraintViolation = 2627;
-    private const int UniqueIndexViolation = 2601;
-
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         var problem = ToProblem(httpContext, exception);
@@ -37,9 +34,10 @@ public sealed partial class GlobalExceptionHandler(
         ValidationException validation => Problems.Validation(validation.Errors),
         DbUpdateConcurrencyException when HasPrecondition(httpContext) => Problems.Create(
             StatusFor(VersionErrors.Mismatch.Kind), VersionErrors.Mismatch.Code, VersionErrors.Mismatch.Detail),
-        DbUpdateConcurrencyException => Problems.Create(
+        // A foreign key fails when what the change refers to was deleted, or something now refers to what it deletes.
+        DbUpdateException update when update is DbUpdateConcurrencyException || update.IsForeignKeyViolation() => Problems.Create(
             StatusCodes.Status409Conflict, "concurrency-conflict", "The data was changed by someone else. Reload and try again."),
-        DbUpdateException { InnerException: SqlException { Number: UniqueConstraintViolation or UniqueIndexViolation } } => Problems.Create(
+        DbUpdateException update when update.IsUniqueViolation() => Problems.Create(
             StatusCodes.Status409Conflict, "already-exists", "The same data was already saved by another request."),
         BadHttpRequestException badRequest => Problems.Create(badRequest.StatusCode, "bad-request"),
         _ => Problems.Create(StatusCodes.Status500InternalServerError, "internal-server-error")
