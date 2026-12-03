@@ -20,7 +20,7 @@ public static class EndpointCatalog
         // Users
         new("SyncUserV1", HttpMethod.Post, _ => "/users/sync", [Actor.Operator],
             _ => new { loginProvider = "Auth0", providerKey = "auth0|newcomer", email = "newcomer@example.test" }),
-        new("GetUserByIdV1", HttpMethod.Get, _ => $"/users/{World.UserId(Actor.Owner)}", _everyone),
+        new("GetUserByIdV1", HttpMethod.Get, _ => $"/users/{World.UserId(Actor.Owner)}", [Actor.Operator]),
 
         // Workspaces
         new("CreateWorkspaceV1", HttpMethod.Post, _ => "/projectmanagement/workspaces", _everyone,

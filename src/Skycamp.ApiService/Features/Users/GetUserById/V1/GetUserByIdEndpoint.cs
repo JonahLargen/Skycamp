@@ -17,6 +17,8 @@ public class GetUserByIdEndpoint : EndpointWithCommandMapping<GetUserByIdRequest
             b.WithName("GetUserByIdV1");
         });
 
+        Roles("Admin");
+
         Summary(s =>
         {
             s.Summary = "Gets a user by user ID.";
