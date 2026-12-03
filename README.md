@@ -210,6 +210,8 @@ Skycamp requires several prerequisites to run locally, as it is a full-stack app
 
    **Or via CLI:**
    ```bash
+   # Once per machine. Alternatively run with --launch-profile http.
+   dotnet dev-certs https --trust
    cd src/Skycamp.AppHost
    dotnet run
    ```

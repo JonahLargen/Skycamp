@@ -64,7 +64,7 @@ public abstract class DatabaseTest(ContainersFixture containers) : IAsyncLifetim
 
         await using var dbContext = CreateDbContext();
         dbContext.Workspaces.Add(workspace);
-        dbContext.WorkspaceUsers.AddRange(members.Select(m => new WorkspaceUser { WorkspaceId = workspace.Id, UserId = m.Id, RoleName = "Owner" }));
+        dbContext.WorkspaceUsers.AddRange(members.Select(m => new WorkspaceUser { WorkspaceId = workspace.Id, UserId = m.Id, RoleName = Role.Owner }));
         await dbContext.SaveChangesAsync(Cancellation);
 
         return workspace;
@@ -76,7 +76,7 @@ public abstract class DatabaseTest(ContainersFixture containers) : IAsyncLifetim
 
         await using var dbContext = CreateDbContext();
         dbContext.Projects.Add(project);
-        dbContext.ProjectUsers.AddRange(members.Select(m => new ProjectUser { ProjectId = project.Id, UserId = m.Id, RoleName = "Owner" }));
+        dbContext.ProjectUsers.AddRange(members.Select(m => new ProjectUser { ProjectId = project.Id, UserId = m.Id, RoleName = Role.Owner }));
         await dbContext.SaveChangesAsync(Cancellation);
 
         return project;

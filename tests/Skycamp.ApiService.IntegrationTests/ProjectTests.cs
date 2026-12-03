@@ -31,7 +31,6 @@ public sealed class ProjectTests(ApiFixture fixture) : ApiTest(fixture)
     [Theory]
     [InlineData(Actor.Viewer, 2)]
     [InlineData(Actor.Colleague, 0)]
-    [InlineData(Actor.Outsider, 0)]
     public async Task List_contains_only_own_projects(Actor actor, int expected)
     {
         var projects = (await GetJsonAsync(actor, $"{WorkspaceUrl}/projects")).GetProperty("projects");
@@ -145,7 +144,7 @@ public sealed class ProjectTests(ApiFixture fixture) : ApiTest(fixture)
     {
         await ExecuteSqlAsync("UPDATE projectmgmt.Projects SET IsAllAccess = 0");
 
-        await AssertStatusAsync(HttpStatusCode.BadRequest, await SendAsync(Actor.Colleague, HttpMethod.Post, $"{ProjectUrl}/join", new { }));
+        await AssertStatusAsync(HttpStatusCode.NotFound, await SendAsync(Actor.Colleague, HttpMethod.Post, $"{ProjectUrl}/join", new { }));
 
         var joinable = (await GetJsonAsync(Actor.Colleague, $"{WorkspaceUrl}/all-access-projects")).GetProperty("projects");
         Assert.Equal(0, joinable.GetArrayLength());
@@ -161,15 +160,33 @@ public sealed class ProjectTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Theory]
-    [InlineData(Actor.Viewer)]
-    [InlineData(Actor.Outsider)]
-    public async Task Only_workspace_members_outside_the_project_can_be_added(Actor target)
+    [InlineData(Actor.Viewer, HttpStatusCode.Conflict)]
+    [InlineData(Actor.Outsider, HttpStatusCode.BadRequest)]
+    public async Task Only_workspace_members_outside_the_project_can_be_added(Actor target, HttpStatusCode expected)
     {
         var before = await GetDatabaseStateAsync();
 
-        await AssertStatusAsync(HttpStatusCode.BadRequest, await AddAsync(Actor.Owner, target, "Member"));
+        await AssertStatusAsync(expected, await AddAsync(Actor.Owner, target, "Member"));
 
         Assert.Equal(before, await GetDatabaseStateAsync());
+    }
+
+    [Theory]
+    [InlineData("AddProjectUserV1")]
+    [InlineData("JoinAllAccessProjectV1")]
+    public async Task User_added_by_a_competing_request_is_a_conflict(string endpointName)
+    {
+        var endpoint = EndpointCatalog.All[endpointName];
+        Fixture.Factory.Interference.BeforeNextSave($"""
+            INSERT projectmgmt.ProjectUsers (ProjectId, UserId, RoleName, JoinedUtc, IsFavorite)
+            VALUES ('{World.ProjectId}', '{World.UserId(Actor.Colleague)}', 'Admin', SYSUTCDATETIME(), 0)
+            """);
+
+        var response = await SendAsync(endpoint.Allowed[0], endpoint.Method, endpoint.Path(World.Own), endpoint.Body!(World.Own));
+
+        await AssertStatusAsync(HttpStatusCode.Conflict, response);
+        await AssertProblemAsync(response, "already-exists");
+        Assert.Equal("Admin", (await GetProjectRolesAsync(World.ProjectId))[World.UserId(Actor.Colleague)]);
     }
 
     [Fact]

@@ -31,6 +31,8 @@ public sealed class SkycampFixture : IAsyncLifetime
 
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Skycamp_AppHost>(
             [
+                // Plain HTTP, so that the run does not depend on a trusted development certificate.
+                "--DOTNET_LAUNCH_PROFILE=http",
                 "--PersistData=false",
                 $"--Parameters:sqldb-password=Aa1-{RandomNumberGenerator.GetHexString(32)}",
                 $"--Parameters:cache-password={RandomNumberGenerator.GetHexString(32)}",

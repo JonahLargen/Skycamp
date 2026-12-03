@@ -28,46 +28,45 @@ public static class EndpointCatalog
         new("GetWorkspacesV1", HttpMethod.Get, _ => "/projectmanagement/workspaces", _everyone),
         new("UpdateWorkspaceV1", HttpMethod.Put, Workspace, _workspaceManagers, _ => new { name = "Renamed" })
         {
-            UnknownWorkspace = HttpStatusCode.NotFound
+            HasWorkspace = true
         },
         new("DeleteWorkspaceV1", HttpMethod.Delete, Workspace, _workspaceManagers)
         {
-            UnknownWorkspace = HttpStatusCode.NotFound
+            HasWorkspace = true
         },
         new("GetWorkspaceUsersV1", HttpMethod.Get, w => $"{Workspace(w)}/users", _workspaceMembers)
         {
-            UnknownWorkspace = HttpStatusCode.Forbidden
+            HasWorkspace = true
         },
         new("AddWorkspaceUserV1", HttpMethod.Post, w => $"{Workspace(w)}/users", _workspaceManagers,
             _ => new { userId = World.UserId(Actor.Outsider), roleName = "Member" })
         {
-            UnknownWorkspace = HttpStatusCode.Forbidden
+            HasWorkspace = true
         },
         new("UpdateWorkspaceUserV1", HttpMethod.Put, w => $"{Workspace(w)}/users/{World.UserId(Actor.Viewer)}", _workspaceManagers,
             _ => new { roleName = "Member" })
         {
-            UnknownWorkspace = HttpStatusCode.Forbidden
+            HasWorkspace = true
         },
         new("RemoveWorkspaceUserV1", HttpMethod.Delete, w => $"{Workspace(w)}/users/{World.UserId(Actor.Viewer)}", _workspaceManagers)
         {
-            UnknownWorkspace = HttpStatusCode.Forbidden
+            HasWorkspace = true
         },
         new("GetAllAccessProjectsV1", HttpMethod.Get, w => $"{Workspace(w)}/all-access-projects", _workspaceMembers)
         {
-            UnknownWorkspace = HttpStatusCode.Forbidden
+            HasWorkspace = true
         },
 
         // Projects
         new("CreateProjectV1", HttpMethod.Post, w => $"{Workspace(w)}/projects", _workspaceContributors,
             _ => new { name = "New project" })
         {
-            UnknownWorkspace = HttpStatusCode.NotFound
+            HasWorkspace = true
         },
 
-        // Lists only the caller's own projects, so everyone may call it. ReadTests covers the filtering.
-        new("GetProjectsByWorkspaceIdV1", HttpMethod.Get, w => $"{Workspace(w)}/projects", _everyone)
+        new("GetProjectsByWorkspaceIdV1", HttpMethod.Get, w => $"{Workspace(w)}/projects", _workspaceMembers)
         {
-            UnknownWorkspace = HttpStatusCode.OK
+            HasWorkspace = true
         },
         new("GetProjectByIdV1", HttpMethod.Get, Project, _projectMembers) { HasProject = true },
         new("UpdateProjectV1", HttpMethod.Put, Project, _projectManagers, _ => new { name = "Renamed", isAllAccess = false })
@@ -122,7 +121,7 @@ public static class EndpointCatalog
             HasProject = true,
 
             // Existing members have nothing to join.
-            Overrides = _projectMembers.ToDictionary(a => a, _ => HttpStatusCode.BadRequest)
+            Overrides = _projectMembers.ToDictionary(a => a, _ => HttpStatusCode.Conflict)
         },
         new("GetProjectActivitiesV1", HttpMethod.Get, w => $"/projectmanagement/projects/{w.ProjectId}/activities", _projectMembers)
         {
@@ -137,11 +136,12 @@ public static class EndpointCatalog
         new("CreateTodoV1", HttpMethod.Post, w => $"/todomanagement/projects/{w.ProjectId}/todos", _projectContributors,
             _ => new { text = "Boil water" })
         {
-            HasProject = true
+            HasProject = true,
+            RejectsArchived = true
         },
-        new("UpdateTodoV1", HttpMethod.Put, Todo, _projectContributors, _ => new { text = "Boil water" }) { HasTodo = true },
-        new("ToggleTodoCompleteV1", HttpMethod.Post, w => $"{Todo(w)}/toggle-complete", _projectContributors) { HasTodo = true },
-        new("DeleteTodoV1", HttpMethod.Delete, Todo, _projectContributors) { HasTodo = true }
+        new("UpdateTodoV1", HttpMethod.Put, Todo, _projectContributors, _ => new { text = "Boil water" }) { HasTodo = true, RejectsArchived = true },
+        new("ToggleTodoCompleteV1", HttpMethod.Post, w => $"{Todo(w)}/toggle-complete", _projectContributors) { HasTodo = true, RejectsArchived = true },
+        new("DeleteTodoV1", HttpMethod.Delete, Todo, _projectContributors) { HasTodo = true, RejectsArchived = true }
     }.ToDictionary(c => c.Name);
 
     private static string Workspace(World.Ids w) => $"/projectmanagement/workspaces/{w.WorkspaceId}";
@@ -158,7 +158,7 @@ public sealed record EndpointCase(
     Actor[] Allowed,
     Func<World.Ids, object>? Body = null)
 {
-    public HttpStatusCode? UnknownWorkspace { get; init; }
+    public bool HasWorkspace { get; init; }
 
     public bool HasProject { get; init; }
 
@@ -167,6 +167,8 @@ public sealed record EndpointCase(
     public bool RejectsArchived { get; init; }
 
     public Dictionary<Actor, HttpStatusCode> Overrides { get; init; } = [];
+
+    public bool IsScoped => HasWorkspace || HasProject || HasTodo;
 
     // Project routes that also carry a workspace id.
     public bool IsNestedInWorkspace => HasProject && Path(new World.Ids(default, default, default, default)).Contains("/workspaces/", StringComparison.Ordinal);
@@ -180,6 +182,8 @@ public sealed record EndpointCase(
 
         return Overrides.TryGetValue(actor, out var status)
             ? status
-            : Allowed.Contains(actor) ? HttpStatusCode.OK : HttpStatusCode.Forbidden;
+            : Allowed.Contains(actor) ? HttpStatusCode.OK : IsHiddenFrom(actor) ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden;
     }
+
+    private bool IsHiddenFrom(Actor actor) => IsScoped && actor is Actor.Outsider or Actor.Operator;
 }

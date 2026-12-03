@@ -25,9 +25,9 @@ public class Project
 
     public string CreateUserId { get; set; } = null!;
 
-    public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedUtc { get; set; }
 
-    public DateTime LastUpdatedUtc { get; set; } = DateTime.UtcNow;
+    public DateTime LastUpdatedUtc { get; set; }
 
     [Column(TypeName = "decimal(5,4)")]
     public decimal Progress { get; set; } = 0m;

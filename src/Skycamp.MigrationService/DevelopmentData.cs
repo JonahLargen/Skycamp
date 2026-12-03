@@ -28,11 +28,11 @@ public sealed class DevelopmentData
 
         return new SeedWorkspace(
             workspace,
-            [Member(workspace, _alice, "Owner"), Member(workspace, _bob, "Admin"), Member(workspace, _carol, "Member")],
+            [Member(workspace, _alice, Role.Owner), Member(workspace, _bob, Role.Admin), Member(workspace, _carol, Role.Member)],
             [
                 Project(
                     workspace, "Website Redesign", "Replace the marketing site before the autumn campaign.", _alice, 0.5m, (-30, 30), isAllAccess: false,
-                    [(_alice, "Owner"), (_bob, "Member"), (_carol, "Viewer")],
+                    [(_alice, Role.Owner), (_bob, Role.Member), (_carol, Role.Viewer)],
                     [
                         new("Audit existing pages", _bob, CompletedDaysAgo: 18, DueInDays: -20, "List pages with no visits in the last quarter."),
                         new("Draft new navigation", _alice, CompletedDaysAgo: 9, DueInDays: -8),
@@ -41,7 +41,7 @@ public sealed class DevelopmentData
                     ]),
                 Project(
                     workspace, "Mobile App Beta", "Invite-only beta for existing customers.", _bob, 0.25m, (-10, 60), isAllAccess: false,
-                    [(_bob, "Owner"), (_alice, "Admin")],
+                    [(_bob, Role.Owner), (_alice, Role.Admin)],
                     [
                         new("Set up crash reporting", _bob, CompletedDaysAgo: 3, DueInDays: -2),
                         new("Write beta invitation email", _alice, CompletedDaysAgo: null, DueInDays: 2),
@@ -50,7 +50,7 @@ public sealed class DevelopmentData
                     ]),
                 Project(
                     workspace, "Design System", "Shared components for web and mobile.", _alice, 0.75m, (-45, 15), isAllAccess: true,
-                    [(_alice, "Owner"), (_carol, "Member")],
+                    [(_alice, Role.Owner), (_carol, Role.Member)],
                     [
                         new("Document button states", _carol, CompletedDaysAgo: 14, DueInDays: -14),
                         new("Publish color tokens", _alice, CompletedDaysAgo: 6, DueInDays: -5),
@@ -65,11 +65,11 @@ public sealed class DevelopmentData
 
         return new SeedWorkspace(
             workspace,
-            [Member(workspace, _carol, "Owner"), Member(workspace, _alice, "Member")],
+            [Member(workspace, _carol, Role.Owner), Member(workspace, _alice, Role.Member)],
             [
                 Project(
                     workspace, "Office Move", "Relocate the second floor.", _carol, 0.1m, (-5, 75), isAllAccess: false,
-                    [(_carol, "Owner"), (_alice, "Member")],
+                    [(_carol, Role.Owner), (_alice, Role.Member)],
                     [
                         new("Compare moving quotes", _carol, CompletedDaysAgo: 1, DueInDays: 0),
                         new("Measure meeting rooms", _alice, CompletedDaysAgo: null, DueInDays: 6),
@@ -88,7 +88,7 @@ public sealed class DevelopmentData
         LastUpdatedUtc = _now.AddDays(-createdDaysAgo)
     };
 
-    private static WorkspaceUser Member(Workspace workspace, ApplicationUser user, string role) => new()
+    private static WorkspaceUser Member(Workspace workspace, ApplicationUser user, Role role) => new()
     {
         WorkspaceId = workspace.Id,
         UserId = user.Id,
@@ -104,7 +104,7 @@ public sealed class DevelopmentData
         decimal progress,
         (int Start, int End) daysFromNow,
         bool isAllAccess,
-        (ApplicationUser User, string Role)[] members,
+        (ApplicationUser User, Role Role)[] members,
         SeedTodo[] todos)
     {
         var createdUtc = _now.AddDays(daysFromNow.Start);

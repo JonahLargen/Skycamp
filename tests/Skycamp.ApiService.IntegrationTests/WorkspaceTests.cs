@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Skycamp.ApiService.Data.ProjectManagement;
 using Skycamp.ApiService.IntegrationTests.Infrastructure;
 using System.Net;
 using System.Net.Http.Json;
@@ -75,8 +76,8 @@ public sealed class WorkspaceTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.DoesNotContain(member, await GetWorkspaceRolesAsync(World.WorkspaceId));
         Assert.DoesNotContain(member, await GetProjectRolesAsync(World.ProjectId));
         Assert.DoesNotContain(member, await GetProjectRolesAsync(World.ArchivedProjectId));
-        await AssertStatusAsync(HttpStatusCode.Forbidden, await SendAsync(Actor.Member, HttpMethod.Get, ProjectUrl));
-        await AssertStatusAsync(HttpStatusCode.Forbidden, await SendAsync(Actor.Member, HttpMethod.Get, ProjectTodosUrl));
+        await AssertStatusAsync(HttpStatusCode.NotFound, await SendAsync(Actor.Member, HttpMethod.Get, ProjectUrl));
+        await AssertStatusAsync(HttpStatusCode.NotFound, await SendAsync(Actor.Member, HttpMethod.Get, ProjectTodosUrl));
     }
 
     [Fact]
@@ -84,8 +85,8 @@ public sealed class WorkspaceTests(ApiFixture fixture) : ApiTest(fixture)
     {
         await using (var db = Fixture.CreateDbContext())
         {
-            db.WorkspaceUsers.Add(new() { WorkspaceId = World.ForeignWorkspaceId, UserId = World.UserId(Actor.Member), RoleName = "Viewer" });
-            db.ProjectUsers.Add(new() { ProjectId = World.ForeignProjectId, UserId = World.UserId(Actor.Member), RoleName = "Viewer" });
+            db.WorkspaceUsers.Add(new() { WorkspaceId = World.ForeignWorkspaceId, UserId = World.UserId(Actor.Member), RoleName = Role.Viewer });
+            db.ProjectUsers.Add(new() { ProjectId = World.ForeignProjectId, UserId = World.UserId(Actor.Member), RoleName = Role.Viewer });
             await db.SaveChangesAsync(Ct);
         }
 
@@ -104,9 +105,9 @@ public sealed class WorkspaceTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
-    public async Task Adding_an_existing_member_is_rejected()
+    public async Task Adding_an_existing_member_is_a_conflict()
     {
-        await AssertStatusAsync(HttpStatusCode.BadRequest, await AddAsync(Actor.Owner, Actor.Viewer, "Admin"));
+        await AssertStatusAsync(HttpStatusCode.Conflict, await AddAsync(Actor.Owner, Actor.Viewer, "Admin"));
 
         Assert.Equal("Viewer", (await GetWorkspaceRolesAsync(World.WorkspaceId))[World.UserId(Actor.Viewer)]);
     }
@@ -162,8 +163,63 @@ public sealed class WorkspaceTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
+    public async Task Sole_owner_of_a_project_cannot_be_removed()
+    {
+        var before = await GetDatabaseStateAsync();
+
+        var response = await RemoveAsync(Actor.Colleague, Actor.Owner);
+
+        await AssertStatusAsync(HttpStatusCode.Conflict, response);
+        await AssertProblemAsync(response, "workspace-sole-project-owner");
+        Assert.Equal(before, await GetDatabaseStateAsync());
+
+        await GiveProjectsAnotherOwnerAsync();
+
+        await AssertStatusAsync(HttpStatusCode.OK, await RemoveAsync(Actor.Colleague, Actor.Owner));
+    }
+
+    // Both requests would succeed if either ran alone.
+    [Fact]
+    public async Task Project_keeps_an_owner_while_one_leaves_the_workspace_and_the_other_steps_down()
+    {
+        for (var i = 0; i < 10; i++)
+        {
+            await ExecuteSqlAsync($"""
+                UPDATE projectmgmt.ProjectUsers SET RoleName = 'Owner' WHERE UserId IN ('{World.UserId(Actor.Admin)}', '{World.UserId(Actor.Viewer)}');
+                UPDATE projectmgmt.ProjectUsers SET RoleName = 'Member' WHERE UserId = '{World.UserId(Actor.Owner)}';
+                """);
+
+            var responses = await Task.WhenAll(
+                RemoveAsync(Actor.Colleague, Actor.Viewer),
+                SendAsync(Actor.Admin, HttpMethod.Put, $"{ProjectUrl}/users/{World.UserId(Actor.Admin)}", new { roleName = "Viewer" }));
+
+            Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], responses.Select(r => r.StatusCode).Order());
+            Assert.Contains("Owner", (await GetProjectRolesAsync(World.ProjectId)).Values);
+
+            await ResetAsync();
+        }
+    }
+
+    [Fact]
+    public async Task User_added_by_a_competing_request_is_a_conflict()
+    {
+        Fixture.Factory.Interference.BeforeNextSave($"""
+            INSERT projectmgmt.WorkspaceUsers (WorkspaceId, UserId, RoleName, JoinedUtc)
+            VALUES ('{World.WorkspaceId}', '{World.UserId(Actor.Outsider)}', 'Admin', SYSUTCDATETIME())
+            """);
+
+        var response = await AddAsync(Actor.Owner, Actor.Outsider, "Viewer");
+
+        await AssertStatusAsync(HttpStatusCode.Conflict, response);
+        await AssertProblemAsync(response, "already-exists");
+        Assert.Equal("Admin", (await GetWorkspaceRolesAsync(World.WorkspaceId))[World.UserId(Actor.Outsider)]);
+    }
+
+    [Fact]
     public async Task Owner_can_leave_while_there_is_another()
     {
+        await GiveProjectsAnotherOwnerAsync();
+
         await AssertStatusAsync(HttpStatusCode.OK, await RemoveAsync(Actor.Owner, Actor.Owner));
 
         await AssertStatusAsync(HttpStatusCode.Conflict, await RemoveAsync(Actor.Colleague, Actor.Colleague));
@@ -184,6 +240,9 @@ public sealed class WorkspaceTests(ApiFixture fixture) : ApiTest(fixture)
             Assert.Contains("Owner", (await GetWorkspaceRolesAsync(World.WorkspaceId)).Values);
         }
     }
+
+    private Task GiveProjectsAnotherOwnerAsync() =>
+        ExecuteSqlAsync($"UPDATE projectmgmt.ProjectUsers SET RoleName = 'Owner' WHERE UserId = '{World.UserId(Actor.Admin)}'");
 
     private Task<HttpResponseMessage> AddAsync(Actor actor, Actor target, string role) =>
         SendAsync(actor, HttpMethod.Post, $"{WorkspaceUrl}/users", new { userId = World.UserId(target), roleName = role });

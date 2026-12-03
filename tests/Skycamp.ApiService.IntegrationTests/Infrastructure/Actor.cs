@@ -17,5 +17,8 @@ public enum Actor
     Outsider,
 
     // Holds the user-sync role in the identity provider, like the web app, and belongs to no workspace.
-    Operator
+    Operator,
+
+    // Authenticated, but not synchronized into Skycamp.
+    Stranger
 }

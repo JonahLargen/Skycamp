@@ -1,0 +1,102 @@
+using FastEndpoints;
+using Skycamp.ApiService.Common.Endpoints;
+
+namespace Skycamp.ApiService.Features.ProjectManagement.GetProjectsByWorkspaceId;
+
+public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectsByWorkspaceIdRequest, GetProjectsByWorkspaceIdResponse, GetProjectsByWorkspaceIdQuery, GetProjectsByWorkspaceIdResult>
+{
+    public override void Configure()
+    {
+        Get("/projectmanagement/workspaces/{WorkspaceId}/projects");
+        Version(1);
+
+        Description(b =>
+        {
+            b.WithName("GetProjectsByWorkspaceIdV1");
+        });
+
+        Summary(s =>
+        {
+            s.Summary = "Get all projects by workspace ID";
+            s.Description = "Retrieves all projects within a specific workspace.";
+        });
+    }
+
+    public override GetProjectsByWorkspaceIdQuery MapToMessage(GetProjectsByWorkspaceIdRequest r)
+    {
+        return new GetProjectsByWorkspaceIdQuery()
+        {
+            WorkspaceId = r.WorkspaceId
+        };
+    }
+
+    public override GetProjectsByWorkspaceIdResponse MapFromResult(GetProjectsByWorkspaceIdResult e)
+    {
+        return new GetProjectsByWorkspaceIdResponse
+        {
+            Projects = e.Projects.Select(w => new GetProjectsByWorkspaceIdResponseItem
+            {
+                Id = w.Id,
+                Name = w.Name,
+                Description = w.Description,
+                RoleName = w.RoleName.ToString(),
+                IsAllAccess = w.IsAllAccess,
+                CreateUserId = w.CreateUserId,
+                CreateUserDisplayName = w.CreateUserDisplayName,
+                CreatedUtc = w.CreatedUtc,
+                LastUpdatedUtc = w.LastUpdatedUtc,
+                Progress = w.Progress,
+                ArchivedUtc = w.ArchivedUtc,
+                StartDate = w.StartDate,
+                EndDate = w.EndDate,
+                IsFavorite = w.IsFavorite,
+                Users = w.Users.Select(u => new GetProjectsByWorkspaceIdResponseUser
+                {
+                    Id = u.Id,
+                    UserName = u.UserName,
+                    DisplayName = u.DisplayName,
+                    RoleName = u.RoleName.ToString(),
+                    AvatarUrl = u.AvatarUrl
+                }).ToList()
+            }).ToList()
+        };
+    }
+}
+
+public sealed record GetProjectsByWorkspaceIdRequest
+{
+    public Guid WorkspaceId { get; init; }
+}
+
+public sealed record GetProjectsByWorkspaceIdResponse
+{
+    public required List<GetProjectsByWorkspaceIdResponseItem> Projects { get; init; }
+}
+
+public sealed record GetProjectsByWorkspaceIdResponseItem
+{
+    public required Guid Id { get; init; }
+    public required string Name { get; init; }
+    public string? Description { get; init; }
+    public required string RoleName { get; init; }
+    public required bool IsAllAccess { get; init; }
+    public string? CreateUserId { get; init; }
+    public string? CreateUserDisplayName { get; init; }
+    public DateTime CreatedUtc { get; init; }
+    public DateTime LastUpdatedUtc { get; init; }
+    public required decimal Progress { get; set; }
+    public DateTime? ArchivedUtc { get; set; }
+    public DateOnly? StartDate { get; set; }
+    public DateOnly? EndDate { get; set; }
+    public bool IsFavorite { get; set; }
+    public required List<GetProjectsByWorkspaceIdResponseUser> Users { get; init; }
+}
+
+public sealed record GetProjectsByWorkspaceIdResponseUser
+{
+    public required string Id { get; init; }
+    public string? UserName { get; init; }
+    public string? DisplayName { get; init; }
+    public required string RoleName { get; init; }
+    public string? AvatarUrl { get; init; }
+}

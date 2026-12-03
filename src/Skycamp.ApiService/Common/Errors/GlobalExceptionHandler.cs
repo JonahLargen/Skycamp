@@ -1,0 +1,58 @@
+using FluentValidation;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+
+namespace Skycamp.ApiService.Common.Errors;
+
+public sealed partial class GlobalExceptionHandler(
+    IProblemDetailsService problemDetailsService,
+    ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
+{
+    private const int UniqueConstraintViolation = 2627;
+    private const int UniqueIndexViolation = 2601;
+
+    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+    {
+        var problem = ToProblem(exception);
+
+        if (problem.Status == StatusCodes.Status500InternalServerError)
+        {
+            LogUnhandled(exception, httpContext.Request.Method, httpContext.Request.Path);
+        }
+
+        httpContext.Response.StatusCode = problem.Status!.Value;
+
+        return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            ProblemDetails = problem
+        });
+    }
+
+    private static ProblemDetails ToProblem(Exception exception) => exception switch
+    {
+        DomainException { Error: var error } => Problems.Create(StatusFor(error.Kind), error.Code, error.Detail),
+        ValidationException validation => Problems.Validation(validation.Errors),
+        DbUpdateConcurrencyException => Problems.Create(
+            StatusCodes.Status409Conflict, "concurrency-conflict", "The data was changed by someone else. Reload and try again."),
+        DbUpdateException { InnerException: SqlException { Number: UniqueConstraintViolation or UniqueIndexViolation } } => Problems.Create(
+            StatusCodes.Status409Conflict, "already-exists", "The same data was already saved by another request."),
+        BadHttpRequestException badRequest => Problems.Create(badRequest.StatusCode, "bad-request"),
+        _ => Problems.Create(StatusCodes.Status500InternalServerError, "internal-server-error")
+    };
+
+    private static int StatusFor(ErrorKind kind) => kind switch
+    {
+        ErrorKind.Invalid => StatusCodes.Status400BadRequest,
+        ErrorKind.Forbidden => StatusCodes.Status403Forbidden,
+        ErrorKind.NotFound => StatusCodes.Status404NotFound,
+        ErrorKind.Conflict => StatusCodes.Status409Conflict,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
+    };
+
+    // The middleware does not log exceptions that a handler turns into a response.
+    [LoggerMessage(LogLevel.Error, "{Method} {Path} failed")]
+    private partial void LogUnhandled(Exception exception, string method, string path);
+}

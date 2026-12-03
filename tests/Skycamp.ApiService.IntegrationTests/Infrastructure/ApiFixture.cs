@@ -56,6 +56,7 @@ public sealed class ApiFixture : IAsyncLifetime
     {
         Factory.ServiceBus.Sent.Clear();
         Factory.Interference.Reset();
+        Factory.Recorder.Reset();
 
         await using var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);

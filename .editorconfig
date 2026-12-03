@@ -35,14 +35,8 @@ dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.underscore_camel.required_prefix = _
 dotnet_naming_style.underscore_camel.capitalization = camel_case
 
-# Feature folders use a Shared segment. The rule guards VB consumers and these assemblies have none.
-dotnet_diagnostic.CA1716.severity = none
-
-# These log with the Serilog destructuring operator. The LoggerMessage generator calls ToString on the
-# argument, which would bypass the [LogMasked] attribute.
-[src/Skycamp.ApiService/Common/{Logging,Validation}/*.cs]
-dotnet_diagnostic.CA1848.severity = none
-dotnet_diagnostic.CA1873.severity = none
+# Type names ending in Permission are reserved for code access security, which .NET no longer has.
+dotnet_diagnostic.CA1711.severity = none
 
 [**/Migrations/*.cs]
 generated_code = true

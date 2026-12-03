@@ -21,9 +21,9 @@ public class Workspace
 
     public string? CreateUserId { get; set; }
 
-    public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedUtc { get; set; }
 
-    public DateTime LastUpdatedUtc { get; set; } = DateTime.UtcNow;
+    public DateTime LastUpdatedUtc { get; set; }
 
     [ForeignKey(nameof(CreateUserId))]
     public ApplicationUser CreateUser { get; set; } = null!;
