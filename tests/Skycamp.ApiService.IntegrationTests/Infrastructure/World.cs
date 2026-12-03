@@ -1,6 +1,7 @@
 using Skycamp.ApiService.Common.Boards;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Identity;
+using Skycamp.ApiService.Data.Notifications;
 using Skycamp.ApiService.Data.ProjectManagement;
 
 namespace Skycamp.ApiService.IntegrationTests.Infrastructure;
@@ -20,13 +21,14 @@ public sealed class World
     public Guid OtherColumnId { get; private init; }
     public Guid DoneColumnId { get; private init; }
     public Guid TodoId { get; private init; }
+    public Guid NotificationId { get; private init; }
     public Guid ArchivedTodoId { get; private init; }
 
     public Guid ForeignWorkspaceId { get; private init; }
     public Guid ForeignProjectId { get; private init; }
     public Guid ForeignTodoId { get; private init; }
 
-    public Ids Own => new(WorkspaceId, ProjectId, ArchivedProjectId, TodoId, ColumnId, OtherColumnId, DoneColumnId);
+    public Ids Own => new(WorkspaceId, ProjectId, ArchivedProjectId, TodoId, ColumnId, OtherColumnId, DoneColumnId, NotificationId);
 
     public static string UserId(Actor actor) => $"user-{actor}";
 
@@ -65,6 +67,16 @@ public sealed class World
         var foreignTodo = AddTodo(foreignProject, Actor.Outsider);
         var archivedTodo = AddTodo(archived, Actor.Owner);
 
+        var notification = new Notification
+        {
+            UserId = UserId(Actor.Owner),
+            Type = NotificationType.TodoAssigned,
+            Source = "seed",
+            Subject = TodoText,
+            CreatedUtc = DateTime.UtcNow
+        };
+        db.Add(notification);
+
         await db.SaveChangesAsync(ct);
 
         return new World
@@ -77,6 +89,7 @@ public sealed class World
             ArchivedProjectId = archived.Id,
             TodoId = todo.Id,
             ArchivedTodoId = archivedTodo.Id,
+            NotificationId = notification.Id,
             ForeignWorkspaceId = foreignWorkspace.Id,
             ForeignProjectId = foreignProject.Id,
             ForeignTodoId = foreignTodo.Id
@@ -153,5 +166,5 @@ public sealed class World
         };
     }
 
-    public sealed record Ids(Guid WorkspaceId, Guid ProjectId, Guid ArchivedProjectId, Guid TodoId, Guid ColumnId, Guid OtherColumnId, Guid DoneColumnId);
+    public sealed record Ids(Guid WorkspaceId, Guid ProjectId, Guid ArchivedProjectId, Guid TodoId, Guid ColumnId, Guid OtherColumnId, Guid DoneColumnId, Guid NotificationId);
 }

@@ -21,7 +21,7 @@ public sealed class IntegrationEventContractTests
     private static readonly Guid ProjectId = new("bbbbbbbb-0000-0000-0000-000000000002");
     private static readonly Guid TodoId = new("cccccccc-0000-0000-0000-000000000003");
 
-    private static readonly Dictionary<string, (ProjectEvent Event, string Json)> Fixtures = new()
+    private static readonly Dictionary<string, (IIntegrationEvent Event, string Json)> Fixtures = new()
     {
         ["project.created.v1"] = (
             new ProjectCreatedEventV1
@@ -133,6 +133,65 @@ public sealed class IntegrationEventContractTests
                 ChangedCompletion = true
             },
             $$"""{{{Envelope}},"todoId":"cccccccc-0000-0000-0000-000000000003","text":"Launch","fromColumnId":"dddddddd-0000-0000-0000-000000000004","fromColumnName":"To do","toColumnId":"eeeeeeee-0000-0000-0000-000000000005","toColumnName":"Done","changedCompletion":true}"""),
+        ["todo.assigned.v1"] = (
+            new TodoAssignedEventV1
+            {
+                EventId = EventId,
+                OccurredUtc = OccurredUtc,
+                WorkspaceId = WorkspaceId,
+                ProjectId = ProjectId,
+                ProjectName = "Apollo",
+                ActorUserId = "user-1",
+                ActorDisplayName = "Ada",
+                TodoId = TodoId,
+                Text = "Launch",
+                OldAssigneeId = "user-1",
+                AssigneeId = "user-2",
+                AssigneeDisplayName = "Grace"
+            },
+            $$"""{{{Envelope}},"todoId":"cccccccc-0000-0000-0000-000000000003","text":"Launch","oldAssigneeId":"user-1","assigneeId":"user-2","assigneeDisplayName":"Grace"}"""),
+        ["project.archived.v1"] = (
+            new ProjectArchivedEventV1
+            {
+                EventId = EventId,
+                OccurredUtc = OccurredUtc,
+                WorkspaceId = WorkspaceId,
+                ProjectId = ProjectId,
+                ProjectName = "Apollo",
+                ActorUserId = "user-1",
+                ActorDisplayName = "Ada"
+            },
+            $$"""{{{Envelope}}}"""),
+        ["project.role-changed.v1"] = (
+            new ProjectRoleChangedEventV1
+            {
+                EventId = EventId,
+                OccurredUtc = OccurredUtc,
+                WorkspaceId = WorkspaceId,
+                ProjectId = ProjectId,
+                ProjectName = "Apollo",
+                ActorUserId = "user-1",
+                ActorDisplayName = "Ada",
+                UserId = "user-2",
+                UserDisplayName = "Grace",
+                OldRoleName = "Viewer",
+                NewRoleName = "Admin"
+            },
+            $$"""{{{Envelope}},"userId":"user-2","userDisplayName":"Grace","oldRoleName":"Viewer","newRoleName":"Admin"}"""),
+        ["workspace.role-changed.v1"] = (
+            new WorkspaceRoleChangedEventV1
+            {
+                EventId = EventId,
+                OccurredUtc = OccurredUtc,
+                WorkspaceId = WorkspaceId,
+                WorkspaceName = "Space",
+                ActorUserId = "user-1",
+                ActorDisplayName = "Ada",
+                UserId = "user-2",
+                OldRoleName = "Viewer",
+                NewRoleName = "Admin"
+            },
+            """{"eventId":"0193a1b2-0000-7000-8000-000000000001","occurredUtc":"2026-01-02T03:04:05.1234567Z","workspaceId":"aaaaaaaa-0000-0000-0000-000000000001","workspaceName":"Space","actorUserId":"user-1","actorDisplayName":"Ada","userId":"user-2","oldRoleName":"Viewer","newRoleName":"Admin"}"""),
         ["todo.deleted.v1"] = (
             new TodoDeletedEventV1
             {
@@ -216,7 +275,7 @@ public sealed class IntegrationEventContractTests
     [Fact]
     public void Event_without_a_utc_timestamp_cannot_be_serialized()
     {
-        var integrationEvent = Fixtures["todo.deleted.v1"].Event with { OccurredUtc = new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Unspecified) };
+        var integrationEvent = (TodoDeletedEventV1)Fixtures["todo.deleted.v1"].Event with { OccurredUtc = new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Unspecified) };
 
         Assert.Throws<ArgumentException>(() => IntegrationEventSerializer.Serialize(integrationEvent));
     }

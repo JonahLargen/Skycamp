@@ -49,6 +49,11 @@ public static class BoardErrors
     public static readonly DomainError OtherColumnRequired = new("board-other-column-required", ErrorKind.Invalid, "The todos must go to another column.");
 }
 
+public static class NotificationErrors
+{
+    public static readonly DomainError NotFound = new("notification-not-found", ErrorKind.NotFound, "Notification does not exist.");
+}
+
 public static class VersionErrors
 {
     public static readonly DomainError Required = new("version-required", ErrorKind.PreconditionRequired, "Send the version the change is based on in If-Match.");

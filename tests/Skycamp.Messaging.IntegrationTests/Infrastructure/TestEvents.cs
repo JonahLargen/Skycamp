@@ -1,3 +1,4 @@
+using Skycamp.ApiService.Data.ProjectManagement;
 using Skycamp.Contracts.Events;
 
 namespace Skycamp.Messaging.IntegrationTests.Infrastructure;
@@ -35,6 +36,60 @@ internal static class TestEvents
         ToColumnId = Guid.NewGuid(),
         ToColumnName = "Review",
         ChangedCompletion = false
+    };
+
+    public static TodoAssignedEventV1 TodoAssigned(Project project, string text, string? actorId, string assigneeId) => new()
+    {
+        EventId = Guid.CreateVersion7(),
+        OccurredUtc = Start,
+        WorkspaceId = project.WorkspaceId,
+        ProjectId = project.Id,
+        ProjectName = project.Name,
+        ActorUserId = actorId,
+        ActorDisplayName = "Ada",
+        TodoId = Guid.NewGuid(),
+        Text = text,
+        AssigneeId = assigneeId,
+        AssigneeDisplayName = "Grace"
+    };
+
+    public static ProjectArchivedEventV1 ProjectArchived(Project project, string? actorId) => new()
+    {
+        EventId = Guid.CreateVersion7(),
+        OccurredUtc = Start,
+        WorkspaceId = project.WorkspaceId,
+        ProjectId = project.Id,
+        ProjectName = project.Name,
+        ActorUserId = actorId,
+        ActorDisplayName = "Ada"
+    };
+
+    public static ProjectRoleChangedEventV1 ProjectRoleChanged(Project project, string? actorId, string userId) => new()
+    {
+        EventId = Guid.CreateVersion7(),
+        OccurredUtc = Start,
+        WorkspaceId = project.WorkspaceId,
+        ProjectId = project.Id,
+        ProjectName = project.Name,
+        ActorUserId = actorId,
+        ActorDisplayName = "Ada",
+        UserId = userId,
+        UserDisplayName = "Grace",
+        OldRoleName = "Member",
+        NewRoleName = "Admin"
+    };
+
+    public static WorkspaceRoleChangedEventV1 WorkspaceRoleChanged(Workspace workspace, string? actorId, string userId) => new()
+    {
+        EventId = Guid.CreateVersion7(),
+        OccurredUtc = Start,
+        WorkspaceId = workspace.Id,
+        WorkspaceName = workspace.Name,
+        ActorUserId = actorId,
+        ActorDisplayName = "Ada",
+        UserId = userId,
+        OldRoleName = "Member",
+        NewRoleName = "Admin"
     };
 
     public static ProjectCreatedEventV1 ProjectCreated(Guid workspaceId, Guid projectId, bool isAllAccess = false, string? actorId = null) => new()
