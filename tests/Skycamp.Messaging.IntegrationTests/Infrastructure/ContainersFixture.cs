@@ -21,11 +21,11 @@ public sealed class ContainersFixture : IAsyncLifetime
     public ContainersFixture()
     {
         _network = new NetworkBuilder().Build();
-        _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest")
+        _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04")
             .WithNetwork(_network)
             .WithNetworkAliases(SqlAlias)
             .Build();
-        _redis = new RedisBuilder("redis:8.6").Build();
+        _redis = new RedisBuilder("redis:8.6.8").Build();
         _serviceBus = new ServiceBusBuilder("mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1")
             .WithAcceptLicenseAgreement(true)
             .WithMsSqlContainer(_network, _sql, SqlAlias)
