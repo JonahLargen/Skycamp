@@ -1,0 +1,158 @@
+using Microsoft.EntityFrameworkCore;
+using Skycamp.ApiService.IntegrationTests.Infrastructure;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace Skycamp.ApiService.IntegrationTests;
+
+public sealed class WorkspaceTests(ApiFixture fixture) : ApiTest(fixture)
+{
+    [Fact]
+    public async Task Creator_becomes_owner()
+    {
+        var response = await SendAsync(Actor.Viewer, HttpMethod.Post, "/projectmanagement/workspaces", new { name = " Solo " });
+        await AssertStatusAsync(HttpStatusCode.OK, response);
+        var id = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
+
+        var workspaces = (await GetJsonAsync(Actor.Viewer, "/projectmanagement/workspaces")).GetProperty("workspaces");
+        var created = Assert.Single(workspaces.EnumerateArray(), w => w.GetProperty("id").GetGuid() == id);
+
+        Assert.Equal("Solo", created.GetProperty("name").GetString());
+        Assert.Equal("Owner", created.GetProperty("roleName").GetString());
+        Assert.Equal(1, created.GetProperty("memberCount").GetInt32());
+    }
+
+    [Theory]
+    [InlineData(Actor.Viewer, 1, 5)]
+    [InlineData(Actor.Outsider, 1, 1)]
+    [InlineData(Actor.Operator, 0, 0)]
+    public async Task List_contains_only_own_workspaces(Actor actor, int expectedCount, int expectedMembers)
+    {
+        var workspaces = (await GetJsonAsync(actor, "/projectmanagement/workspaces")).GetProperty("workspaces");
+
+        Assert.Equal(expectedCount, workspaces.GetArrayLength());
+        Assert.All(workspaces.EnumerateArray(), w => Assert.Equal(expectedMembers, w.GetProperty("memberCount").GetInt32()));
+    }
+
+    [Fact]
+    public async Task Update_changes_name_and_description()
+    {
+        var response = await SendAsync(Actor.Admin, HttpMethod.Put, WorkspaceUrl, new { name = " Renamed ", description = " New " });
+        await AssertStatusAsync(HttpStatusCode.OK, response);
+
+        await using var db = Fixture.CreateDbContext();
+        var workspace = await db.Workspaces.SingleAsync(w => w.Id == World.WorkspaceId, Ct);
+
+        Assert.Equal("Renamed", workspace.Name);
+        Assert.Equal("New", workspace.Description);
+    }
+
+    [Fact]
+    public async Task Delete_cascades_to_everything_in_the_workspace_and_nothing_else()
+    {
+        var response = await SendAsync(Actor.Owner, HttpMethod.Delete, WorkspaceUrl);
+        await AssertStatusAsync(HttpStatusCode.OK, response);
+
+        await using var db = Fixture.CreateDbContext();
+
+        Assert.Equal(World.ForeignWorkspaceId, (await db.Workspaces.SingleAsync(Ct)).Id);
+        Assert.Equal(World.ForeignWorkspaceId, (await db.WorkspaceUsers.SingleAsync(Ct)).WorkspaceId);
+        Assert.Equal(World.ForeignProjectId, (await db.Projects.SingleAsync(Ct)).Id);
+        Assert.Equal(World.ForeignProjectId, (await db.ProjectUsers.SingleAsync(Ct)).ProjectId);
+        Assert.Equal(World.ForeignProjectId, (await db.ProjectActivities.SingleAsync(Ct)).ProjectId);
+        Assert.Equal(World.ForeignTodoId, (await db.Todos.SingleAsync(Ct)).Id);
+    }
+
+    [Fact]
+    public async Task Removing_a_user_also_removes_their_project_memberships()
+    {
+        var response = await RemoveAsync(Actor.Admin, Actor.Member);
+        await AssertStatusAsync(HttpStatusCode.OK, response);
+
+        var member = World.UserId(Actor.Member);
+
+        Assert.DoesNotContain(member, await GetWorkspaceRolesAsync(World.WorkspaceId));
+        Assert.DoesNotContain(member, await GetProjectRolesAsync(World.ProjectId));
+        Assert.DoesNotContain(member, await GetProjectRolesAsync(World.ArchivedProjectId));
+        await AssertStatusAsync(HttpStatusCode.Forbidden, await SendAsync(Actor.Member, HttpMethod.Get, ProjectUrl));
+        await AssertStatusAsync(HttpStatusCode.Forbidden, await SendAsync(Actor.Member, HttpMethod.Get, ProjectTodosUrl));
+    }
+
+    [Fact]
+    public async Task Removing_a_user_keeps_their_memberships_in_other_workspaces()
+    {
+        await using (var db = Fixture.CreateDbContext())
+        {
+            db.WorkspaceUsers.Add(new() { WorkspaceId = World.ForeignWorkspaceId, UserId = World.UserId(Actor.Member), RoleName = "Viewer" });
+            db.ProjectUsers.Add(new() { ProjectId = World.ForeignProjectId, UserId = World.UserId(Actor.Member), RoleName = "Viewer" });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await AssertStatusAsync(HttpStatusCode.OK, await RemoveAsync(Actor.Owner, Actor.Member));
+
+        Assert.Contains(World.UserId(Actor.Member), await GetWorkspaceRolesAsync(World.ForeignWorkspaceId));
+        Assert.Contains(World.UserId(Actor.Member), await GetProjectRolesAsync(World.ForeignProjectId));
+    }
+
+    [Fact]
+    public async Task Added_user_gets_the_requested_role()
+    {
+        await AssertStatusAsync(HttpStatusCode.OK, await AddAsync(Actor.Admin, Actor.Outsider, "Viewer"));
+
+        Assert.Equal("Viewer", (await GetWorkspaceRolesAsync(World.WorkspaceId))[World.UserId(Actor.Outsider)]);
+    }
+
+    [Fact]
+    public async Task Adding_an_existing_member_is_rejected()
+    {
+        await AssertStatusAsync(HttpStatusCode.BadRequest, await AddAsync(Actor.Owner, Actor.Viewer, "Admin"));
+
+        Assert.Equal("Viewer", (await GetWorkspaceRolesAsync(World.WorkspaceId))[World.UserId(Actor.Viewer)]);
+    }
+
+    [Fact]
+    public async Task Adding_an_unknown_user_is_not_found()
+    {
+        var response = await SendAsync(Actor.Owner, HttpMethod.Post, $"{WorkspaceUrl}/users", new { userId = "nobody", roleName = "Viewer" });
+
+        await AssertStatusAsync(HttpStatusCode.NotFound, response);
+    }
+
+    [Fact]
+    public async Task Changing_or_removing_a_non_member_is_not_found()
+    {
+        await AssertStatusAsync(HttpStatusCode.NotFound, await ChangeRoleAsync(Actor.Owner, Actor.Outsider, "Viewer"));
+        await AssertStatusAsync(HttpStatusCode.NotFound, await RemoveAsync(Actor.Owner, Actor.Outsider));
+    }
+
+    [Fact]
+    public async Task Admin_cannot_act_on_owners_or_create_them()
+    {
+        var before = await GetDatabaseStateAsync();
+
+        await AssertStatusAsync(HttpStatusCode.Forbidden, await ChangeRoleAsync(Actor.Admin, Actor.Owner, "Viewer"));
+        await AssertStatusAsync(HttpStatusCode.Forbidden, await ChangeRoleAsync(Actor.Admin, Actor.Viewer, "Owner"));
+        await AssertStatusAsync(HttpStatusCode.Forbidden, await ChangeRoleAsync(Actor.Admin, Actor.Admin, "Owner"));
+        await AssertStatusAsync(HttpStatusCode.Forbidden, await RemoveAsync(Actor.Admin, Actor.Owner));
+
+        Assert.Equal(before, await GetDatabaseStateAsync());
+    }
+
+    [Fact]
+    public async Task Owner_can_promote_another_owner()
+    {
+        await AssertStatusAsync(HttpStatusCode.OK, await ChangeRoleAsync(Actor.Owner, Actor.Viewer, "Owner"));
+
+        Assert.Equal("Owner", (await GetWorkspaceRolesAsync(World.WorkspaceId))[World.UserId(Actor.Viewer)]);
+    }
+
+    private Task<HttpResponseMessage> AddAsync(Actor actor, Actor target, string role) =>
+        SendAsync(actor, HttpMethod.Post, $"{WorkspaceUrl}/users", new { userId = World.UserId(target), roleName = role });
+
+    private Task<HttpResponseMessage> ChangeRoleAsync(Actor actor, Actor target, string role) =>
+        SendAsync(actor, HttpMethod.Put, $"{WorkspaceUrl}/users/{World.UserId(target)}", new { roleName = role });
+
+    private Task<HttpResponseMessage> RemoveAsync(Actor actor, Actor target) =>
+        SendAsync(actor, HttpMethod.Delete, $"{WorkspaceUrl}/users/{World.UserId(target)}");
+}
