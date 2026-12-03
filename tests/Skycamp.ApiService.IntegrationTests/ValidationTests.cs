@@ -9,6 +9,8 @@ public sealed class ValidationTests(ApiFixture fixture) : ApiTest(fixture)
     private static readonly string _text101 = new('x', 101);
     private static readonly string _text257 = new('x', 257);
     private static readonly string _text501 = new('x', 501);
+    private static readonly string _text4001 = new('x', 4001);
+    private static readonly string _mentions21 = string.Concat(Enumerable.Range(0, 21).Select(i => $"@{{{i}}}"));
     private static readonly string _text2001 = new('x', 2001);
 
     // Endpoint, request body, and the field the error must name.
@@ -56,6 +58,12 @@ public sealed class ValidationTests(ApiFixture fixture) : ApiTest(fixture)
         { "UpdateBoardColumnV1", """{ "name": "" }""", "name" },
         { "UpdateBoardColumnV1", """{ "name": "ok", "wipLimit": 1001 }""", "wipLimit" },
         { "ReorderBoardColumnsV1", """{ "columnIds": [] }""", "columnIds" },
+        { "CreateCommentV1", """{ "body": " " }""", "body" },
+        { "CreateCommentV1", $$"""{ "body": "{{_text4001}}" }""", "body" },
+        { "CreateCommentV1", """{ "body": "a\u0000b" }""", "body" },
+        { "CreateCommentV1", $$"""{ "body": "{{_mentions21}}" }""", "body" },
+        { "UpdateCommentV1", """{ }""", "body" },
+        { "UpdateCommentV1", $$"""{ "body": "{{_text4001}}" }""", "body" },
         { "UpdateNotificationPreferencesV1", """{ "disabledTypes": null }""", "disabledTypes" },
         { "UpdateNotificationPreferencesV1", """{ "timeZoneId": "Moon/Base" }""", "timeZoneId" }
     };
@@ -83,7 +91,7 @@ public sealed class ValidationTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Empty_route_ids_are_rejected(string endpointName)
     {
         var endpoint = EndpointCatalog.All[endpointName];
-        var ids = new World.Ids(default, default, default, default, default, default, default, default);
+        var ids = new World.Ids(default, default, default, default, default, default, default, default, default);
 
         var response = await SendAsync(Actor.Owner, endpoint.Method, endpoint.Path(ids), endpoint.Body?.Invoke(ids));
 

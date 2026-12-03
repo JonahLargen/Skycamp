@@ -21,6 +21,9 @@ public static class IntegrationEventSerializer
         IntegrationEventJsonContext.Default.ProjectArchivedEventV1,
         IntegrationEventJsonContext.Default.ProjectRoleChangedEventV1,
         IntegrationEventJsonContext.Default.WorkspaceRoleChangedEventV1,
+        IntegrationEventJsonContext.Default.CommentCreatedEventV1,
+        IntegrationEventJsonContext.Default.CommentEditedEventV1,
+        IntegrationEventJsonContext.Default.CommentDeletedEventV1,
         IntegrationEventJsonContext.Default.TodoDeletedEventV1
     }.ToFrozenDictionary(
         typeInfo => typeInfo.Type.GetCustomAttribute<EventTypeAttribute>()?.Name

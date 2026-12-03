@@ -17,6 +17,8 @@ public sealed class PermissionPolicyTests
         [Permission.EditProject] = Role.Admin,
         [Permission.DeleteProject] = Role.Admin,
         [Permission.ManageProjectMembers] = Role.Admin,
+        [Permission.CommentOnTodos] = Role.Member,
+        [Permission.ModerateComments] = Role.Admin,
         [Permission.ManageBoard] = Role.Admin
     };
 

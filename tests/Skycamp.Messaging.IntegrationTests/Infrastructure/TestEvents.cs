@@ -92,6 +92,48 @@ internal static class TestEvents
         NewRoleName = "Admin"
     };
 
+    public static CommentCreatedEventV1 CommentCreated(Project project, string? actorId, Guid commentId) => new()
+    {
+        EventId = Guid.CreateVersion7(),
+        OccurredUtc = Start,
+        WorkspaceId = project.WorkspaceId,
+        ProjectId = project.Id,
+        ProjectName = project.Name,
+        ActorUserId = actorId,
+        ActorDisplayName = "Ada",
+        CommentId = commentId,
+        TodoId = Guid.NewGuid(),
+        TodoText = "Launch"
+    };
+
+    public static CommentEditedEventV1 CommentEdited(Project project, string? actorId, Guid commentId) => new()
+    {
+        EventId = Guid.CreateVersion7(),
+        OccurredUtc = Start,
+        WorkspaceId = project.WorkspaceId,
+        ProjectId = project.Id,
+        ProjectName = project.Name,
+        ActorUserId = actorId,
+        ActorDisplayName = "Ada",
+        CommentId = commentId,
+        TodoId = Guid.NewGuid(),
+        TodoText = "Launch"
+    };
+
+    public static CommentDeletedEventV1 CommentDeleted(Project project, string? actorId) => new()
+    {
+        EventId = Guid.CreateVersion7(),
+        OccurredUtc = Start,
+        WorkspaceId = project.WorkspaceId,
+        ProjectId = project.Id,
+        ProjectName = project.Name,
+        ActorUserId = actorId,
+        ActorDisplayName = "Ada",
+        CommentId = Guid.NewGuid(),
+        TodoId = Guid.NewGuid(),
+        TodoText = "Launch"
+    };
+
     public static ProjectCreatedEventV1 ProjectCreated(Guid workspaceId, Guid projectId, bool isAllAccess = false, string? actorId = null) => new()
     {
         EventId = Guid.CreateVersion7(),

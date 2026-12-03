@@ -28,7 +28,7 @@ public sealed partial class NotificationRecorder(
 
         foreach (var notification in notifications)
         {
-            notification.Source = $"event:{integrationEvent.EventId:N}";
+            notification.Source ??= $"event:{integrationEvent.EventId:N}";
             notification.CreatedUtc = now;
         }
 
@@ -54,6 +54,8 @@ public sealed partial class NotificationRecorder(
             await ForProjectAsync(e, NotificationType.ProjectArchived, recipientId: null, e.ProjectName, detail: null, todoId: null, cancellationToken),
         ProjectRoleChangedEventV1 e =>
             await ForProjectAsync(e, NotificationType.RoleChanged, e.UserId, e.ProjectName, e.NewRoleName, todoId: null, cancellationToken),
+        CommentCreatedEventV1 e => await ForMentionsAsync(e, e.CommentId, e.TodoId, e.TodoText, cancellationToken),
+        CommentEditedEventV1 e => await ForMentionsAsync(e, e.CommentId, e.TodoId, e.TodoText, cancellationToken),
         WorkspaceRoleChangedEventV1 e => await ForWorkspaceAsync(e, cancellationToken),
         _ => []
     };
@@ -93,6 +95,32 @@ public sealed partial class NotificationRecorder(
             ActorDisplayName = e.ActorDisplayName,
             Subject = e.WorkspaceName,
             Detail = e.NewRoleName
+        })];
+    }
+
+    // Reads the mentions as they are now, so a comment that was deleted in the meantime notifies nobody. A user is told of
+    // a comment once, whether the mention was there from the start or added by an edit.
+    private async Task<List<Notification>> ForMentionsAsync(ProjectEvent e, Guid commentId, Guid todoId, string todoText, CancellationToken cancellationToken)
+    {
+        var source = $"mention:{commentId:N}";
+        var members = dbContext.TodoCommentMentions
+            .Where(m => m.CommentId == commentId
+                && dbContext.ProjectUsers.Any(pu => pu.ProjectId == e.ProjectId && pu.UserId == m.UserId)
+                && !dbContext.Notifications.Any(n => n.UserId == m.UserId && n.Source == source))
+            .Select(m => m.UserId);
+        var userIds = await GetRecipientsAsync(members, NotificationType.Mentioned, e.ActorUserId, cancellationToken);
+
+        return [.. userIds.Select(userId => new Notification
+        {
+            UserId = userId,
+            Type = NotificationType.Mentioned,
+            Source = source,
+            WorkspaceId = e.WorkspaceId,
+            ProjectId = e.ProjectId,
+            TodoId = todoId,
+            ActorDisplayName = e.ActorDisplayName,
+            Subject = todoText,
+            Detail = e.ProjectName
         })];
     }
 

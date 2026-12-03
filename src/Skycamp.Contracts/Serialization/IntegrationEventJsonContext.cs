@@ -17,4 +17,7 @@ namespace Skycamp.Contracts.Serialization;
 [JsonSerializable(typeof(ProjectRoleChangedEventV1))]
 [JsonSerializable(typeof(WorkspaceRoleChangedEventV1))]
 [JsonSerializable(typeof(TodoDeletedEventV1))]
+[JsonSerializable(typeof(CommentCreatedEventV1))]
+[JsonSerializable(typeof(CommentEditedEventV1))]
+[JsonSerializable(typeof(CommentDeletedEventV1))]
 internal sealed partial class IntegrationEventJsonContext : JsonSerializerContext;

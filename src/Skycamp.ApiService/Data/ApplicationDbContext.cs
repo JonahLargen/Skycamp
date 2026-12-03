@@ -18,6 +18,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IDataPro
     public DbSet<WorkspaceRole> WorkspaceRoles => Set<WorkspaceRole>();
     public DbSet<BoardColumn> BoardColumns => Set<BoardColumn>();
     public DbSet<Todo> Todos => Set<Todo>();
+    public DbSet<TodoComment> TodoComments => Set<TodoComment>();
+    public DbSet<TodoCommentMention> TodoCommentMentions => Set<TodoCommentMention>();
     public DbSet<ProjectActivity> ProjectActivities => Set<ProjectActivity>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();

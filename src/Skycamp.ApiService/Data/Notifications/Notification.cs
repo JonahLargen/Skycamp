@@ -15,7 +15,8 @@ public enum NotificationType
     TodoAssigned,
     TodoDueSoon,
     ProjectArchived,
-    RoleChanged
+    RoleChanged,
+    Mentioned
 }
 
 // Keeps the names it was created with and refers to projects and todos that may be gone by now.

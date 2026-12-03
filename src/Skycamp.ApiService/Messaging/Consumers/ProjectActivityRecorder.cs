@@ -58,9 +58,14 @@ public sealed partial class ProjectActivityRecorder(
         };
     }
 
-    // Reordering a column is not worth recording, and a move that completes or reopens a todo comes with an event for that.
-    private static bool IsActivity(ProjectEvent integrationEvent) =>
-        integrationEvent is not TodoMovedEventV1 e || (e.FromColumnId != e.ToColumnId && !e.ChangedCompletion);
+    // Edits of comments and the order within a column are not worth recording, and a move that
+    // completes or reopens a todo comes with an event for that.
+    private static bool IsActivity(ProjectEvent integrationEvent) => integrationEvent switch
+    {
+        TodoMovedEventV1 e => e.FromColumnId != e.ToColumnId && !e.ChangedCompletion,
+        CommentEditedEventV1 => false,
+        _ => true
+    };
 
     private static (string ActivityType, string Text) Describe(ProjectEvent integrationEvent) => integrationEvent switch
     {
@@ -74,6 +79,8 @@ public sealed partial class ProjectActivityRecorder(
         TodoAssignedEventV1 e => ("TodoAssigned", $"{e.Text} ({e.AssigneeDisplayName ?? "Unknown User"})"),
         ProjectArchivedEventV1 e => ("ProjectArchived", e.ProjectName),
         ProjectRoleChangedEventV1 e => ("ProjectRoleChanged", $"{e.UserDisplayName ?? "Unknown User"} ({e.NewRoleName})"),
+        CommentCreatedEventV1 e => ("CommentCreated", e.TodoText),
+        CommentDeletedEventV1 e => ("CommentDeleted", e.TodoText),
         TodoDeletedEventV1 e => ("TodoDeleted", e.Text),
         _ => throw new UnreachableException($"No activity is defined for {integrationEvent.GetType().Name}.")
     };

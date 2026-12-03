@@ -28,6 +28,8 @@ public sealed class ProjectActivityRecorderTests(ContainersFixture containers) :
             TestEvents.TodoMoved(project.Id, "Land", user.Id, At(5)),
             TestEvents.TodoAssigned(project, "Land", user.Id, user.Id),
             TestEvents.ProjectArchived(project, user.Id),
+            TestEvents.CommentCreated(project, user.Id, Guid.NewGuid()),
+            TestEvents.CommentDeleted(project, user.Id),
             TestEvents.ProjectRoleChanged(project, user.Id, user.Id),
             new TodoDeletedEventV1 { EventId = Guid.CreateVersion7(), OccurredUtc = At(5), WorkspaceId = workspace.Id, ProjectId = project.Id, ProjectName = "Apollo", ActorUserId = user.Id, ActorDisplayName = "Ada", TodoId = template.TodoId, Text = "Land" }
         ];
@@ -50,6 +52,8 @@ public sealed class ProjectActivityRecorderTests(ContainersFixture containers) :
         Assert.Equal("Land (Grace)", activities["TodoAssigned"].Message);
         Assert.Equal("Apollo", activities["ProjectArchived"].Message);
         Assert.Equal("Grace (Admin)", activities["ProjectRoleChanged"].Message);
+        Assert.Equal("Launch", activities["CommentCreated"].Message);
+        Assert.Equal("Launch", activities["CommentDeleted"].Message);
         Assert.Equal("Land", activities["TodoDeleted"].Message);
         Assert.Equal(events[0].OccurredUtc, activities["ProjectCreated"].OccurredUtc);
         Assert.Equal(At(5), activities["TodoDeleted"].OccurredUtc);
@@ -62,13 +66,14 @@ public sealed class ProjectActivityRecorderTests(ContainersFixture containers) :
     }
 
     [Fact]
-    public async Task Moves_within_a_column_or_with_a_completion_are_not_recorded()
+    public async Task Comment_edits_and_moves_within_a_column_or_with_a_completion_are_not_recorded()
     {
         var (project, integrationEvent) = await ArrangeAsync();
         var moved = TestEvents.TodoMoved(project.Id, "Launch", integrationEvent.ActorUserId, At(1));
 
         await RecordAsync(moved with { ToColumnId = moved.FromColumnId });
         await RecordAsync(moved with { EventId = Guid.CreateVersion7(), ChangedCompletion = true });
+        await RecordAsync(TestEvents.CommentEdited(project, integrationEvent.ActorUserId, Guid.NewGuid()));
 
         Assert.Empty(await GetActivitiesAsync(project.Id));
     }

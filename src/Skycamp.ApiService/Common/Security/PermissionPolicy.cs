@@ -16,7 +16,9 @@ public enum Permission
     DeleteProject,
     ManageProjectMembers,
     ManageBoard,
-    EditTodos
+    EditTodos,
+    CommentOnTodos,
+    ModerateComments
 }
 
 // Workspace permissions follow the role in the workspace, project permissions the role in the project.
@@ -24,7 +26,7 @@ public static class PermissionPolicy
 {
     private static readonly Permission[] _viewer = [Permission.ViewWorkspace, Permission.ViewProject];
 
-    private static readonly Permission[] _member = [.. _viewer, Permission.CreateProjects, Permission.EditTodos];
+    private static readonly Permission[] _member = [.. _viewer, Permission.CreateProjects, Permission.EditTodos, Permission.CommentOnTodos];
 
     private static readonly Permission[] _admin =
     [
@@ -35,7 +37,8 @@ public static class PermissionPolicy
         Permission.EditProject,
         Permission.DeleteProject,
         Permission.ManageProjectMembers,
-        Permission.ManageBoard
+        Permission.ManageBoard,
+        Permission.ModerateComments
     ];
 
     private static readonly FrozenDictionary<Role, FrozenSet<Permission>> _permissions = new Dictionary<Role, FrozenSet<Permission>>
