@@ -121,7 +121,7 @@ public static class EndpointCatalog
             HasProject = true,
 
             // Existing members have nothing to join.
-            Overrides = _projectMembers.ToDictionary(a => a, _ => HttpStatusCode.BadRequest)
+            Overrides = _projectMembers.ToDictionary(a => a, _ => HttpStatusCode.Conflict)
         },
         new("GetProjectActivitiesV1", HttpMethod.Get, w => $"/projectmanagement/projects/{w.ProjectId}/activities", _projectMembers)
         {
@@ -136,11 +136,12 @@ public static class EndpointCatalog
         new("CreateTodoV1", HttpMethod.Post, w => $"/todomanagement/projects/{w.ProjectId}/todos", _projectContributors,
             _ => new { text = "Boil water" })
         {
-            HasProject = true
+            HasProject = true,
+            RejectsArchived = true
         },
-        new("UpdateTodoV1", HttpMethod.Put, Todo, _projectContributors, _ => new { text = "Boil water" }) { HasTodo = true },
-        new("ToggleTodoCompleteV1", HttpMethod.Post, w => $"{Todo(w)}/toggle-complete", _projectContributors) { HasTodo = true },
-        new("DeleteTodoV1", HttpMethod.Delete, Todo, _projectContributors) { HasTodo = true }
+        new("UpdateTodoV1", HttpMethod.Put, Todo, _projectContributors, _ => new { text = "Boil water" }) { HasTodo = true, RejectsArchived = true },
+        new("ToggleTodoCompleteV1", HttpMethod.Post, w => $"{Todo(w)}/toggle-complete", _projectContributors) { HasTodo = true, RejectsArchived = true },
+        new("DeleteTodoV1", HttpMethod.Delete, Todo, _projectContributors) { HasTodo = true, RejectsArchived = true }
     }.ToDictionary(c => c.Name);
 
     private static string Workspace(World.Ids w) => $"/projectmanagement/workspaces/{w.WorkspaceId}";

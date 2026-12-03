@@ -30,6 +30,11 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
     {
         _client = fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
+        await ResetAsync();
+    }
+
+    protected async Task ResetAsync()
+    {
         await fixture.ResetAsync();
 
         await using var db = fixture.CreateDbContext();

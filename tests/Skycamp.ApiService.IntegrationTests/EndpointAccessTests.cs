@@ -156,18 +156,22 @@ public sealed class EndpointAccessTests(ApiFixture fixture) : ApiTest(fixture)
     [MemberData(nameof(EndpointsRejectingArchivedProjects))]
     public async Task Archived_project_cannot_be_changed(string endpoint)
     {
-        var ids = World.Own with { ProjectId = World.ArchivedProjectId };
+        var ids = World.Own with { ProjectId = World.ArchivedProjectId, TodoId = World.ArchivedTodoId };
+
+        var before = await GetDatabaseStateAsync();
 
         var response = await SendAsync(Actor.Owner, EndpointCatalog.All[endpoint], ids);
 
         await AssertStatusAsync(HttpStatusCode.BadRequest, response);
+        await AssertProblemAsync(response, "project-archived");
+        Assert.Equal(before, await GetDatabaseStateAsync());
     }
 
     [Theory]
     [MemberData(nameof(EndpointsRejectingArchivedProjects))]
     public async Task Archived_state_is_not_revealed_to_outsiders(string endpoint)
     {
-        var ids = World.Own with { ProjectId = World.ArchivedProjectId };
+        var ids = World.Own with { ProjectId = World.ArchivedProjectId, TodoId = World.ArchivedTodoId };
 
         var response = await SendAsync(Actor.Outsider, EndpointCatalog.All[endpoint], ids);
 

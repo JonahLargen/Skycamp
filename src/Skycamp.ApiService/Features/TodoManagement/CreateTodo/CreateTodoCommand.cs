@@ -47,6 +47,12 @@ public sealed class CreateTodoCommandHandler(ApplicationDbContext dbContext, Acc
     public async Task<CreateTodoResult> ExecuteAsync(CreateTodoCommand command, CancellationToken ct = default)
     {
         var (project, _, user) = await access.RequireProjectAsync(command.ProjectId, Permission.EditTodos, ct);
+
+        if (project.ArchivedUtc != null)
+        {
+            throw new DomainException(ProjectErrors.Archived);
+        }
+
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
         ApplicationUser? primaryAssignee = null;

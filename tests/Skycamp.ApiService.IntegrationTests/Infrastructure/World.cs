@@ -16,6 +16,7 @@ public sealed class World
     public Guid ProjectId { get; private init; }
     public Guid ArchivedProjectId { get; private init; }
     public Guid TodoId { get; private init; }
+    public Guid ArchivedTodoId { get; private init; }
 
     public Guid ForeignWorkspaceId { get; private init; }
     public Guid ForeignProjectId { get; private init; }
@@ -57,7 +58,7 @@ public sealed class World
 
         var todo = AddTodo(project, Actor.Owner);
         var foreignTodo = AddTodo(foreignProject, Actor.Outsider);
-        AddTodo(archived, Actor.Owner);
+        var archivedTodo = AddTodo(archived, Actor.Owner);
 
         await db.SaveChangesAsync(ct);
 
@@ -67,6 +68,7 @@ public sealed class World
             ProjectId = project.Id,
             ArchivedProjectId = archived.Id,
             TodoId = todo.Id,
+            ArchivedTodoId = archivedTodo.Id,
             ForeignWorkspaceId = foreignWorkspace.Id,
             ForeignProjectId = foreignProject.Id,
             ForeignTodoId = foreignTodo.Id

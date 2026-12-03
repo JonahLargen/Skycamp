@@ -46,6 +46,11 @@ public sealed class UpdateTodoCommandHandler(ApplicationDbContext dbContext, Acc
     {
         var (project, _, user) = await access.RequireProjectOfTodoAsync(command.TodoId, Permission.EditTodos, ct);
 
+        if (project.ArchivedUtc != null)
+        {
+            throw new DomainException(ProjectErrors.Archived);
+        }
+
         var todo = await dbContext.Todos.FirstOrDefaultAsync(t => t.Id == command.TodoId, ct)
             ?? throw new DomainException(TodoErrors.NotFound);
 
