@@ -76,7 +76,8 @@ public sealed class OutboxStore(ApplicationDbContext dbContext, IOptions<OutboxO
                 .SetProperty(m => m.LockedUntilUtc, (DateTime?)null), ct), cancellationToken);
     }
 
-    public Task<int> DeferAsync(Guid leaseId, IReadOnlyCollection<OutboxMessage> messages, string error, CancellationToken cancellationToken)
+    public Task<int> DeferAsync(
+        Guid leaseId, IReadOnlyCollection<OutboxMessage> messages, bool isRejected, string error, CancellationToken cancellationToken)
     {
         var now = UtcNow;
 
@@ -91,6 +92,7 @@ public sealed class OutboxStore(ApplicationDbContext dbContext, IOptions<OutboxO
                 deferred += await Owned(leaseId, [.. group])
                     .ExecuteUpdateAsync(s => s
                         .SetProperty(m => m.Attempts, group.Key)
+                        .SetProperty(m => m.Rejections, m => isRejected ? m.Rejections + 1 : m.Rejections)
                         .SetProperty(m => m.LastError, Truncate(error))
                         .SetProperty(m => m.NextAttemptOnUtc, nextAttempt)
                         .SetProperty(m => m.LockId, (Guid?)null)

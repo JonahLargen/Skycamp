@@ -26,8 +26,7 @@ public sealed class UpdateProjectProgressCommandValidator : AbstractValidator<Up
             .NotEmpty();
 
         RuleFor(x => x.Progress)
-           .NotNull()
-           .InclusiveBetween(0, 1);
+            .InclusiveBetween(0, 1);
     }
 }
 

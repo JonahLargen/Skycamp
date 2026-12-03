@@ -32,9 +32,9 @@ public sealed class DeleteWorkspaceCommandHandler(ApplicationDbContext dbContext
         var projects = dbContext.Projects.Where(p => p.WorkspaceId == workspace.Id);
         var projectIds = projects.Select(p => p.Id);
 
+        // Activities and comments can be many, and the database deletes them along with their parents.
         dbContext.Todos.RemoveRange(dbContext.Todos.Where(t => projectIds.Contains(t.ProjectId)));
         dbContext.BoardColumns.RemoveRange(dbContext.BoardColumns.Where(c => projectIds.Contains(c.ProjectId)));
-        dbContext.ProjectActivities.RemoveRange(dbContext.ProjectActivities.Where(pa => projectIds.Contains(pa.ProjectId)));
         dbContext.ProjectUsers.RemoveRange(dbContext.ProjectUsers.Where(pu => projectIds.Contains(pu.ProjectId)));
         dbContext.Projects.RemoveRange(projects);
         dbContext.WorkspaceUsers.RemoveRange(dbContext.WorkspaceUsers.Where(wu => wu.WorkspaceId == workspace.Id));

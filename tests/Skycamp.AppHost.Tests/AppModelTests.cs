@@ -9,7 +9,7 @@ public sealed class AppModelTests(AppHostFixture fixture)
     [InlineData("cache", typeof(RedisResource))]
     [InlineData("sqldb", typeof(SqlServerServerResource))]
     [InlineData("database", typeof(SqlServerDatabaseResource))]
-    [InlineData("sbemulatorns", typeof(AzureServiceBusResource))]
+    [InlineData("messaging", typeof(AzureServiceBusResource))]
     [InlineData("keycloak", typeof(ContainerResource))]
     [InlineData("migrations", typeof(ProjectResource))]
     [InlineData("apiservice", typeof(ProjectResource))]
@@ -26,7 +26,7 @@ public sealed class AppModelTests(AppHostFixture fixture)
         var subscriptions = fixture.Resources.OfType<AzureServiceBusSubscriptionResource>().ToList();
 
         Assert.Equal("outbox", topic.Name);
-        Assert.Equal("sbemulatorns", topic.Parent.Name);
+        Assert.Equal("messaging", topic.Parent.Name);
         Assert.All(subscriptions, s => Assert.Same(topic, s.Parent));
         Assert.Equal(["outbox-subscription-activity", "outbox-subscription-feed", "outbox-subscription-notifications"], subscriptions.Select(s => s.Name).Order());
         Assert.All(subscriptions, s => Assert.True(s.RequiresSession));
@@ -35,7 +35,7 @@ public sealed class AppModelTests(AppHostFixture fixture)
     [Fact]
     public void Service_bus_runs_as_emulator()
     {
-        var serviceBus = Assert.IsType<AzureServiceBusResource>(GetResource("sbemulatorns"));
+        var serviceBus = Assert.IsType<AzureServiceBusResource>(GetResource("messaging"));
 
         Assert.True(serviceBus.IsEmulator);
     }
@@ -44,7 +44,7 @@ public sealed class AppModelTests(AppHostFixture fixture)
     [InlineData("migrations", "ConnectionStrings__sqldb", "{database.connectionString}")]
     [InlineData("apiservice", "ConnectionStrings__sqldb", "{database.connectionString}")]
     [InlineData("apiservice", "ConnectionStrings__cache", "{cache.connectionString}")]
-    [InlineData("apiservice", "ConnectionStrings__sbemulatorns", "{sbemulatorns.connectionString}")]
+    [InlineData("apiservice", "ConnectionStrings__messaging", "{messaging.connectionString}")]
     [InlineData("webfrontend", "ConnectionStrings__cache", "{cache.connectionString}")]
     [InlineData("webfrontend", "services__apiservice__http__0", "{apiservice.bindings.http.url}")]
     public async Task Project_receives_reference(string project, string variable, string expected)
@@ -55,7 +55,7 @@ public sealed class AppModelTests(AppHostFixture fixture)
     }
 
     [Theory]
-    [InlineData("apiservice", new[] { "cache", "database", "keycloak", "migrations", "sbemulatorns" })]
+    [InlineData("apiservice", new[] { "cache", "database", "keycloak", "migrations", "messaging" })]
     [InlineData("webfrontend", new[] { "apiservice", "cache", "keycloak" })]
     public void Project_waits_for_dependencies(string project, string[] expected)
     {

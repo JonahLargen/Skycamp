@@ -45,7 +45,7 @@ public sealed class ApiFactory(string connectionString, string redis, Action<ISe
             builder.UseSetting(key, value);
         }
 
-        builder.UseSetting("ConnectionStrings:sbemulatorns", "Endpoint=sb://localhost;SharedAccessKeyName=test;SharedAccessKey=test");
+        builder.UseSetting("ConnectionStrings:messaging", "Endpoint=sb://localhost;SharedAccessKeyName=test;SharedAccessKey=test");
         builder.UseSetting("Authentication:Authority", "https://identity.example.test");
         builder.UseSetting("Authentication:Audience", "skycamp-api");
 

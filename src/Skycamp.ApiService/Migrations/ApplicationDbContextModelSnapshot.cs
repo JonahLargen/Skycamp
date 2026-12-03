@@ -354,6 +354,9 @@ namespace Skycamp.ApiService.Migrations
                     b.Property<DateTime?>("ProcessedOnUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("Rejections")
+                        .HasColumnType("int");
+
                     b.Property<long>("Sequence")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint");
@@ -670,10 +673,6 @@ namespace Skycamp.ApiService.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("ProjectId", "UserId");
-
-                    b.HasIndex("JoinedUtc");
-
-                    b.HasIndex("ProjectId");
 
                     b.HasIndex("RoleName");
 

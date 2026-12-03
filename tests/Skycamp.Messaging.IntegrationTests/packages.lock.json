@@ -79,18 +79,6 @@
           "xunit.v3.core.mtp-v2": "[4.0.3]"
         }
       },
-      "Aspire.StackExchange.Redis": {
-        "type": "Transitive",
-        "resolved": "13.6.5",
-        "contentHash": "HBBEvamDuAko26lJ1Rs3bMZPT11L7Q6F6rdvMR7cNlkN6KfP0juUBiV+o7zZGSQgarJBjTpRo8OyHfRSFlMtOQ==",
-        "dependencies": {
-          "AspNetCore.HealthChecks.Redis": "9.0.0",
-          "Microsoft.Extensions.DependencyInjection.AutoActivation": "10.10.0",
-          "OpenTelemetry.Extensions.Hosting": "1.17.0",
-          "StackExchange.Redis": "2.13.17",
-          "System.IO.Hashing": "10.0.14"
-        }
-      },
       "AspNetCore.HealthChecks.AzureServiceBus": {
         "type": "Transitive",
         "resolved": "9.0.0",
@@ -933,7 +921,6 @@
           "FluentValidation.DependencyInjectionExtensions": "[12.2.0, )",
           "Hangfire.AspNetCore": "[1.8.25, )",
           "Hangfire.SqlServer": "[1.8.25, )",
-          "JetBrains.Annotations": "[2026.2.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.15, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.15, )",
           "Microsoft.AspNetCore.DataProtection.EntityFrameworkCore": "[10.0.15, )",
@@ -976,6 +963,19 @@
           "Azure.Messaging.ServiceBus": "7.20.2",
           "Microsoft.Extensions.Azure": "1.14.1",
           "OpenTelemetry.Extensions.Hosting": "1.17.0"
+        }
+      },
+      "Aspire.StackExchange.Redis": {
+        "type": "CentralTransitive",
+        "requested": "[13.6.5, )",
+        "resolved": "13.6.5",
+        "contentHash": "HBBEvamDuAko26lJ1Rs3bMZPT11L7Q6F6rdvMR7cNlkN6KfP0juUBiV+o7zZGSQgarJBjTpRo8OyHfRSFlMtOQ==",
+        "dependencies": {
+          "AspNetCore.HealthChecks.Redis": "9.0.0",
+          "Microsoft.Extensions.DependencyInjection.AutoActivation": "10.10.0",
+          "OpenTelemetry.Extensions.Hosting": "1.17.0",
+          "StackExchange.Redis": "2.13.17",
+          "System.IO.Hashing": "10.0.14"
         }
       },
       "Aspire.StackExchange.Redis.DistributedCaching": {
@@ -1050,12 +1050,6 @@
         "dependencies": {
           "Hangfire.Core": "[1.8.25]"
         }
-      },
-      "JetBrains.Annotations": {
-        "type": "CentralTransitive",
-        "requested": "[2026.2.0, )",
-        "resolved": "2026.2.0",
-        "contentHash": "drvAEaI7Xf4wU6dx4UTB9MoZWXZlraaQ0qoeThPQ411FxNhId7QdUTukIC9I8aUHP0ycAaGwZNKqSvfOZQvUlg=="
       },
       "Microsoft.AspNetCore.Authentication.JwtBearer": {
         "type": "CentralTransitive",

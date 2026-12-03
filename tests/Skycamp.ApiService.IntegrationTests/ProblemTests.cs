@@ -54,6 +54,17 @@ public sealed class ProblemTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
+    public async Task Write_to_something_deleted_in_the_meantime_is_a_conflict()
+    {
+        Fixture.Factory.Interference.BeforeNextSave($"DELETE FROM projectmgmt.Todos WHERE Id = '{World.TodoId}'");
+
+        var response = await SendAsync(Actor.Owner, HttpMethod.Post, $"{TodoUrl}/comments", new { body = "Too late" });
+
+        await AssertStatusAsync(HttpStatusCode.Conflict, response);
+        await AssertProblemAsync(response, "concurrency-conflict");
+    }
+
+    [Fact]
     public async Task Unexpected_failure_reveals_nothing()
     {
         Fixture.Factory.Interference.FailNextSave(new InvalidOperationException("Secret detail"));

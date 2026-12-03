@@ -41,28 +41,6 @@
           "xunit.v3.core.mtp-v2": "[4.0.3]"
         }
       },
-      "Aspire.StackExchange.Redis": {
-        "type": "Transitive",
-        "resolved": "13.6.5",
-        "contentHash": "HBBEvamDuAko26lJ1Rs3bMZPT11L7Q6F6rdvMR7cNlkN6KfP0juUBiV+o7zZGSQgarJBjTpRo8OyHfRSFlMtOQ==",
-        "dependencies": {
-          "AspNetCore.HealthChecks.Redis": "9.0.0",
-          "Microsoft.Extensions.Configuration.Abstractions": "10.0.14",
-          "Microsoft.Extensions.Configuration.Binder": "10.0.14",
-          "Microsoft.Extensions.Configuration.EnvironmentVariables": "10.0.14",
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.14",
-          "Microsoft.Extensions.DependencyInjection.AutoActivation": "10.10.0",
-          "Microsoft.Extensions.Diagnostics.HealthChecks": "10.0.14",
-          "Microsoft.Extensions.Hosting.Abstractions": "10.0.14",
-          "Microsoft.Extensions.Logging": "10.0.14",
-          "Microsoft.Extensions.Logging.Abstractions": "10.0.14",
-          "Microsoft.Extensions.Options": "10.0.14",
-          "Microsoft.Extensions.Primitives": "10.0.14",
-          "OpenTelemetry.Extensions.Hosting": "1.17.0",
-          "StackExchange.Redis": "2.13.17",
-          "System.IO.Hashing": "10.0.14"
-        }
-      },
       "AspNetCore.HealthChecks.Redis": {
         "type": "Transitive",
         "resolved": "9.0.0",
@@ -204,16 +182,6 @@
         "type": "Transitive",
         "resolved": "10.0.12",
         "contentHash": "KxeBBg1dEf3/Qr3VzghQIG5WDl8v4a+Kzr1pizRVidi5qMm+ymHYSB6vfO9tL20AXv1a5prQtwNQZqTfdeFYCQ=="
-      },
-      "Microsoft.AspNetCore.OutputCaching.StackExchangeRedis": {
-        "type": "Transitive",
-        "resolved": "10.0.14",
-        "contentHash": "AQALE3dbokVs4aEg/06gosTdhBilvquqsZU0DAlw4fmq7ZAbVKTlUC7b4X9LKTdL38bHldVIAuBSflLhXpy1Jg==",
-        "dependencies": {
-          "Microsoft.Extensions.Logging.Abstractions": "10.0.14",
-          "Microsoft.Extensions.Options": "10.0.14",
-          "StackExchange.Redis": "2.7.27"
-        }
       },
       "Microsoft.AspNetCore.SignalR.Client.Core": {
         "type": "Transitive",
@@ -848,26 +816,23 @@
       "skycamp.web": {
         "type": "Project",
         "dependencies": {
-          "Aspire.StackExchange.Redis.OutputCaching": "[13.6.5, )",
+          "Aspire.StackExchange.Redis": "[13.6.5, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.15, )",
           "Microsoft.AspNetCore.DataProtection.StackExchangeRedis": "[10.0.15, )",
           "Microsoft.AspNetCore.SignalR.Client": "[10.0.15, )",
           "Microsoft.FluentUI.AspNetCore.Components": "[4.14.5, )",
           "Microsoft.FluentUI.AspNetCore.Components.Icons": "[4.14.5, )",
           "Skycamp.Contracts": "[1.0.0, )",
-          "Skycamp.ServiceDefaults": "[1.0.0, )",
-          "TimeZoneConverter": "[8.0.1, )"
+          "Skycamp.ServiceDefaults": "[1.0.0, )"
         }
       },
-      "Aspire.StackExchange.Redis.OutputCaching": {
+      "Aspire.StackExchange.Redis": {
         "type": "CentralTransitive",
         "requested": "[13.6.5, )",
         "resolved": "13.6.5",
-        "contentHash": "OPiWIGft/OLVmnmhC2J8DwJsm9w/5u0mQzuQ0jaR5c0Z/dCjQcukZmzgjA56mKw+VeqwhxTLtBQcLSlYKIYStg==",
+        "contentHash": "HBBEvamDuAko26lJ1Rs3bMZPT11L7Q6F6rdvMR7cNlkN6KfP0juUBiV+o7zZGSQgarJBjTpRo8OyHfRSFlMtOQ==",
         "dependencies": {
           "AspNetCore.HealthChecks.Redis": "9.0.0",
-          "Aspire.StackExchange.Redis": "13.6.5",
-          "Microsoft.AspNetCore.OutputCaching.StackExchangeRedis": "10.0.14",
           "Microsoft.Extensions.Configuration.Abstractions": "10.0.14",
           "Microsoft.Extensions.Configuration.Binder": "10.0.14",
           "Microsoft.Extensions.Configuration.EnvironmentVariables": "10.0.14",
@@ -1055,12 +1020,6 @@
           "Grpc.Net.Client": "2.71.0",
           "Serilog": "4.2.0"
         }
-      },
-      "TimeZoneConverter": {
-        "type": "CentralTransitive",
-        "requested": "[8.0.1, )",
-        "resolved": "8.0.1",
-        "contentHash": "d+svH8alqTWfqci5L/bWW9Tqx4JbkNUBPQotw+Z5SL8kXYiifYW0323KgFAct3BgHRHZCCPudeNYSLXQ9pfVew=="
       }
     }
   }
