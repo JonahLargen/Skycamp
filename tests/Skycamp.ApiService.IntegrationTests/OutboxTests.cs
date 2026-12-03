@@ -19,6 +19,9 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
         { "UpdateTodoV1", """{ "text": "Boil water", "dueDate": "2030-07-01" }""" },
         { "ToggleTodoCompleteV1", "null" },
         { "MoveTodoV1", "null" },
+        { "CreateCommentV1", "null" },
+        { "UpdateCommentV1", "null" },
+        { "DeleteCommentV1", "null" },
         { "DeleteTodoV1", "null" }
     };
 
@@ -233,7 +236,14 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
         }
 
         await AssertNothingIsWrittenWhileFailingAsync(
-            endpoint == "CreateProjectV1" ? "projectmgmt.Projects" : "projectmgmt.Todos", endpoint, body);
+            endpoint switch
+            {
+                "CreateProjectV1" => "projectmgmt.Projects",
+                "CreateCommentV1" or "UpdateCommentV1" or "DeleteCommentV1" => "projectmgmt.TodoComments",
+                _ => "projectmgmt.Todos"
+            },
+            endpoint,
+            body);
     }
 
     private async Task AssertNothingIsWrittenWhileFailingAsync(string table, string endpoint, string body)

@@ -172,6 +172,24 @@ public static class EndpointCatalog
             RejectsArchived = true
         },
 
+        // Comments
+        new("GetCommentsV1", HttpMethod.Get, w => $"{Todo(w)}/comments", _projectMembers) { HasTodo = true },
+        new("CreateCommentV1", HttpMethod.Post, w => $"{Todo(w)}/comments", _projectContributors, _ => new { body = "Done" })
+        {
+            HasTodo = true,
+            RejectsArchived = true
+        },
+        new("UpdateCommentV1", HttpMethod.Put, Comment, [Actor.Member], _ => new { body = "Changed" })
+        {
+            HasComment = true,
+            RejectsArchived = true
+        },
+        new("DeleteCommentV1", HttpMethod.Delete, Comment, _projectContributors)
+        {
+            HasComment = true,
+            RejectsArchived = true
+        },
+
         // Notifications
         new("GetNotificationsV1", HttpMethod.Get, _ => "/notifications", _everyone),
         new("GetUnreadNotificationCountV1", HttpMethod.Get, _ => "/notifications/unread-count", _everyone),
@@ -189,6 +207,8 @@ public static class EndpointCatalog
     private static string Workspace(World.Ids w) => $"/projectmanagement/workspaces/{w.WorkspaceId}";
 
     private static string Project(World.Ids w) => $"{Workspace(w)}/projects/{w.ProjectId}";
+
+    private static string Comment(World.Ids w) => $"/todomanagement/comments/{w.CommentId}";
 
     private static string Board(World.Ids w) => $"/todomanagement/projects/{w.ProjectId}/board";
 
@@ -210,14 +230,16 @@ public sealed record EndpointCase(
 
     public bool HasTodo { get; init; }
 
+    public bool HasComment { get; init; }
+
     public bool RejectsArchived { get; init; }
 
     public Dictionary<Actor, HttpStatusCode> Overrides { get; init; } = [];
 
-    public bool IsScoped => HasWorkspace || HasProject || HasTodo;
+    public bool IsScoped => HasWorkspace || HasProject || HasTodo || HasComment;
 
     // Project routes that also carry a workspace id.
-    public bool IsNestedInWorkspace => HasProject && Path(new World.Ids(default, default, default, default, default, default, default, default)).Contains("/workspaces/", StringComparison.Ordinal);
+    public bool IsNestedInWorkspace => HasProject && Path(new World.Ids(default, default, default, default, default, default, default, default, default)).Contains("/workspaces/", StringComparison.Ordinal);
 
     public HttpStatusCode ExpectedFor(Actor actor)
     {

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Skycamp.ApiService.Configuration;
 using Skycamp.ApiService.Data.Notifications;
+using Skycamp.ApiService.Data.ProjectManagement;
 using Skycamp.ApiService.Messaging;
 using Skycamp.ApiService.Notifications;
 using Skycamp.Contracts.Events;
@@ -126,6 +127,44 @@ public sealed class NotificationRecorderTests(ContainersFixture containers) : Da
         Assert.Equal(2, (await GetAsync()).Count);
     }
 
+    [Fact]
+    public async Task Mentioned_members_are_notified_once_per_comment()
+    {
+        var (ada, grace, linus, project) = await ArrangeAsync();
+        var former = await AddUserAsync("former");
+        var comment = await AddCommentAsync(project, ada, ada, grace, former.Id);
+
+        await RecordAsync(TestEvents.CommentCreated(project, ada, comment));
+        Assert.Equal([grace], (await GetAsync()).Select(n => n.UserId));
+
+        await using (var dbContext = CreateDbContext())
+        {
+            dbContext.TodoCommentMentions.Add(new() { CommentId = comment, UserId = linus });
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        await RecordAsync(TestEvents.CommentEdited(project, ada, comment));
+
+        var notifications = await GetAsync();
+        Assert.Equal(new[] { grace, linus }.Order(), notifications.Select(n => n.UserId).Order());
+        Assert.All(notifications, n => Assert.Equal((NotificationType.Mentioned, "Launch", "Apollo"), (n.Type, n.Subject, n.Detail)));
+    }
+
+    [Fact]
+    public async Task Comment_deleted_in_the_meantime_notifies_nobody()
+    {
+        var (ada, grace, _, project) = await ArrangeAsync();
+        var comment = await AddCommentAsync(project, ada, grace);
+        await using (var dbContext = CreateDbContext())
+        {
+            await dbContext.TodoCommentMentions.ExecuteDeleteAsync(Cancellation);
+        }
+
+        await RecordAsync(TestEvents.CommentCreated(project, ada, comment));
+
+        Assert.Empty(await GetAsync());
+    }
+
     // The activity consumer handles the same events under another name.
     [Fact]
     public async Task Consumers_have_separate_inboxes()
@@ -154,6 +193,25 @@ public sealed class NotificationRecorderTests(ContainersFixture containers) : Da
         var workspace = await AddWorkspaceAsync(ada, grace, linus);
 
         return (ada.Id, grace.Id, linus.Id, await AddProjectAsync(workspace, ada, grace, linus));
+    }
+
+    private async Task<Guid> AddCommentAsync(ApiService.Data.ProjectManagement.Project project, string authorId, params string[] mentions)
+    {
+        await using var dbContext = CreateDbContext();
+        dbContext.Attach(project);
+        var columns = BoardColumn.CreateDefaults(project);
+        dbContext.AddRange(columns);
+        var comment = new TodoComment
+        {
+            Todo = new Todo { Project = project, Column = columns[0], Rank = "80000000", Text = "Launch", CreateUserId = authorId },
+            AuthorId = authorId,
+            Body = "Look",
+            Mentions = [.. mentions.Select(id => new TodoCommentMention { UserId = id })]
+        };
+        dbContext.Add(comment);
+        await dbContext.SaveChangesAsync(Cancellation);
+
+        return comment.Id;
     }
 
     private async Task RecordAsync(IIntegrationEvent integrationEvent)

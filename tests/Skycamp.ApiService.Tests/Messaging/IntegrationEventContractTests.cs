@@ -192,6 +192,51 @@ public sealed class IntegrationEventContractTests
                 NewRoleName = "Admin"
             },
             """{"eventId":"0193a1b2-0000-7000-8000-000000000001","occurredUtc":"2026-01-02T03:04:05.1234567Z","workspaceId":"aaaaaaaa-0000-0000-0000-000000000001","workspaceName":"Space","actorUserId":"user-1","actorDisplayName":"Ada","userId":"user-2","oldRoleName":"Viewer","newRoleName":"Admin"}"""),
+        ["comment.created.v1"] = (
+            new CommentCreatedEventV1
+            {
+                EventId = EventId,
+                OccurredUtc = OccurredUtc,
+                WorkspaceId = WorkspaceId,
+                ProjectId = ProjectId,
+                ProjectName = "Apollo",
+                ActorUserId = "user-1",
+                ActorDisplayName = "Ada",
+                CommentId = new Guid("dddddddd-0000-0000-0000-000000000004"),
+                TodoId = TodoId,
+                TodoText = "Launch"
+            },
+            $$"""{{{Envelope}},"commentId":"dddddddd-0000-0000-0000-000000000004","todoId":"cccccccc-0000-0000-0000-000000000003","todoText":"Launch"}"""),
+        ["comment.edited.v1"] = (
+            new CommentEditedEventV1
+            {
+                EventId = EventId,
+                OccurredUtc = OccurredUtc,
+                WorkspaceId = WorkspaceId,
+                ProjectId = ProjectId,
+                ProjectName = "Apollo",
+                ActorUserId = "user-1",
+                ActorDisplayName = "Ada",
+                CommentId = new Guid("dddddddd-0000-0000-0000-000000000004"),
+                TodoId = TodoId,
+                TodoText = "Launch"
+            },
+            $$"""{{{Envelope}},"commentId":"dddddddd-0000-0000-0000-000000000004","todoId":"cccccccc-0000-0000-0000-000000000003","todoText":"Launch"}"""),
+        ["comment.deleted.v1"] = (
+            new CommentDeletedEventV1
+            {
+                EventId = EventId,
+                OccurredUtc = OccurredUtc,
+                WorkspaceId = WorkspaceId,
+                ProjectId = ProjectId,
+                ProjectName = "Apollo",
+                ActorUserId = "user-1",
+                ActorDisplayName = "Ada",
+                CommentId = new Guid("dddddddd-0000-0000-0000-000000000004"),
+                TodoId = TodoId,
+                TodoText = "Launch"
+            },
+            $$"""{{{Envelope}},"commentId":"dddddddd-0000-0000-0000-000000000004","todoId":"cccccccc-0000-0000-0000-000000000003","todoText":"Launch"}"""),
         ["todo.deleted.v1"] = (
             new TodoDeletedEventV1
             {
