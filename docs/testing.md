@@ -3,9 +3,9 @@
 | Project | Covers | Needs |
 |---|---|---|
 | [ApiService.Tests](../tests/Skycamp.ApiService.Tests) | Ranks, comment markup, cursors, permissions, event contracts, logging | |
-| [ApiService.IntegrationTests](../tests/Skycamp.ApiService.IntegrationTests) | API over HTTP against SQL Server and Redis: access, paging, preconditions, idempotency, caching, boards, operations | Docker |
+| [ApiService.IntegrationTests](../tests/Skycamp.ApiService.IntegrationTests) | API over HTTP against SQL Server and Redis: access, paging, preconditions, idempotency, caching, boards, operations, outbox schedule | Docker |
 | [Messaging.IntegrationTests](../tests/Skycamp.Messaging.IntegrationTests) | Outbox, consumers, feed hub, reminders and data migrations against SQL Server, Redis and the Service Bus emulator | Docker |
-| [Web.Tests](../tests/Skycamp.Web.Tests) | Components with bUnit, API client, token refresh, retries | |
+| [Web.Tests](../tests/Skycamp.Web.Tests) | Components with bUnit, API client, token refresh, retries, feed reconnects, trusted proxies | |
 | [ArchitectureTests](../tests/Skycamp.ArchitectureTests) | Slice isolation, message conventions, cached payloads, use of the time provider | |
 | [AppHost.Tests](../tests/Skycamp.AppHost.Tests) | The Aspire model, without starting it | |
 | [EndToEndTests](../tests/Skycamp.EndToEndTests) | The whole application in a browser, with axe accessibility checks | Docker, Google Chrome |

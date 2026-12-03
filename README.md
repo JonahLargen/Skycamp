@@ -14,6 +14,7 @@ More screenshots are in the [gallery](docs/gallery.md).
 - Workspaces and projects with Owner, Admin, Member and Viewer roles
 - Projects restricted to their members, or open for everyone in the workspace to join
 - Todos with assignees, due dates and notes, as a filtered list or on a board with work in progress limits
+- A home page with your own todos of all projects in a workspace, overdue or due within a week
 - Comments with a small Markdown subset and mentions
 - A live activity feed, boards that follow changes made by others, and stored notifications with per-type preferences
 - Due date reminders by the time zone of the assignee
@@ -105,7 +106,7 @@ Swagger UI is at `/swagger` on the API and the Hangfire dashboard at `/hangfire`
 | `carol` | `carol-dev-password` | Product Studio, Facilities |
 | `admin` | `admin-dev-password` | No workspace, but the Hangfire dashboard |
 
-The migration service applies the schema and adds sample data. Generated passwords are kept in the AppHost user secrets, and SQL Server and Redis use Docker volumes. Append `-- --PersistData=false` to the run command to start without the volumes.
+The migration service applies the schema and adds sample data: two workspaces with eight projects, their boards, todos and activity. Generated passwords are kept in the AppHost user secrets, and SQL Server and Redis use Docker volumes. Append `-- --PersistData=false` to the run command to start without the volumes.
 
 ## Tests
 
@@ -133,9 +134,10 @@ The first command needs Docker. The second starts the whole application on throw
 
 - There is no deployment. The AppHost uses the Service Bus emulator and Keycloak in development mode.
 - The web app depends on Redis for sessions. Without Redis nobody can use it, while the API continues.
-- Rate limits count per API replica. Neither application reads forwarded headers, so behind a proxy all anonymous callers share one limit.
+- Rate limits count per API replica.
+- The home page and the feed page load recent activity with one request per project, for at most the 12 projects that changed last.
+- The web app reads the listings of workspaces and projects to the end, so many projects mean several requests per page.
 - Adding, editing and reordering board columns, changing project details and adding or removing members raise no events. Others see those changes on the next load.
-- A feed connection tries to reconnect four times and then stays disconnected until the page is reloaded.
 - Dead lettered messages have to be [replayed by hand](docs/messaging.md#replay). There is no tool for it in the application.
 - Notifications appear in the application only. There is no email, and there are no attachments.
 

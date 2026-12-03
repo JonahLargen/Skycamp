@@ -17,7 +17,7 @@ The [AppHost](../src/Skycamp.AppHost/AppHost.cs) defines the local environment. 
 
 ## Request pipeline
 
-The middleware order is in [Program.cs](../src/Skycamp.ApiService/Program.cs): security headers, compression, exception handler, status code pages, request timeouts, authentication, rate limiter, authorization, endpoints. The rate limiter comes after authentication because it counts per user.
+The middleware order is in [Program.cs](../src/Skycamp.ApiService/Program.cs): trusted proxies, security headers, compression, exception handler, status code pages, request timeouts, authentication, rate limiter, authorization, endpoints. The rate limiter comes after authentication because it counts per user.
 
 An endpoint maps the request to a message and sends it over the FastEndpoints command bus. The [middleware](../src/Skycamp.ApiService/Configuration/EndpointExtensions.cs) around each handler runs in this order:
 
@@ -31,7 +31,7 @@ Handlers check access, change entities and add events to the outbox in the same 
 
 Errors are [problem details](../src/Skycamp.ApiService/Common/Errors/Problems.cs) with a stable `code` and a `traceId`. [GlobalExceptionHandler](../src/Skycamp.ApiService/Common/Errors/GlobalExceptionHandler.cs) maps domain errors to statuses. Unexpected exceptions become a 500 without details.
 
-Todos, projects, workspaces, comments, activities and notifications are paged by keyset. [Cursors](../src/Skycamp.ApiService/Common/Paging/CursorProtector.cs) are encrypted and bound to the list and its filters.
+Todos, projects, workspaces, comments, activities and notifications are paged by keyset. [Cursors](../src/Skycamp.ApiService/Common/Paging/CursorProtector.cs) are encrypted and bound to the list and its filters. The web app follows them to the end for workspaces, projects, comments and the todos on the home page, and loads further pages of the other listings on request.
 
 The OpenAPI document is committed as [v1.json](../src/Skycamp.ApiService/openapi/v1.json), and a test fails when the API differs from it.
 
@@ -73,6 +73,7 @@ The EF Core model is in [Data](../src/Skycamp.ApiService/Data). Its schemas are 
 - A todo references its column by project id and column id together, so it cannot be in a column of another project.
 - Each board has one done column. A filtered unique index rules out a second one. Being in that column is what completes a todo.
 - [Project deletion](../src/Skycamp.ApiService/Data/ProjectManagement/ProjectDeletion.cs) locks the project row and removes todos, columns and members with set-based statements. A concurrent insert fails on its foreign key.
+- Deleting a project raises `project.deleted` with the ids of its members, because they can no longer be looked up when the event is processed. Its activities go with it, so the event only reaches the live feed.
 - Notifications have no foreign keys to projects or todos and keep the names they were created with.
 
 Operations that choose a place on a board lock the row of the done column first, which serializes them per project.
@@ -89,4 +90,5 @@ Operations that choose a place on a board lock the row of the done column first,
 | Push to SignalR fails | The push is dropped and logged. Stored activities and notifications are unaffected. |
 | Identity provider down | Existing access tokens work until they expire. New sign-ins and refreshes fail. Open sessions are kept. |
 | API replica dies while publishing | The leased outbox rows become available after the lease and are sent again. |
+| API unreachable from the web app | Pages show an error. Feed connections retry without limit, up to 30 seconds apart, and load what they missed. |
 | API stops | Readiness fails first, and the process keeps serving for `Operations:ShutdownDelay`. |

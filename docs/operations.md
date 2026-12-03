@@ -55,6 +55,8 @@ Worth an alert: `skycamp.outbox.oldest_age` above a minute, any `skycamp.outbox.
 
 The feed hub is exempt from the rate limit and from the timeout.
 
+The address is that of the connection, unless `TrustedProxies` is enabled.
+
 ## Jobs
 
 | Job | Schedule | Work |
@@ -65,7 +67,7 @@ The feed hub is exempt from the rate limit and from the timeout.
 | `TodoReminderJob` | Every 15 minutes | Reminds assignees of todos due today or tomorrow |
 | `NotificationCleanupJob` | Daily | Deletes notifications past retention |
 
-The Hangfire server polls schedules every 15 seconds, which is its default and slows the first job down.
+The Hangfire server polls schedules every 5 seconds, because a recurring job cannot run more often than that.
 
 ## Configuration
 
@@ -115,6 +117,9 @@ Options are validated at startup. Durations use the format `hh:mm:ss`, with days
 | `DataProtection:PreviousCertificatePath`, `:PreviousCertificatePassword` | none | Old certificate during a rotation |
 | `Telemetry:TraceSampleRatio` | 1 | Between 0 and 1 |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | none | |
+| `TrustedProxies:Enabled` | `false` | Reads `X-Forwarded-For` and `X-Forwarded-Proto` |
+| `TrustedProxies:Addresses`, `:Networks` | none | Addresses, and networks in CIDR notation, whose headers are used. At least one is required when enabled. A network of all addresses is refused. |
+| `TrustedProxies:Hops` | 1 | Number of proxies in front of the application, 1 to 10 |
 
 The AppHost reads `PersistData` (default `true`). When it is `false`, SQL Server and Redis have no volumes, Keycloak gets a dynamic port and Redis Insight is left out.
 

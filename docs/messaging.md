@@ -14,7 +14,7 @@ An event is stored exactly when its change is committed. From there, delivery is
 
 - A publisher that stops between the send and the update sends again after its lease expires, with the same `MessageId`. The topic drops a repeat within its duplicate detection window of five minutes.
 - The inbox record is saved together with the consumer's changes. A second delivery finds it, or fails on its key, and does nothing. Inbox rows are kept for 30 days.
-- Pushes to browsers are best effort. A push that fails is not repeated.
+- Pushes to browsers are best effort. A push that fails is not repeated. A [connection](../src/Skycamp.Web/Services/FeedConnection.cs) that was away reconnects without limit, and the page then loads what it missed from the API.
 
 Messages live for one hour on the topic. A message that expires goes to the dead letter queue of the activity and notification subscriptions. The feed subscription drops it.
 
@@ -22,7 +22,7 @@ Duplicate detection and the message lifetime are set for the emulator in [AppHos
 
 ## Publishing
 
-[OutboxSignalListener](../src/Skycamp.ApiService/BackgroundServices/OutboxSignalListener.cs) publishes right after a commit. A recurring Hangfire job covers retries, other replicas and lost signals. Its schedule is every five seconds, but the Hangfire server polls schedules with its default interval of 15 seconds, so expect a retry to wait up to that long.
+[OutboxSignalListener](../src/Skycamp.ApiService/BackgroundServices/OutboxSignalListener.cs) publishes right after a commit. A recurring Hangfire job covers retries, other replicas and lost signals. It runs every five seconds, and the Hangfire server polls its schedules at the same interval.
 
 [OutboxStore](../src/Skycamp.ApiService/Messaging/Outbox/OutboxStore.cs) claims a batch by writing a lease to the rows. Claiming and settling run under one application lock, which is not held while talking to the broker. Several replicas can publish at the same time.
 
@@ -50,6 +50,10 @@ The property `LastError` of a message that failed too often keeps the last excep
 ## Contracts
 
 An event type has a versioned name such as `project.created.v1`, which is the message subject. [IntegrationEventContractTests](../tests/Skycamp.ApiService.Tests/Messaging/IntegrationEventContractTests.cs) pin the JSON. Unknown properties are ignored, so fields can be added. A change that breaks readers needs a new version, and consumers have to be deployed before anything publishes it, because an unknown type is dead lettered.
+
+## Recipients of the feed
+
+The members of the project are looked up when the event is processed. The creation and deletion of an all-access project go to the whole workspace. `project.deleted` carries the former members, and the feed consumer removes them from the event before the push. Other deletions reach the former members that are still in the workspace, or all of them when the workspace is gone.
 
 ## Tracing
 
