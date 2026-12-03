@@ -1,7 +1,7 @@
 namespace Skycamp.ApiService.Common.Caching;
 
 // Delivers invalidations that Redis did not confirm. If the process stops first, entries live until they expire.
-public sealed class CacheInvalidationRetrier(CacheGenerations generations, TimeProvider timeProvider) : BackgroundService
+public sealed class CacheInvalidationRetrier(CacheGenerations generations, RedisGate redis, TimeProvider timeProvider) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -17,6 +17,13 @@ public sealed class CacheInvalidationRetrier(CacheGenerations generations, TimeP
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
         }
+    }
+
+    // Connects before the server takes requests, which would otherwise all go to the database at first.
+    public override async Task StartAsync(CancellationToken cancellationToken)
+    {
+        await redis.ConnectAsync(cancellationToken);
+        await base.StartAsync(cancellationToken);
     }
 
     public override async Task StopAsync(CancellationToken cancellationToken)

@@ -26,6 +26,11 @@ public sealed class QueryCache(
         Flags = HybridCacheEntryFlags.DisableUnderlyingData | HybridCacheEntryFlags.DisableLocalCache
     };
 
+    private static readonly HybridCacheEntryOptions _shareOnly = new()
+    {
+        Flags = HybridCacheEntryFlags.DisableLocalCache | HybridCacheEntryFlags.DisableDistributedCache
+    };
+
     public async Task<TPayload> GetAsync<TQuery, TPayload>(TQuery query, CancellationToken ct)
         where TQuery : ICachedQuery<TPayload>
         where TPayload : class
@@ -37,7 +42,7 @@ public sealed class QueryCache(
         {
             metrics.Requested(name, "bypass");
 
-            return await LoadAsync<TQuery, TPayload>(query, ct);
+            return await LoadWithoutRedisAsync<TQuery, TPayload>(query, ct);
         }
 
         var key = $"skycamp:{_build}:{name}:{query.CacheKey}:{generation}";
@@ -66,6 +71,19 @@ public sealed class QueryCache(
         return payload;
     }
 
+    // Stores nothing, and only joins a load that began after the last change made by this node. With Redis gone, a
+    // change made by another node can be missed for as long as one load takes.
+    private async Task<TPayload> LoadWithoutRedisAsync<TQuery, TPayload>(TQuery query, CancellationToken ct)
+        where TQuery : ICachedQuery<TPayload>
+        where TPayload : class
+    {
+        return await cache.GetOrCreateAsync(
+            $"skycamp:shared:{typeof(TQuery).Name}:{query.CacheKey}:{generations.LocalChanges}",
+            async token => await LoadAsync<TQuery, TPayload>(query, "redis_unavailable", token),
+            _shareOnly,
+            cancellationToken: ct);
+    }
+
     private async Task<TPayload> LoadOnceAcrossNodesAsync<TQuery, TPayload>(TQuery query, string key, TimeSpan duration, CancellationToken ct)
         where TQuery : ICachedQuery<TPayload>
         where TPayload : class
@@ -73,6 +91,7 @@ public sealed class QueryCache(
         var leaseKey = $"{key}:lease";
         RedisValue token = Guid.NewGuid().ToString("N");
         var started = timeProvider.GetTimestamp();
+        var hasWaited = false;
 
         while (true)
         {
@@ -80,7 +99,7 @@ public sealed class QueryCache(
 
             if (!isAvailable)
             {
-                return await LoadAsync<TQuery, TPayload>(query, ct);
+                return await LoadAsync<TQuery, TPayload>(query, "redis_unavailable", ct);
             }
 
             try
@@ -92,7 +111,7 @@ public sealed class QueryCache(
 
                 if (isTaken || timeProvider.GetElapsedTime(started) >= options.Value.LoadWait)
                 {
-                    var payload = await LoadAsync<TQuery, TPayload>(query, ct);
+                    var payload = await LoadAsync<TQuery, TPayload>(query, isTaken ? "lease_taken" : "wait_elapsed", ct);
 
                     await cache.SetAsync(
                         key,
@@ -112,6 +131,12 @@ public sealed class QueryCache(
                 }
             }
 
+            if (!hasWaited)
+            {
+                hasWaited = true;
+                metrics.WaitedForLease(typeof(TQuery).Name);
+            }
+
             await Task.Delay(_pollInterval, timeProvider, ct);
         }
     }
@@ -122,7 +147,7 @@ public sealed class QueryCache(
         return await cache.GetOrCreateAsync(key, static _ => ValueTask.FromResult<TPayload?>(null), _peek, cancellationToken: ct);
     }
 
-    private async Task<TPayload> LoadAsync<TQuery, TPayload>(TQuery query, CancellationToken ct)
+    private async Task<TPayload> LoadAsync<TQuery, TPayload>(TQuery query, string reason, CancellationToken ct)
         where TQuery : ICachedQuery<TPayload>
     {
         await using var scope = scopeFactory.CreateAsyncScope();
@@ -134,7 +159,7 @@ public sealed class QueryCache(
         var started = timeProvider.GetTimestamp();
         var payload = await scope.ServiceProvider.GetRequiredService<ICachedQueryLoader<TQuery, TPayload>>().LoadAsync(query, ct);
 
-        metrics.Loaded(typeof(TQuery).Name, timeProvider.GetElapsedTime(started));
+        metrics.Loaded(typeof(TQuery).Name, reason, timeProvider.GetElapsedTime(started));
 
         return payload;
     }

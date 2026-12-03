@@ -9,14 +9,18 @@ namespace Skycamp.ApiService.Common.Caching;
 // Bounds every Redis call and stops making them for a while after repeated failures.
 public sealed partial class RedisGate
 {
-    private readonly Lazy<IDatabase> _database;
+    private readonly Lazy<Task<IDatabase>> _database;
     private readonly ResiliencePipeline _pipeline;
     private readonly ILogger<RedisGate> _logger;
 
     public RedisGate(IServiceProvider services, IOptions<CacheOptions> options, TimeProvider timeProvider, ILogger<RedisGate> logger)
     {
-        // Creating the multiplexer waits for the first connection attempt, so it is left to the first use.
-        _database = new Lazy<IDatabase>(() => services.GetRequiredService<IConnectionMultiplexer>().GetDatabase());
+        // Creating the multiplexer blocks until the first connection attempt ends, so it must not occupy request threads.
+        _database = new Lazy<Task<IDatabase>>(() => Task.Factory.StartNew(
+            () => services.GetRequiredService<IConnectionMultiplexer>().GetDatabase(),
+            CancellationToken.None,
+            TaskCreationOptions.LongRunning,
+            TaskScheduler.Default));
         _logger = logger;
 
         _pipeline = new ResiliencePipelineBuilder { TimeProvider = timeProvider }
@@ -42,13 +46,15 @@ public sealed partial class RedisGate
             .Build();
     }
 
+    public Task ConnectAsync(CancellationToken ct) => _database.Value.WaitAsync(ct);
+
     public async Task<(bool IsAvailable, T? Value)> TryAsync<T>(Func<IDatabase, Task<T>> operation, CancellationToken ct)
     {
         try
         {
             // The client takes no cancellation token, so an operation that times out keeps running unobserved.
             return (true, await _pipeline.ExecuteAsync(
-                static async (state, token) => await state.operation(state.database.Value).WaitAsync(token),
+                static async (state, token) => await state.operation(await state.database.Value.WaitAsync(token)).WaitAsync(token),
                 (operation, database: _database),
                 ct));
         }

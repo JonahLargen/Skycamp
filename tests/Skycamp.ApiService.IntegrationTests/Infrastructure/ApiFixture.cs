@@ -57,8 +57,9 @@ public sealed class ApiFixture : IAsyncLifetime
         });
     }
 
-    public ApiFactory CreateFactory(string? redis = null, Action<IServiceCollection>? configure = null) =>
-        new(_connectionString, redis ?? _redis.GetConnectionString(), configure);
+    public ApiFactory CreateFactory(
+        string? redis = null, Action<IServiceCollection>? configure = null, Dictionary<string, string>? settings = null) =>
+        new(_connectionString, redis ?? _redis.GetConnectionString(), configure, settings);
 
     public async Task ResetAsync()
     {

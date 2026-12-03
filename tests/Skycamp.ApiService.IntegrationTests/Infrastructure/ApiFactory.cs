@@ -16,7 +16,7 @@ using System.Reflection;
 
 namespace Skycamp.ApiService.IntegrationTests.Infrastructure;
 
-public sealed class ApiFactory(string connectionString, string redis, Action<IServiceCollection>? configure = null) : WebApplicationFactory<Program>
+public sealed class ApiFactory(string connectionString, string redis, Action<IServiceCollection>? configure = null, Dictionary<string, string>? settings = null) : WebApplicationFactory<Program>
 {
     public FakeServiceBusClient ServiceBus { get; } = new();
 
@@ -36,6 +36,11 @@ public sealed class ApiFactory(string connectionString, string redis, Action<ISe
 
         builder.UseSetting("ConnectionStrings:sqldb", connectionString);
         builder.UseSetting("ConnectionStrings:cache", redis);
+        foreach (var (key, value) in settings ?? [])
+        {
+            builder.UseSetting(key, value);
+        }
+
         builder.UseSetting("ConnectionStrings:sbemulatorns", "Endpoint=sb://localhost;SharedAccessKeyName=test;SharedAccessKey=test");
         builder.UseSetting("Auth0:Domain", "tenant.example.test");
         builder.UseSetting("Auth0:Audience", "https://api.example.test");

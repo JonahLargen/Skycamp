@@ -14,6 +14,9 @@ public sealed partial class CacheGenerations(RedisGate redis, CacheMetrics metri
     private readonly ConcurrentDictionary<string, long> _pending = [];
     private long _pendingSequence;
 
+    // Increases with every change made by this node.
+    public long LocalChanges => Interlocked.Read(ref _pendingSequence);
+
     // Returns null when the tokens cannot be trusted and the cache must not be used.
     public async Task<string?> TryResolveAsync(IReadOnlyList<string> tags, CancellationToken ct)
     {

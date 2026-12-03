@@ -6,6 +6,7 @@ using Skycamp.ApiService.Common.Caching;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Features.ProjectManagement.GetWorkspaceUsers;
 using Skycamp.ApiService.IntegrationTests.Infrastructure;
+using StackExchange.Redis;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Net;
@@ -22,15 +23,74 @@ public sealed class CachingTests(ApiFixture fixture) : ApiTest(fixture)
     [Fact]
     public async Task Concurrent_requests_on_two_hosts_load_once()
     {
-        var loads = new LoadProbe { Delay = TimeSpan.FromMilliseconds(300) };
+        var loads = new LoadProbe { Gate = new TaskCompletionSource() };
         await using var first = CreateHost(loads);
         await using var second = CreateHost(loads);
+        await ConnectAsync(first);
+        await ConnectAsync(second);
+        using var firstWaits = Collect(first, "skycamp.cache.lease_waits");
+        using var secondWaits = Collect(second, "skycamp.cache.lease_waits");
         var clients = new[] { first.Client, second.Client };
 
-        var responses = await Task.WhenAll(Enumerable.Range(0, 40).Select(i => GetUsersAsync(clients[i % 2], Actor.Owner)));
+        // The load is held until the other host is waiting for it.
+        var requests = Enumerable.Range(0, 40).Select(i => GetUsersAsync(clients[i % 2], Actor.Owner)).ToList();
+        await WaitUntilAsync(() => firstWaits.LastMeasurement is not null || secondWaits.LastMeasurement is not null);
+        loads.Gate.SetResult();
+        var responses = await Task.WhenAll(requests);
 
         Assert.All(responses, r => Assert.Equal(5, r.Count));
         Assert.Equal(1, loads.Count);
+    }
+
+    [Fact]
+    public async Task Waiting_for_a_slow_node_ends_in_one_load_per_host()
+    {
+        var loads = new LoadProbe { Gate = new TaskCompletionSource() };
+        await using var owner = CreateHost(loads);
+        await ConnectAsync(owner);
+        var owning = GetUsersAsync(owner.Client, Actor.Owner);
+        await loads.Started.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+        await using var waiter = CreateHost(loads, loadWait: TimeSpan.Zero);
+        await ConnectAsync(waiter);
+
+        var requests = Enumerable.Range(0, 20).Select(_ => GetUsersAsync(waiter.Client, Actor.Owner)).ToList();
+        await WaitUntilAsync(() => loads.Count == 2);
+        loads.Gate.SetResult();
+        await Task.WhenAll([owning, .. requests]);
+
+        Assert.Equal(2, loads.Count);
+    }
+
+    [Fact]
+    public async Task Requests_share_a_load_while_redis_is_unreachable()
+    {
+        var loads = new LoadProbe { Gate = new TaskCompletionSource() };
+        await using var host = CreateHost(loads, redis: "127.0.0.1:1");
+        using var bypasses = Collect(host, "skycamp.cache.requests");
+
+        var requests = Enumerable.Range(0, 20).Select(_ => GetUsersAsync(host.Client, Actor.Owner)).ToList();
+        await WaitUntilAsync(() => bypasses.GetMeasurementSnapshot().Count == requests.Count);
+        loads.Gate.SetResult();
+        await Task.WhenAll(requests);
+
+        Assert.Equal(1, loads.MaxConcurrency);
+    }
+
+    [Fact]
+    public async Task Load_that_began_before_a_change_is_not_shared_with_later_requests()
+    {
+        var loads = new LoadProbe { Gate = new TaskCompletionSource(), BlocksAfterReading = true };
+        await using var host = CreateHost(loads, redis: "127.0.0.1:1");
+        var early = GetUsersAsync(host.Client, Actor.Owner);
+        await loads.Started.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(host.Client, Actor.Owner, HttpMethod.Delete, $"{WorkspaceUrl}/users/{World.UserId(Actor.Viewer)}")).StatusCode);
+
+        var late = GetUsersAsync(host.Client, Actor.Owner);
+        await WaitUntilAsync(() => loads.Count == 2);
+        loads.Gate.SetResult();
+
+        Assert.Equal(5, (await early).Count);
+        Assert.Equal(4, (await late).Count);
     }
 
     [Fact]
@@ -207,26 +267,47 @@ public sealed class CachingTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal(5, (await GetUsersAsync(host.Client, Actor.Owner)).Count);
     }
 
-    private Host CreateHost(LoadProbe? loads = null, string? redis = null, TimeSpan? breakDuration = null)
+    private static MetricCollector<long> Collect(Host host, string instrument) =>
+        new(host.Factory.Services.GetRequiredService<IMeterFactory>(), CacheMetrics.MeterName, instrument);
+
+    // The test host runs no background services, so nothing connects to Redis before the first request.
+    private static async Task ConnectAsync(Host host)
+    {
+        await host.Factory.Services.GetRequiredService<RedisGate>().ConnectAsync(Ct);
+        await WaitUntilAsync(() => host.Factory.Services.GetRequiredService<IConnectionMultiplexer>().IsConnected);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(60));
+
+        while (!condition())
+        {
+            await Task.Delay(20, timeout.Token);
+        }
+    }
+
+    // Generous limits keep a slow machine from looking like a Redis outage or a slow node.
+    private Host CreateHost(LoadProbe? loads = null, string? redis = null, TimeSpan? breakDuration = null, TimeSpan? loadWait = null)
     {
         var factory = Fixture.CreateFactory(
             redis,
             services =>
             {
-                services.Configure<CacheOptions>(o =>
-                {
-                    // Slow machines must not turn a wait for another node into a second load.
-                    o.LoadWait = TimeSpan.FromSeconds(20);
-                    o.RedisBreakDuration = breakDuration ?? o.RedisBreakDuration;
-                    o.RedisTimeout = redis is null ? TimeSpan.FromSeconds(5) : o.RedisTimeout;
-                });
-
                 if (loads is not null)
                 {
                     services.AddSingleton(loads);
                     services.AddScoped<GetWorkspaceUsersLoader>();
                     services.AddScoped<ICachedQueryLoader<GetWorkspaceUsersQuery, GetWorkspaceUsersResult>, ProbedLoader>();
                 }
+            },
+            new Dictionary<string, string>
+            {
+                ["Cache:LoadWait"] = (loadWait ?? TimeSpan.FromSeconds(30)).ToString(),
+                ["Cache:LoadLease"] = "00:01:00",
+                ["Cache:RedisBreakDuration"] = (breakDuration ?? TimeSpan.FromSeconds(5)).ToString(),
+                ["Cache:RedisTimeout"] = redis is null ? "00:00:10" : "00:00:00.250"
             });
 
         return new Host(factory, factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false }));
@@ -284,10 +365,11 @@ public sealed class CachingTests(ApiFixture fixture) : ApiTest(fixture)
     private sealed class LoadProbe
     {
         private int _count;
+        private int _running;
 
         public int Count => _count;
 
-        public TimeSpan Delay { get; init; }
+        public int MaxConcurrency { get; private set; }
 
         public TaskCompletionSource? Gate { get; init; }
 
@@ -299,10 +381,29 @@ public sealed class CachingTests(ApiFixture fixture) : ApiTest(fixture)
         {
             Interlocked.Increment(ref _count);
 
+            lock (Started)
+            {
+                MaxConcurrency = Math.Max(MaxConcurrency, ++_running);
+            }
+
+            try
+            {
+                return await LoadAsync(load, ct);
+            }
+            finally
+            {
+                lock (Started)
+                {
+                    _running--;
+                }
+            }
+        }
+
+        private async Task<T> LoadAsync<T>(Func<Task<T>> load, CancellationToken ct)
+        {
             var early = BlocksAfterReading ? await load() : default;
 
             Started.TrySetResult();
-            await Task.Delay(Delay, ct);
 
             if (Gate is not null)
             {
