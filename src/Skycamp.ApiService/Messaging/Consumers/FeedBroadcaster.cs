@@ -9,8 +9,12 @@ using Skycamp.Contracts.Serialization;
 namespace Skycamp.ApiService.Messaging;
 
 // Resolves the members for every event, so someone removed from a project gets nothing more even while their connection
-// stays in the group. There is no inbox: a push cannot share a transaction, and clients drop repeats by EventId.
-public sealed class FeedBroadcaster(ApplicationDbContext dbContext, IHubContext<FeedHub, IFeedClient> hubContext) : IEventConsumer<ProjectEvent>
+// stays in the group. There is no inbox: a push cannot share a transaction, and clients drop repeats by EventId. A push
+// that fails is dropped, because retries would hold up the project and end in the dead letter queue while Redis is down.
+public sealed partial class FeedBroadcaster(
+    ApplicationDbContext dbContext,
+    IHubContext<FeedHub, IFeedClient> hubContext,
+    ILogger<FeedBroadcaster> logger) : IEventConsumer<ProjectEvent>
 {
     public async Task HandleAsync(ProjectEvent integrationEvent, CancellationToken cancellationToken)
     {
@@ -34,7 +38,14 @@ public sealed class FeedBroadcaster(ApplicationDbContext dbContext, IHubContext<
             IntegrationEventSerializer.GetTypeName(integrationEvent.GetType()),
             IntegrationEventSerializer.Serialize(integrationEvent));
 
-        await hubContext.Clients.Groups(groups).ReceiveEvent(message);
+        try
+        {
+            await hubContext.Clients.Groups(groups).ReceiveEvent(message).WaitAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogDropped(exception, integrationEvent.EventId);
+        }
     }
 
     private async Task<List<string>> GetRecipientsAsync(ProjectEvent integrationEvent, CancellationToken cancellationToken)
@@ -53,4 +64,7 @@ public sealed class FeedBroadcaster(ApplicationDbContext dbContext, IHubContext<
 
         return await members.ToListAsync(cancellationToken);
     }
+
+    [LoggerMessage(LogLevel.Warning, "Event {EventId} was not pushed to the live feed")]
+    private partial void LogDropped(Exception exception, Guid eventId);
 }
