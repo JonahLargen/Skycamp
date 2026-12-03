@@ -3140,9 +3140,7 @@
         },
         "security": [
           {
-            "JWTBearerAuth": [
-              "Admin"
-            ]
+            "JWTBearerAuth": []
           }
         ],
         "summary": "Gets a user by user ID.",
