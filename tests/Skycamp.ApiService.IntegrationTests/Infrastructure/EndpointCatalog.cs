@@ -109,8 +109,14 @@ public static class EndpointCatalog
             HasProject = true
         },
         new("UpdateProjectUserV1", HttpMethod.Put, w => $"{Project(w)}/users/{World.UserId(Actor.Viewer)}", _projectManagers,
-            _ => new { roleName = "Member" }),
-        new("RemoveProjectUserV1", HttpMethod.Delete, w => $"{Project(w)}/users/{World.UserId(Actor.Viewer)}", _projectManagers),
+            _ => new { roleName = "Member" })
+        {
+            HasProject = true
+        },
+        new("RemoveProjectUserV1", HttpMethod.Delete, w => $"{Project(w)}/users/{World.UserId(Actor.Viewer)}", _projectManagers)
+        {
+            HasProject = true
+        },
         new("JoinAllAccessProjectV1", HttpMethod.Post, w => $"{Project(w)}/join", [Actor.Colleague], _ => new { })
         {
             HasProject = true,

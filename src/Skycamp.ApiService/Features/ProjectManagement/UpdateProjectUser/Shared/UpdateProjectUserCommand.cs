@@ -29,6 +29,14 @@ public class UpdateProjectUserCommandHandler : CommandHandler<UpdateProjectUserC
             ThrowError("Current user does not exist", statusCode: 500);
         }
 
+        var projectExists = await _dbContext.Projects
+            .AnyAsync(p => p.Id == command.ProjectId && p.WorkspaceId == command.WorkspaceId, ct);
+
+        if (!projectExists)
+        {
+            ThrowError("Project does not exist", statusCode: 404);
+        }
+
         // Check if current user has permission (Owner or Admin on the project)
         var currentUserProject = await _dbContext.ProjectUsers
             .AsNoTracking()
