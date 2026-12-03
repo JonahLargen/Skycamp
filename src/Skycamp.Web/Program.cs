@@ -16,9 +16,8 @@ builder.Services.AddTransient<DashboardLoader>();
 builder.Services.AddScoped<FeedConnectionFactory>();
 builder.Services.AddScoped<NotificationCenter>();
 
-// Add service defaults & Aspire client integrations.
 builder.AddServiceDefaults();
-builder.AddRedisOutputCache("cache");
+builder.AddRedisClient("cache");
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents()
@@ -42,7 +41,6 @@ app.UseSecurityHeaders();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
@@ -59,8 +57,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseAntiforgery();
-
-app.UseOutputCache();
 
 app.MapStaticAssets();
 

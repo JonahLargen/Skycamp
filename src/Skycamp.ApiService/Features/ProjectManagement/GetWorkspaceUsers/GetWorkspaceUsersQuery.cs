@@ -62,6 +62,7 @@ public sealed class GetWorkspaceUsersLoader(ApplicationDbContext dbContext) : IC
             .Where(wu => wu.WorkspaceId == query.WorkspaceId)
             .OrderBy(wu => wu.RoleName)
             .ThenBy(wu => wu.User.DisplayName)
+            .ThenBy(wu => wu.UserId)
             .Select(wu => new GetWorkspaceUsersResultUser
             {
                 UserId = wu.UserId,

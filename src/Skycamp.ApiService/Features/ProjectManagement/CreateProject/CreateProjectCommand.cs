@@ -31,9 +31,6 @@ public sealed class CreateProjectCommandValidator : AbstractValidator<CreateProj
         RuleFor(x => x.Description)
             .MaximumLength(500)
             .When(x => !string.IsNullOrEmpty(x.Description));
-
-        RuleFor(x => x.IsAllAccess)
-            .NotNull();
     }
 }
 

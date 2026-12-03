@@ -225,7 +225,7 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
 
             try
             {
-                await AssertNothingIsWrittenAsync(endpoint, body);
+                await AssertNothingIsWrittenAsync(endpoint, body, HttpStatusCode.Conflict);
             }
             finally
             {
@@ -260,13 +260,13 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
         }
     }
 
-    private async Task AssertNothingIsWrittenAsync(string endpoint, string body)
+    private async Task AssertNothingIsWrittenAsync(string endpoint, string body, HttpStatusCode status = HttpStatusCode.InternalServerError)
     {
         var before = await GetDatabaseStateAsync();
 
         var response = await SendAsync(endpoint, body);
 
-        await AssertStatusAsync(HttpStatusCode.InternalServerError, response);
+        await AssertStatusAsync(status, response);
         Assert.Equal(before, await GetDatabaseStateAsync());
         Assert.Empty(await GetOutboxAsync());
     }

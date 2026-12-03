@@ -117,7 +117,7 @@ public sealed class GetProjectsByWorkspaceIdQueryHandler(ApplicationDbContext db
                 StartDate = pu.Project.StartDate,
                 EndDate = pu.Project.EndDate,
                 IsFavorite = pu.IsFavorite,
-                Users = pu.Project.Users.Select(u => new GetProjectsByWorkspaceIdResultItemUser
+                Users = pu.Project.Users.OrderBy(u => u.User.DisplayName).ThenBy(u => u.UserId).Select(u => new GetProjectsByWorkspaceIdResultItemUser
                 {
                     Id = u.User.Id,
                     UserName = u.User.UserName,

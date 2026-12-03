@@ -75,6 +75,34 @@ public sealed class OperationsTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.False(await db.Workspaces.AnyAsync(w => w.Name == "Too late", Ct));
     }
 
+    [Fact]
+    public async Task Request_that_waits_for_the_database_times_out()
+    {
+        await using var factory = CreateFactory(("Operations:RequestTimeout", "00:00:01"));
+        using var client = factory.CreateClient();
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(client, Actor.Owner, HttpMethod.Get, WorkspacesPath));
+        await using var db = Fixture.CreateDbContext();
+        await using var transaction = await db.Database.BeginTransactionAsync(Ct);
+        await db.LockWorkspaceMembersAsync(World.WorkspaceId, Ct);
+        await db.Workspaces.ExecuteUpdateAsync(s => s.SetProperty(w => w.Description, "Locked"), Ct);
+
+        // One waits for a lock that it takes itself, the other for the update behind a save.
+        await AssertTimesOutAsync(HttpMethod.Delete, $"{WorkspaceUrl}/users/{World.UserId(Actor.Viewer)}/v1");
+        await AssertTimesOutAsync(HttpMethod.Put, $"{WorkspaceUrl}/v1", new { name = "Too late" });
+
+        async Task AssertTimesOutAsync(HttpMethod method, string path, object? body = null)
+        {
+            using var request = new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body) };
+            request.Headers.Add(TestAuthHandler.SubjectHeader, World.Subject(Actor.Owner));
+            request.Headers.Add("If-Match", "*");
+
+            var response = await client.SendAsync(request, Ct);
+
+            await AssertStatusAsync(HttpStatusCode.GatewayTimeout, response);
+            await AssertProblemAsync(response, "gateway-timeout");
+        }
+    }
+
     [Theory]
     [InlineData(Actor.Owner, HttpStatusCode.OK)]
     [InlineData(Actor.Stranger, HttpStatusCode.Forbidden)]

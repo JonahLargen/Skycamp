@@ -1,5 +1,6 @@
 using FastEndpoints;
 using FluentValidation;
+using Microsoft.Data.SqlClient;
 using Skycamp.ApiService.Common.Errors;
 using Skycamp.ApiService.Common.Tracing;
 using System.Diagnostics;
@@ -41,6 +42,14 @@ public sealed partial class TelemetryMiddleware<TMessage, TResult>(ILogger<Telem
             LogRejected(_kind, _name, code);
 
             throw;
+        }
+        // SqlClient reports a cancelled statement as a failed one, which would end in a 500 instead of a timeout.
+        catch (Exception exception) when (ct.IsCancellationRequested && exception.GetBaseException() is SqlException)
+        {
+            activity?.SetStatus(ActivityStatusCode.Error);
+            Record(started, "cancelled");
+
+            throw new OperationCanceledException(exception.Message, exception, ct);
         }
         catch (Exception exception)
         {
