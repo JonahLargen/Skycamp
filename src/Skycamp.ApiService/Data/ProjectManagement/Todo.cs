@@ -20,6 +20,9 @@ public class Todo
 
     public DateOnly? DueDate { get; set; }
 
+    // Undated todos sort last. Stored so that it can be indexed.
+    public DateOnly DueDateSortKey { get; private set; }
+
     public string? PrimaryAssigneeId { get; set; }
 
     [MaxLength(2000)]
@@ -54,6 +57,15 @@ public class TodoConfiguration : IEntityTypeConfiguration<Todo>
     {
         builder.Property(m => m.Id)
            .HasValueGenerator<SequentialGuidValueGenerator>();
+
+        builder.Property(m => m.DueDateSortKey)
+            .HasComputedColumnSql("ISNULL([DueDate], DATEFROMPARTS(9999, 12, 31))", stored: true);
+
+        // One per sort order of the listing. The clustered key on Id follows implicitly.
+        builder.HasIndex(t => new { t.ProjectId, t.IsCompleted, t.Text });
+        builder.HasIndex(t => new { t.ProjectId, t.Text });
+        builder.HasIndex(t => new { t.ProjectId, t.DueDateSortKey });
+        builder.HasIndex(t => new { t.ProjectId, t.CreatedUtc });
 
         builder.HasOne(t => t.Project)
             .WithMany()

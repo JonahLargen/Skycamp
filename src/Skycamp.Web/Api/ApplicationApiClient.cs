@@ -105,9 +105,26 @@ public class ApplicationApiClient(HttpClient httpClient) : BaseApiClient
 
     public async Task<ApiDataResult<GetTodosByProjectResponse>> GetTodosByProjectAsync(Guid projectId, CancellationToken cancellationToken = default)
     {
-        var response = await httpClient.GetAsync($"/todomanagement/projects/{projectId}/todos/v1", cancellationToken);
+        var todos = new List<GetTodosByProjectResponseItem>();
+        string? cursor = null;
 
-        return await CreateApiDataResultAsync<GetTodosByProjectResponse>(response);
+        do
+        {
+            var query = cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}";
+            var response = await httpClient.GetAsync($"/todomanagement/projects/{projectId}/todos/v1?limit=100{query}", cancellationToken);
+            var page = await CreateApiDataResultAsync<GetTodosByProjectResponse>(response);
+
+            if (!page.IsSuccess)
+            {
+                return page;
+            }
+
+            todos.AddRange(page.Data.Todos);
+            cursor = page.Data.NextCursor;
+        }
+        while (cursor is not null);
+
+        return new ApiDataResult<GetTodosByProjectResponse> { IsSuccess = true, Data = new GetTodosByProjectResponse { Todos = todos } };
     }
 
     public async Task<ApiDataResult<CreateTodoResponse>> CreateTodoAsync(Guid projectId, CreateTodoRequest request, CancellationToken cancellationToken = default)
@@ -404,6 +421,7 @@ public record GetProjectByIdResponseUser
 public record GetTodosByProjectResponse
 {
     public List<GetTodosByProjectResponseItem> Todos { get; init; } = [];
+    public string? NextCursor { get; init; }
 }
 
 public record GetTodosByProjectResponseItem

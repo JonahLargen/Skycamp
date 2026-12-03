@@ -27,7 +27,12 @@ public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectsByWorksp
     {
         return new GetProjectsByWorkspaceIdQuery()
         {
-            WorkspaceId = r.WorkspaceId
+            WorkspaceId = r.WorkspaceId,
+            Status = r.Status ?? ProjectStatus.All,
+            IsFavorite = r.IsFavorite,
+            Search = string.IsNullOrWhiteSpace(r.Search) ? null : r.Search.Trim(),
+            Sort = r.Sort ?? ProjectSort.Default,
+            IsDescending = r.Order == ProjectSortOrder.Desc
         };
     }
 
@@ -68,6 +73,11 @@ public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectsByWorksp
 public sealed record GetProjectsByWorkspaceIdRequest
 {
     public Guid WorkspaceId { get; init; }
+    public ProjectStatus? Status { get; init; }
+    public bool? IsFavorite { get; init; }
+    public string? Search { get; init; }
+    public ProjectSort? Sort { get; init; }
+    public ProjectSortOrder? Order { get; init; }
 }
 
 public sealed record GetProjectsByWorkspaceIdResponse
@@ -102,4 +112,10 @@ public sealed record GetProjectsByWorkspaceIdResponseUser
     public string? DisplayName { get; init; }
     public required string RoleName { get; init; }
     public string? AvatarUrl { get; init; }
+}
+
+public enum ProjectSortOrder
+{
+    Asc,
+    Desc
 }

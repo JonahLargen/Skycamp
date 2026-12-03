@@ -22,6 +22,25 @@ namespace Skycamp.ApiService.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FriendlyName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Xml")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DataProtectionKeys");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -556,6 +575,11 @@ namespace Skycamp.ApiService.Migrations
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");
 
+                    b.Property<DateOnly>("DueDateSortKey")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("date")
+                        .HasComputedColumnSql("ISNULL([DueDate], DATEFROMPARTS(9999, 12, 31))", true);
+
                     b.Property<bool>("IsCompleted")
                         .HasColumnType("bit");
 
@@ -589,7 +613,13 @@ namespace Skycamp.ApiService.Migrations
 
                     b.HasIndex("PrimaryAssigneeId");
 
-                    b.HasIndex("ProjectId");
+                    b.HasIndex("ProjectId", "CreatedUtc");
+
+                    b.HasIndex("ProjectId", "DueDateSortKey");
+
+                    b.HasIndex("ProjectId", "Text");
+
+                    b.HasIndex("ProjectId", "IsCompleted", "Text");
 
                     b.ToTable("Todos", "projectmgmt");
                 });
