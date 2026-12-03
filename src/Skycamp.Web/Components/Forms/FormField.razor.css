@@ -1,0 +1,20 @@
+.field {
+    display: grid;
+    gap: var(--sc-space-1);
+    min-width: 0;
+}
+
+.field-label {
+    font-weight: 600;
+}
+
+.field-optional {
+    margin-inline-start: var(--sc-space-1);
+    color: var(--sc-text-muted);
+    font-size: var(--sc-size-xs);
+    font-weight: 400;
+}
+
+.field-error:empty {
+    display: none;
+}

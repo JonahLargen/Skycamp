@@ -1,0 +1,37 @@
+<header class="page-header">
+    <div class="page-header-text">
+        @if (Breadcrumb is not null)
+        {
+            <div class="page-breadcrumb">@Breadcrumb</div>
+        }
+        <div class="page-title">
+            <h1>@Title</h1>
+            @Badge
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Description))
+        {
+            <p class="page-description">@Description</p>
+        }
+    </div>
+    @if (Actions is not null)
+    {
+        <div class="page-actions">@Actions</div>
+    }
+</header>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = null!;
+
+    [Parameter]
+    public string? Description { get; set; }
+
+    [Parameter]
+    public RenderFragment? Breadcrumb { get; set; }
+
+    [Parameter]
+    public RenderFragment? Badge { get; set; }
+
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+}

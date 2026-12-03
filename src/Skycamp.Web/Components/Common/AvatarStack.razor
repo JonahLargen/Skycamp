@@ -1,0 +1,22 @@
+<ul class="stack" aria-label="@($"{People.Count} {(People.Count == 1 ? "person" : "people")}")">
+    @foreach (var person in People.Take(VisibleCount))
+    {
+        <li @key="person.Id"><Avatar Name="@person.Name" ImageUrl="@person.AvatarUrl" Size="AvatarSize.Small" /></li>
+    }
+    @if (People.Count > VisibleCount)
+    {
+        <li class="more">
+            <span aria-hidden="true">+@(People.Count - VisibleCount)</span>
+            <span class="visually-hidden">and @(People.Count - VisibleCount) more</span>
+        </li>
+    }
+</ul>
+
+@code {
+    private const int MaxVisible = 4;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ProjectMember> People { get; set; } = null!;
+
+    private int VisibleCount => People.Count == MaxVisible + 1 ? People.Count : MaxVisible;
+}

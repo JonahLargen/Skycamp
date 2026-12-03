@@ -47,7 +47,7 @@
 @code {
     protected override void OnInitialized() => Workspaces.Changed += OnChanged;
 
-    private async Task SelectAsync(GetWorkspacesResponseItem workspace)
+    private async Task SelectAsync(WorkspaceItem workspace)
     {
         if (workspace.Id == Workspaces.Current?.Id)
         {

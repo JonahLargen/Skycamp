@@ -1,0 +1,55 @@
+@typeparam T where T : class
+
+@if (State.Data is { } data)
+{
+    @ChildContent(data)
+}
+else if (State.Error is { } error)
+{
+    @switch (error.Kind)
+    {
+        case ApiErrorKind.NotFound:
+            <Message Icon="@(new Icons.Regular.Size24.Map())" Title="Not found" IsProblem="true" Text="It was deleted, or you do not have access to it.">
+                <a class="btn btn-primary" href="/">Go to home</a>
+            </Message>
+            break;
+        case ApiErrorKind.Forbidden:
+            <Message Icon="@(new Icons.Regular.Size24.LockClosed())" Title="You do not have access" IsProblem="true" Text="@error.Message">
+                <a class="btn btn-primary" href="/">Go to home</a>
+            </Message>
+            break;
+        default:
+            <Message Icon="@(new Icons.Regular.Size24.CloudOff())" Title="This could not be loaded" IsProblem="true" Text="@error.Message">
+                <AppButton Primary="true" OnClick="OnRetry">Try again</AppButton>
+            </Message>
+            break;
+    }
+}
+else
+{
+    <div role="status">
+        <span class="visually-hidden">Loading</span>
+        @if (Loading is not null)
+        {
+            @Loading
+        }
+        else
+        {
+            <Skeleton Rows="3" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public LoadState<T> State { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public RenderFragment<T> ChildContent { get; set; } = null!;
+
+    [Parameter]
+    public RenderFragment? Loading { get; set; }
+
+    [Parameter]
+    public EventCallback OnRetry { get; set; }
+}

@@ -7,7 +7,9 @@ public sealed class TimeZoneService(BrowserState browser, TimeProvider timeProvi
     private TimeZoneInfo? _timeZone;
     private string? _timeZoneId;
 
-    public DateOnly Today => DateOnly.FromDateTime(ConvertFromUtc(timeProvider.GetUtcNow().UtcDateTime));
+    public DateTime Now => ConvertFromUtc(timeProvider.GetUtcNow().UtcDateTime);
+
+    public DateOnly Today => DateOnly.FromDateTime(Now);
 
     public string DisplayName => Current.DisplayName;
 

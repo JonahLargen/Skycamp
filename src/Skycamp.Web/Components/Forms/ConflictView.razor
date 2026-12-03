@@ -1,0 +1,50 @@
+<div class="conflict" role="group" aria-labelledby="conflict-title">
+    <h2 id="conflict-title" tabindex="-1" @ref="_heading">Someone else changed this</h2>
+    <p class="muted">It was saved by someone else after you opened it. Choose which version to keep.</p>
+
+    <table class="conflict-table">
+        <thead>
+            <tr>
+                <th scope="col"><span class="visually-hidden">Field</span></th>
+                <th scope="col">Theirs</th>
+                <th scope="col">Yours</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var field in Fields)
+            {
+                <tr class="@(field.Differs ? "differs" : null)">
+                    <th scope="row">@field.Label</th>
+                    <td data-label="Theirs">@Show(field.Theirs)</td>
+                    <td data-label="Yours">@Show(field.Yours)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="conflict-actions">
+        <AppButton OnClick="() => OnChoose.InvokeAsync(ConflictChoice.KeepEditing)">Keep editing</AppButton>
+        <AppButton OnClick="() => OnChoose.InvokeAsync(ConflictChoice.UseTheirs)">Use theirs</AppButton>
+        <AppButton Primary="true" OnClick="() => OnChoose.InvokeAsync(ConflictChoice.KeepMine)">Save mine</AppButton>
+    </div>
+</div>
+
+@code {
+    private ElementReference _heading;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ConflictField> Fields { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public EventCallback<ConflictChoice> OnChoose { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _heading.FocusAsync();
+        }
+    }
+
+    private static string Show(string? value) => string.IsNullOrWhiteSpace(value) ? "Empty" : value;
+}

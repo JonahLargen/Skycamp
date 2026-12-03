@@ -1,0 +1,43 @@
+@inherits CancellableComponent
+@implements IDialogContentComponent<ConfirmModel>
+
+<DialogFrame OnEscape="() => Dialog.CancelAsync()">
+    <div class="confirm">
+        <h2>@Content.Title</h2>
+        <p class="muted">@Content.Message</p>
+        @if (_error is not null)
+        {
+            <p class="confirm-error" role="alert">@_error</p>
+        }
+        <div class="confirm-actions">
+            <AppButton OnClick="() => Dialog.CancelAsync()" autofocus>Cancel</AppButton>
+            <AppButton Danger="true" Busy="_busy" OnClick="ConfirmAsync">@Content.ConfirmText</AppButton>
+        </div>
+    </div>
+</DialogFrame>
+
+@code {
+    private bool _busy;
+    private string? _error;
+
+    [Parameter]
+    public ConfirmModel Content { get; set; } = null!;
+
+    [CascadingParameter]
+    public FluentDialog Dialog { get; set; } = null!;
+
+    private async Task ConfirmAsync()
+    {
+        _busy = true;
+        var result = await Content.Action(Disposed);
+        _busy = false;
+
+        if (result.IsSuccess)
+        {
+            await Dialog.CloseAsync();
+            return;
+        }
+
+        _error = result.Error.Message;
+    }
+}

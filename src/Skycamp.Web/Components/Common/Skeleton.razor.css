@@ -1,0 +1,35 @@
+.skeleton-rows {
+    display: grid;
+    gap: var(--sc-space-3);
+}
+
+.skeleton-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr));
+    gap: var(--sc-space-4);
+}
+
+.skeleton {
+    border-radius: var(--sc-radius-md);
+    background: linear-gradient(90deg, var(--sc-surface-sunken) 30%, var(--sc-border) 50%, var(--sc-surface-sunken) 70%);
+    background-size: 300% 100%;
+    animation: shimmer 1.6s linear infinite;
+}
+
+.skeleton-row {
+    height: 3.25rem;
+}
+
+.skeleton-card {
+    height: 13rem;
+}
+
+@keyframes shimmer {
+    from {
+        background-position: 100% 0;
+    }
+
+    to {
+        background-position: -50% 0;
+    }
+}

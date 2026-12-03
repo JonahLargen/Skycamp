@@ -1,0 +1,10 @@
+@inject TimeZoneService TimeZone
+
+<time datetime="@(DateTime.SpecifyKind(Utc, DateTimeKind.Utc).ToString("O"))" title="@Local.ToString("f")">@DateText.Moment(Local, TimeZone.Now)</time>
+
+@code {
+    [Parameter, EditorRequired]
+    public DateTime Utc { get; set; }
+
+    private DateTime Local => TimeZone.ConvertFromUtc(Utc);
+}

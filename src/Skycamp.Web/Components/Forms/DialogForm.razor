@@ -1,0 +1,134 @@
+@inject IJSRuntime JS
+
+@* A form inside a FluentDialog that asks before it throws away changes. *@
+<div class="dialog-form" @onkeydown="OnKeyDownAsync">
+    @if (Conflict is not null)
+    {
+        <ConflictView Fields="Conflict" OnChoose="OnResolve" />
+    }
+    else
+    {
+        <EditForm EditContext="EditContext" OnValidSubmit="OnSubmit" OnInvalidSubmit="() => _focusError = true" novalidate>
+            <div class="dialog-header">
+                <h2>@Title</h2>
+                <AppButton Ghost="true" Label="Close" Icon="@(new Icons.Regular.Size20.Dismiss())" OnClick="RequestCloseAsync" />
+            </div>
+
+            <DataAnnotationsValidator />
+
+            <div class="dialog-fields">
+                @ChildContent
+            </div>
+
+            @if (Error is not null)
+            {
+                <p class="dialog-error" role="alert">@Error</p>
+            }
+
+            @if (_isConfirmingDiscard)
+            {
+                <div class="dialog-footer discard" role="alert">
+                    <span>Discard your changes?</span>
+                    <AppButton Danger="true" OnClick="OnClose">Discard</AppButton>
+                    <AppButton OnClick="() => _isConfirmingDiscard = false">Keep editing</AppButton>
+                </div>
+            }
+            else
+            {
+                <div class="dialog-footer">
+                    <AppButton OnClick="RequestCloseAsync">Cancel</AppButton>
+                    <AppButton Submit="true" Primary="true" Busy="Saving">@SubmitText</AppButton>
+                </div>
+            }
+        </EditForm>
+    }
+</div>
+
+<NavigationLock ConfirmExternalNavigation="@IsDirty" OnBeforeInternalNavigation="OnBeforeInternalNavigation" />
+
+@code {
+    private bool _isConfirmingDiscard;
+    private bool _focusError;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public EditContext EditContext { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+
+    [Parameter]
+    public string SubmitText { get; set; } = "Save";
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    // Set while the user decides between their changes and those of someone else.
+    [Parameter]
+    public IReadOnlyList<ConflictField>? Conflict { get; set; }
+
+    [Parameter]
+    public EventCallback<ConflictChoice> OnResolve { get; set; }
+
+    [Parameter]
+    public bool Saving { get; set; }
+
+    [Parameter]
+    public EventCallback OnSubmit { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private bool IsDirty => EditContext.IsModified() && !Saving;
+
+    private async Task RequestCloseAsync()
+    {
+        if (Conflict is not null)
+        {
+            await OnResolve.InvokeAsync(ConflictChoice.KeepEditing);
+            return;
+        }
+
+        if (IsDirty)
+        {
+            _isConfirmingDiscard = true;
+            return;
+        }
+
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            await RequestCloseAsync();
+        }
+    }
+
+    private void OnBeforeInternalNavigation(LocationChangingContext context)
+    {
+        if (IsDirty)
+        {
+            context.PreventNavigation();
+            _isConfirmingDiscard = true;
+            StateHasChanged();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("skycamp.focusDialog");
+        }
+
+        if (_focusError)
+        {
+            _focusError = false;
+            await JS.InvokeVoidAsync("skycamp.focusInvalid");
+        }
+    }
+}

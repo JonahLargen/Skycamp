@@ -1,0 +1,38 @@
+.dialog-form {
+    color: var(--sc-text);
+}
+
+.dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sc-space-4);
+    margin-bottom: var(--sc-space-4);
+}
+
+.dialog-fields {
+    display: grid;
+    gap: var(--sc-space-4);
+}
+
+.dialog-error {
+    margin-top: var(--sc-space-4);
+    padding: var(--sc-space-3);
+    border-radius: var(--sc-radius-sm);
+    background: var(--sc-danger-soft);
+    color: var(--sc-danger);
+}
+
+.dialog-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--sc-space-2);
+    margin-top: var(--sc-space-6);
+}
+
+.discard span {
+    margin-inline-end: auto;
+    font-weight: 600;
+}

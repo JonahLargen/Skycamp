@@ -1,0 +1,23 @@
+@* Fluent toasts are not in a live region. *@
+@implements IDisposable
+@inject IToastService ToastService
+
+<div class="visually-hidden" role="status">
+    <span @key="_count">@_message</span>
+</div>
+
+@code {
+    private string? _message;
+    private int _count;
+
+    protected override void OnInitialized() => ToastService.OnShow += OnShow;
+
+    private void OnShow(Type? type, ToastParameters parameters, object content) => InvokeAsync(() =>
+    {
+        _message = parameters.Title;
+        _count++;
+        StateHasChanged();
+    });
+
+    public void Dispose() => ToastService.OnShow -= OnShow;
+}
