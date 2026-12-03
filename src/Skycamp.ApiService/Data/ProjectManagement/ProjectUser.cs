@@ -34,10 +34,8 @@ public class ProjectUserConfiguration : IEntityTypeConfiguration<ProjectUser>
     {
         builder.HasKey(pu => new { pu.ProjectId, pu.UserId });
 
-        builder.HasIndex(pu => pu.ProjectId);
         builder.HasIndex(pu => pu.UserId);
         builder.HasIndex(pu => pu.RoleName);
-        builder.HasIndex(pu => pu.JoinedUtc);
 
         builder.Property(pu => pu.RoleName)
             .HasConversion<string>();
