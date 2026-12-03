@@ -23,6 +23,11 @@
     <File Path="Directory.Packages.props" />
     <File Path="global.json" />
     <File Path="README.md" />
+    <File Path="docs/architecture.md" />
+    <File Path="docs/caching.md" />
     <File Path="docs/gallery.md" />
+    <File Path="docs/messaging.md" />
+    <File Path="docs/operations.md" />
+    <File Path="docs/testing.md" />
   </Folder>
 </Solution>
