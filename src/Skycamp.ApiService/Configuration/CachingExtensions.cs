@@ -13,6 +13,8 @@ public static class CachingExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        var backstop = (int)(builder.Configuration.GetSection(CacheOptions.SectionName).Get<CacheOptions>() ?? new CacheOptions()).RedisTimeout.TotalMilliseconds * 4;
+
         // The API works without Redis, so an outage must not take it out of rotation.
         builder.AddRedisDistributedCache(
             "cache",
@@ -20,9 +22,9 @@ public static class CachingExtensions
             redis =>
             {
                 redis.AbortOnConnectFail = false;
-                redis.ConnectTimeout = 1000;
-                redis.SyncTimeout = 1000;
-                redis.AsyncTimeout = 1000;
+                // Applies to the calls that HybridCache makes. RedisGate cuts its own off earlier.
+                redis.SyncTimeout = backstop;
+                redis.AsyncTimeout = backstop;
                 redis.BacklogPolicy = BacklogPolicy.FailFast;
             });
 
