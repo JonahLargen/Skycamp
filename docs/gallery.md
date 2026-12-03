@@ -10,6 +10,8 @@ Todos of the signed-in user that are overdue or due within a week, favorite proj
 
 ![Home page](images/home.png)
 
+![Home page in the dark theme](images/home-dark.png)
+
 ## Projects
 
 ![Project cards with health, progress and people](images/projects.png)
