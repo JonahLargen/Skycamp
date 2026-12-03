@@ -170,7 +170,20 @@ public static class EndpointCatalog
         {
             HasProject = true,
             RejectsArchived = true
-        }
+        },
+
+        // Notifications
+        new("GetNotificationsV1", HttpMethod.Get, _ => "/notifications", _everyone),
+        new("GetUnreadNotificationCountV1", HttpMethod.Get, _ => "/notifications/unread-count", _everyone),
+        new("MarkNotificationReadV1", HttpMethod.Post, w => $"/notifications/{w.NotificationId}/read", [Actor.Owner])
+        {
+            // Notifications of others do not exist for the caller.
+            Overrides = _everyone.Except([Actor.Owner]).ToDictionary(a => a, _ => HttpStatusCode.NotFound)
+        },
+        new("MarkAllNotificationsReadV1", HttpMethod.Post, _ => "/notifications/read-all", _everyone),
+        new("GetNotificationPreferencesV1", HttpMethod.Get, _ => "/notifications/preferences", _everyone),
+        new("UpdateNotificationPreferencesV1", HttpMethod.Put, _ => "/notifications/preferences", _everyone,
+            _ => new { timeZoneId = "Europe/Berlin", disabledTypes = new[] { "TodoDueSoon" } })
     }.ToDictionary(c => c.Name);
 
     private static string Workspace(World.Ids w) => $"/projectmanagement/workspaces/{w.WorkspaceId}";
@@ -204,7 +217,7 @@ public sealed record EndpointCase(
     public bool IsScoped => HasWorkspace || HasProject || HasTodo;
 
     // Project routes that also carry a workspace id.
-    public bool IsNestedInWorkspace => HasProject && Path(new World.Ids(default, default, default, default, default, default, default)).Contains("/workspaces/", StringComparison.Ordinal);
+    public bool IsNestedInWorkspace => HasProject && Path(new World.Ids(default, default, default, default, default, default, default, default)).Contains("/workspaces/", StringComparison.Ordinal);
 
     public HttpStatusCode ExpectedFor(Actor actor)
     {

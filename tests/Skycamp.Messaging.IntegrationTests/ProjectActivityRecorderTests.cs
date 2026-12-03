@@ -26,6 +26,9 @@ public sealed class ProjectActivityRecorderTests(ContainersFixture containers) :
             new TodoTextEditedEventV1 { EventId = Guid.CreateVersion7(), OccurredUtc = At(3), WorkspaceId = workspace.Id, ProjectId = project.Id, ProjectName = "Apollo", ActorUserId = user.Id, ActorDisplayName = "Ada", TodoId = template.TodoId, OldText = "Launch", NewText = "Land" },
             new TodoDueDateChangedEventV1 { EventId = Guid.CreateVersion7(), OccurredUtc = At(4), WorkspaceId = workspace.Id, ProjectId = project.Id, ProjectName = "Apollo", ActorUserId = user.Id, ActorDisplayName = "Ada", TodoId = template.TodoId, Text = "Land" },
             TestEvents.TodoMoved(project.Id, "Land", user.Id, At(5)),
+            TestEvents.TodoAssigned(project, "Land", user.Id, user.Id),
+            TestEvents.ProjectArchived(project, user.Id),
+            TestEvents.ProjectRoleChanged(project, user.Id, user.Id),
             new TodoDeletedEventV1 { EventId = Guid.CreateVersion7(), OccurredUtc = At(5), WorkspaceId = workspace.Id, ProjectId = project.Id, ProjectName = "Apollo", ActorUserId = user.Id, ActorDisplayName = "Ada", TodoId = template.TodoId, Text = "Land" }
         ];
 
@@ -44,6 +47,9 @@ public sealed class ProjectActivityRecorderTests(ContainersFixture containers) :
         Assert.Equal("Land", activities["TodoTextEdited"].Message);
         Assert.Equal("Land", activities["TodoDueDateChanged"].Message);
         Assert.Equal("Land (Review)", activities["TodoMoved"].Message);
+        Assert.Equal("Land (Grace)", activities["TodoAssigned"].Message);
+        Assert.Equal("Apollo", activities["ProjectArchived"].Message);
+        Assert.Equal("Grace (Admin)", activities["ProjectRoleChanged"].Message);
         Assert.Equal("Land", activities["TodoDeleted"].Message);
         Assert.Equal(events[0].OccurredUtc, activities["ProjectCreated"].OccurredUtc);
         Assert.Equal(At(5), activities["TodoDeleted"].OccurredUtc);

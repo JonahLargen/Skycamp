@@ -62,6 +62,13 @@ outboxTopic.AddServiceBusSubscription("outbox-subscription-activity")
         subscription.MaxDeliveryCount = 10;
         subscription.DeadLetteringOnMessageExpiration = true;
     });
+outboxTopic.AddServiceBusSubscription("outbox-subscription-notifications")
+    .WithProperties(subscription =>
+    {
+        subscription.RequiresSession = true;
+        subscription.MaxDeliveryCount = 10;
+        subscription.DeadLetteringOnMessageExpiration = true;
+    });
 
 var webClientSecret = builder.AddParameter("web-client-secret", GeneratedSecret(), secret: true, persist: true);
 var userSyncClientSecret = builder.AddParameter("user-sync-client-secret", GeneratedSecret(), secret: true, persist: true);

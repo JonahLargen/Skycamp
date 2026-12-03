@@ -21,6 +21,14 @@
                 }
               },
               {
+                "Name": "outbox-subscription-notifications",
+                "Properties": {
+                  "LockDuration": "PT1M",
+                  "MaxDeliveryCount": 10,
+                  "RequiresSession": true
+                }
+              },
+              {
                 "Name": "outbox-subscription-activity",
                 "Properties": {
                   "LockDuration": "PT1M",

@@ -53,6 +53,16 @@ public static class BackgroundJobExtensions
             job => job.DeleteExpiredRequestsAsync(CancellationToken.None),
             Cron.Hourly());
 
+        jobs.AddOrUpdate<TodoReminderJob>(
+            "TodoReminderJob",
+            job => job.SendDueRemindersAsync(CancellationToken.None),
+            "*/15 * * * *");
+
+        jobs.AddOrUpdate<NotificationCleanupJob>(
+            "NotificationCleanupJob",
+            job => job.DeleteExpiredNotificationsAsync(CancellationToken.None),
+            Cron.Daily());
+
         return app;
     }
 }

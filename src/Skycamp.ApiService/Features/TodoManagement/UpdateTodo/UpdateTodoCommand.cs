@@ -61,15 +61,17 @@ public sealed class UpdateTodoCommandHandler(ApplicationDbContext dbContext, Acc
         var primaryAssigneeId = string.IsNullOrEmpty(command.PrimaryAssigneeId) ? null : command.PrimaryAssigneeId;
 
         // An assignee who has since left the project may stay, so that the rest of the todo remains editable.
-        if (primaryAssigneeId != null
-            && primaryAssigneeId != todo.PrimaryAssigneeId
-            && !await dbContext.ProjectUsers.AnyAsync(pu => pu.ProjectId == project.Id && pu.UserId == primaryAssigneeId, ct))
-        {
-            throw new DomainException(TodoErrors.AssigneeNotMember);
-        }
+        var newAssignee = primaryAssigneeId is null || primaryAssigneeId == todo.PrimaryAssigneeId
+            ? null
+            : await dbContext.ProjectUsers
+                .Where(pu => pu.ProjectId == project.Id && pu.UserId == primaryAssigneeId)
+                .Select(pu => pu.User)
+                .FirstOrDefaultAsync(ct)
+                ?? throw new DomainException(TodoErrors.AssigneeNotMember);
 
         var oldText = todo.Text;
         var oldDueDate = todo.DueDate;
+        var oldAssigneeId = todo.PrimaryAssigneeId;
 
         todo.Text = command.Text.Trim();
         todo.DueDate = command.DueDate;
@@ -109,6 +111,25 @@ public sealed class UpdateTodoCommandHandler(ApplicationDbContext dbContext, Acc
                 Text = todo.Text,
                 OldDueDate = oldDueDate,
                 NewDueDate = todo.DueDate
+            }));
+        }
+
+        if (newAssignee is not null)
+        {
+            dbContext.OutboxMessages.Add(OutboxMessage.Create(new TodoAssignedEventV1
+            {
+                EventId = Guid.CreateVersion7(),
+                OccurredUtc = todo.LastUpdatedUtc,
+                WorkspaceId = project.WorkspaceId,
+                ProjectId = project.Id,
+                ProjectName = project.Name,
+                ActorUserId = user.Id,
+                ActorDisplayName = user.DisplayName,
+                TodoId = todo.Id,
+                Text = todo.Text,
+                OldAssigneeId = oldAssigneeId,
+                AssigneeId = newAssignee.Id,
+                AssigneeDisplayName = newAssignee.DisplayName
             }));
         }
 

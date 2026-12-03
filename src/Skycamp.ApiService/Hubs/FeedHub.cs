@@ -37,6 +37,20 @@ public sealed class FeedHub(ApplicationDbContext dbContext) : Hub<IFeedClient>
         await Groups.AddToGroupAsync(Context.ConnectionId, FeedGroups.Project(projectId, userId), Context.ConnectionAborted);
     }
 
+    // Receives the caller's own notifications.
+    public async Task JoinNotifications()
+    {
+        var userName = GetUserName();
+
+        var userId = await dbContext.Users
+            .Where(u => u.UserName == userName)
+            .Select(u => u.Id)
+            .FirstOrDefaultAsync(Context.ConnectionAborted)
+            ?? throw new HubException("You have no Skycamp user yet.");
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, FeedGroups.User(userId), Context.ConnectionAborted);
+    }
+
     private string GetUserName()
     {
         return Context.User?.GetUserName() ?? throw new HubException("The access token has no subject.");

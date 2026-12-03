@@ -410,6 +410,117 @@
         ],
         "type": "object"
       },
+      "GetNotificationPreferencesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "timeZoneId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/GetNotificationPreferencesResponseType"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "types"
+        ],
+        "type": "object"
+      },
+      "GetNotificationPreferencesResponseType": {
+        "additionalProperties": false,
+        "properties": {
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "isEnabled"
+        ],
+        "type": "object"
+      },
+      "GetNotificationsRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "GetNotificationsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          },
+          "notifications": {
+            "items": {
+              "$ref": "#/components/schemas/GetNotificationsResponseItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "notifications"
+        ],
+        "type": "object"
+      },
+      "GetNotificationsResponseItem": {
+        "additionalProperties": false,
+        "properties": {
+          "actorDisplayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "detail": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "guid",
+            "type": "string"
+          },
+          "isRead": {
+            "type": "boolean"
+          },
+          "projectId": {
+            "format": "guid",
+            "nullable": true,
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "todoId": {
+            "format": "guid",
+            "nullable": true,
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "format": "guid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "subject",
+          "createdUtc",
+          "isRead"
+        ],
+        "type": "object"
+      },
       "GetProjectActivitiesRequest": {
         "additionalProperties": false,
         "type": "object"
@@ -783,6 +894,19 @@
         ],
         "type": "object"
       },
+      "GetUnreadNotificationCountResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "type": "object"
+      },
       "GetUserByIdRequest": {
         "additionalProperties": false,
         "type": "object"
@@ -935,6 +1059,23 @@
         ],
         "type": "object"
       },
+      "MarkAllNotificationsReadResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "type": "object"
+      },
+      "MarkNotificationReadRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
       "MoveTodoRequest": {
         "additionalProperties": false,
         "properties": {
@@ -974,6 +1115,22 @@
           "isCompleted"
         ],
         "type": "object"
+      },
+      "NotificationType": {
+        "description": "",
+        "enum": [
+          "TodoAssigned",
+          "TodoDueSoon",
+          "ProjectArchived",
+          "RoleChanged"
+        ],
+        "type": "string",
+        "x-enumNames": [
+          "TodoAssigned",
+          "TodoDueSoon",
+          "ProjectArchived",
+          "RoleChanged"
+        ]
       },
       "ProblemDetails": {
         "additionalProperties": false,
@@ -1212,6 +1369,22 @@
         },
         "type": "object"
       },
+      "UpdateNotificationPreferencesRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "disabledTypes": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationType"
+            },
+            "type": "array"
+          },
+          "timeZoneId": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpdateProjectDatesRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1361,6 +1534,221 @@
   },
   "openapi": "3.0.0",
   "paths": {
+    "/notifications/preferences/v1": {
+      "get": {
+        "description": "Returns which types of notifications the caller receives and the time zone for reminders, which is UTC when empty.",
+        "operationId": "GetNotificationPreferencesV1",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetNotificationPreferencesResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Get notification preferences",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "put": {
+        "description": "Replaces the caller\u0027s preferences. Types that are not listed as disabled are enabled, and reminders follow UTC without a time zone.",
+        "operationId": "UpdateNotificationPreferencesV1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationPreferencesRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "UpdateNotificationPreferencesRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Update notification preferences",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/read-all/v1": {
+      "post": {
+        "description": "Marks every unread notification of the caller as read and returns how many there were.",
+        "operationId": "MarkAllNotificationsReadV1",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkAllNotificationsReadResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Mark all notifications as read",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/unread-count/v1": {
+      "get": {
+        "description": "Returns how many of the caller\u0027s notifications are unread.",
+        "operationId": "GetUnreadNotificationCountV1",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetUnreadNotificationCountResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Count unread notifications",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/v1": {
+      "get": {
+        "description": "Retrieves the caller\u0027s notifications, latest first, one page at a time.",
+        "operationId": "GetNotificationsV1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "unreadOnly",
+            "schema": {
+              "nullable": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "format": "int32",
+              "nullable": true,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetNotificationsResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Get notifications",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/{notificationId}/read/v1": {
+      "post": {
+        "description": "Marks one of the caller\u0027s notifications as read.",
+        "operationId": "MarkNotificationReadV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notificationId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Mark a notification as read",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
     "/projectmanagement/projects/{projectId}/activities/v1": {
       "get": {
         "description": "Retrieves the activities of a project, latest first, one page at a time.",

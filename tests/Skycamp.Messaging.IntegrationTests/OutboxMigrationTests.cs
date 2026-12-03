@@ -17,8 +17,8 @@ public sealed class OutboxMigrationTests(ContainersFixture containers) : Databas
     [Fact]
     public async Task Pending_rows_are_converted_to_the_versioned_contracts()
     {
-        var user = await AddUserAsync("ada");
-        var (workspaceId, projectId) = await AddLegacyProjectAsync(user.Id);
+        var userId = await AddLegacyUserAsync();
+        var (workspaceId, projectId) = await AddLegacyProjectAsync(userId);
         var todoId = Guid.NewGuid();
         var deletedProjectId = Guid.NewGuid();
         var textEdited = await AddLegacyRowAsync(

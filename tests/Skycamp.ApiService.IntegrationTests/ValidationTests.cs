@@ -55,7 +55,9 @@ public sealed class ValidationTests(ApiFixture fixture) : ApiTest(fixture)
         { "CreateBoardColumnV1", """{ "name": "ok", "wipLimit": 0 }""", "wipLimit" },
         { "UpdateBoardColumnV1", """{ "name": "" }""", "name" },
         { "UpdateBoardColumnV1", """{ "name": "ok", "wipLimit": 1001 }""", "wipLimit" },
-        { "ReorderBoardColumnsV1", """{ "columnIds": [] }""", "columnIds" }
+        { "ReorderBoardColumnsV1", """{ "columnIds": [] }""", "columnIds" },
+        { "UpdateNotificationPreferencesV1", """{ "disabledTypes": null }""", "disabledTypes" },
+        { "UpdateNotificationPreferencesV1", """{ "timeZoneId": "Moon/Base" }""", "timeZoneId" }
     };
 
     public static TheoryData<string> EndpointsWithRouteIds() =>
@@ -81,7 +83,7 @@ public sealed class ValidationTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Empty_route_ids_are_rejected(string endpointName)
     {
         var endpoint = EndpointCatalog.All[endpointName];
-        var ids = new World.Ids(default, default, default, default, default, default, default);
+        var ids = new World.Ids(default, default, default, default, default, default, default, default);
 
         var response = await SendAsync(Actor.Owner, endpoint.Method, endpoint.Path(ids), endpoint.Body?.Invoke(ids));
 
