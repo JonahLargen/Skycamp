@@ -36,7 +36,11 @@ public class OutboxMessage
     [MaxLength(512)]
     public string? TraceState { get; set; }
 
+    // Every send, failed or not. Sets the delay before the next one.
     public int Attempts { get; set; }
+
+    // The sends that failed because of the message itself. Too many dead letter it.
+    public int Rejections { get; set; }
 
     public DateTime? NextAttemptOnUtc { get; set; }
 

@@ -1,5 +1,6 @@
 using Azure.Messaging.ServiceBus;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
 using Skycamp.ApiService.Data.Messaging;
 using System.Runtime.Serialization;
@@ -92,14 +93,14 @@ public sealed partial class OutboxPublisher(
         {
             canContinue = false;
         }
-        catch (Exception exception) when (exception is not SqlException)
+        catch (Exception exception) when (exception is not (SqlException or RetryLimitExceededException))
         {
             // The broker is unreachable or misconfigured. That never dead letters a message, however long it lasts.
             LogBrokerUnavailable(exception, unsettled.Count);
             metrics.Failed(unsettled.Count, "broker");
             canContinue = false;
 
-            await store.DeferAsync(lease.Id, unsettled.Values, exception.ToString(), CancellationToken.None);
+            await store.DeferAsync(lease.Id, unsettled.Values, isRejected: false, exception.ToString(), CancellationToken.None);
             unsettled.Clear();
         }
 
@@ -163,7 +164,7 @@ public sealed partial class OutboxPublisher(
             {
                 metrics.Failed(1, "message");
 
-                if (row.Attempts + 1 >= options.Value.MaxAttempts)
+                if (row.Rejections + 1 >= options.Value.MaxAttempts)
                 {
                     await DeadLetterAsync(lease, row, exception.ToString(), unsettled);
                 }
@@ -171,7 +172,7 @@ public sealed partial class OutboxPublisher(
                 {
                     LogPublishFailed(exception, row.Id, row.Type, row.Attempts + 1);
                     blockedPartitions.Add(row.PartitionKey);
-                    await store.DeferAsync(lease.Id, [row], exception.ToString(), CancellationToken.None);
+                    await store.DeferAsync(lease.Id, [row], isRejected: true, exception.ToString(), CancellationToken.None);
                     unsettled.Remove(row.Id);
                 }
 
