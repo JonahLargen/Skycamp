@@ -5,7 +5,8 @@
 
 <div class="shell">
     <header class="topbar">
-        <button type="button" class="btn btn-ghost btn-icon" popovertarget="sidebar" aria-label="Open navigation">
+        <button type="button" class="btn btn-ghost btn-icon" popovertarget="sidebar" aria-label="Open navigation"
+                disabled="@(!RendererInfo.IsInteractive)">
             <FluentIcon Value="@(new Icons.Regular.Size20.Navigation())" Color="Color.Custom" CustomColor="currentColor" />
         </button>
         <a class="topbar-brand" href="/">

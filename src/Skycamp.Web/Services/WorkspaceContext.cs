@@ -22,7 +22,20 @@ public sealed class WorkspaceContext(WorkspacesApiClient apiClient, BrowserState
         Workspaces?.FirstOrDefault(w => w.Id == browser.WorkspaceId) ?? Workspaces?.FirstOrDefault();
 
     // The shell and the page ask for the same list while they render.
-    public Task EnsureLoadedAsync() => Workspaces is not null ? Task.CompletedTask : _loading ??= LoadAsync();
+    public Task EnsureLoadedAsync()
+    {
+        if (Workspaces is not null)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (_loading is null or { IsCompleted: true })
+        {
+            _loading = LoadAsync();
+        }
+
+        return _loading;
+    }
 
     public async Task ReloadAsync()
     {
@@ -51,20 +64,13 @@ public sealed class WorkspaceContext(WorkspacesApiClient apiClient, BrowserState
 
     private async Task LoadAsync()
     {
-        try
-        {
-            var result = await apiClient.ListAsync();
+        var result = await apiClient.ListAsync();
 
-            if (result.IsSuccess)
-            {
-                Workspaces = [.. result.Data.OrderBy(w => w.Name, StringComparer.CurrentCultureIgnoreCase)];
-            }
-
-            Error = result.Error;
-        }
-        finally
+        if (result.IsSuccess)
         {
-            _loading = null;
+            Workspaces = [.. result.Data.OrderBy(w => w.Name, StringComparer.CurrentCultureIgnoreCase)];
         }
+
+        Error = result.Error;
     }
 }

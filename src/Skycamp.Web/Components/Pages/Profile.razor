@@ -12,7 +12,7 @@
 @if (_user is not null)
 {
     <section class="card profile" aria-label="Account">
-        <Avatar Name="@(_user.Identity?.Name ?? "User")" ImageUrl="@_user.FindFirst("picture")?.Value" Size="AvatarSize.Large" />
+        <Avatar Decorative="true" Name="@(_user.Identity?.Name ?? "User")" ImageUrl="@_user.FindFirst("picture")?.Value" Size="AvatarSize.Large" />
         <div>
             <h2>@_user.Identity?.Name</h2>
             <p class="muted">@_user.FindFirst("email")?.Value</p>

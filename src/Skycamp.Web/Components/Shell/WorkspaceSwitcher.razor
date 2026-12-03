@@ -5,12 +5,13 @@
 <div>
     @if (Workspaces.Current is { } current)
     {
-        <Menu TriggerClass="workspace-trigger" Label="@($"Workspace: {current.Name}. Switch workspace")">
+        <Menu TriggerClass="workspace-trigger">
             <Trigger>
                 <span class="workspace-initial" aria-hidden="true">@current.Name[..1].ToUpperInvariant()</span>
                 <span class="workspace-name">
                     <span class="workspace-caption">Workspace</span>
                     <span class="workspace-title">@current.Name</span>
+                    <span class="visually-hidden">Switch workspace</span>
                 </span>
                 <FluentIcon Value="@(new Icons.Regular.Size16.ChevronUpDown())" Color="Color.Custom" CustomColor="currentColor" />
             </Trigger>

@@ -5,7 +5,7 @@
     @foreach (var member in Members)
     {
         <li class="member" @key="member.UserId">
-            <Avatar Name="@member.Name" ImageUrl="@member.AvatarUrl" />
+            <Avatar Decorative="true" Name="@member.Name" ImageUrl="@member.AvatarUrl" />
             <div class="member-text">
                 <p class="member-name">@member.Name</p>
                 @if (member.Email is not null)
