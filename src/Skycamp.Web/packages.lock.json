@@ -341,6 +341,9 @@
         "resolved": "10.0.14",
         "contentHash": "lVqovhCt3HlZe7ONG5ydaj6BYwYI004gldVfMMkJl/lR5ueeCtWNpW4nejOX75sPmzm8vXCxB69GqwHaYCnyUQ=="
       },
+      "skycamp.contracts": {
+        "type": "Project"
+      },
       "skycamp.servicedefaults": {
         "type": "Project",
         "dependencies": {

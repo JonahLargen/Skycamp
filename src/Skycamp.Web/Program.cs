@@ -25,6 +25,8 @@ builder.Services.AddScoped<TimeZoneService>();
 builder.Services.AddKeyedScoped<ITokenProvider, Auth0SuperUserTokenProvider>("Auth0SuperUser");
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddCircuitTokenProvider();
+builder.Services.AddScoped<FeedConnectionFactory>();
 builder.Services.AddTransient<AccessTokenHandler>();
 
 builder.Services.AddAuth0WebAppAuthentication(options =>
