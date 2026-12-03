@@ -2380,7 +2380,7 @@
     },
     "/projectmanagement/workspaces/{id}/v1": {
       "delete": {
-        "description": "Deletes an existing workspace in the system.",
+        "description": "Deletes a workspace and its projects. Fails while the workspace contains projects that the caller cannot see.",
         "operationId": "DeleteWorkspaceV1",
         "parameters": [
           {

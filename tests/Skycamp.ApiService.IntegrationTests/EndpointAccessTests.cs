@@ -64,6 +64,29 @@ public sealed class EndpointAccessTests(ApiFixture fixture) : ApiTest(fixture)
         }
     }
 
+    // A workspace cannot be deleted over the heads of those in projects that the caller does not even see. The matrix
+    // covers the other case, in which Colleague deletes a workspace with projects that they see without belonging to them.
+    [Theory]
+    [InlineData(Actor.Colleague, HttpStatusCode.Conflict)]
+    [InlineData(Actor.Owner, HttpStatusCode.OK)]
+    [InlineData(Actor.Admin, HttpStatusCode.OK)]
+    [InlineData(Actor.Member, HttpStatusCode.Forbidden)]
+    public async Task Workspace_with_restricted_projects_is_deleted_only_by_those_who_see_them(Actor actor, HttpStatusCode expected)
+    {
+        await ExecuteSqlAsync($"UPDATE projectmgmt.Projects SET IsAllAccess = 0 WHERE Id = '{World.ProjectId}'");
+        var before = await GetDatabaseStateAsync();
+
+        var response = await SendAsync(actor, EndpointCatalog.All["DeleteWorkspaceV1"], World.Own);
+
+        await AssertStatusAsync(expected, response);
+
+        if (expected != HttpStatusCode.OK)
+        {
+            await AssertProblemAsync(response, expected == HttpStatusCode.Conflict ? "workspace-hidden-projects" : "workspace-forbidden");
+            Assert.Equal(before, await GetDatabaseStateAsync());
+        }
+    }
+
     // Only Colleague could otherwise tell a restricted project of their workspace from one that does not exist.
     [Theory]
     [MemberData(nameof(ProjectEndpoints))]

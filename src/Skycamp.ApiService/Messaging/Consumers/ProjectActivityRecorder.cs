@@ -58,12 +58,12 @@ public sealed partial class ProjectActivityRecorder(
         };
     }
 
-    // Edits of comments and the order within a column are not worth recording, and a move that
+    // The activities of a project are deleted with it. Edits of comments and the order within a column are not worth recording, and a move that
     // completes or reopens a todo comes with an event for that.
     private static bool IsActivity(ProjectEvent integrationEvent) => integrationEvent switch
     {
         TodoMovedEventV1 e => e.FromColumnId != e.ToColumnId && !e.ChangedCompletion,
-        CommentEditedEventV1 => false,
+        CommentEditedEventV1 or ProjectDeletedEventV1 => false,
         _ => true
     };
 

@@ -22,7 +22,7 @@ public sealed class DeleteWorkspaceEndpoint : MessageEndpointWithoutResponse<Del
         Summary(s =>
         {
             s.Summary = "Delete an existing workspace";
-            s.Description = "Deletes an existing workspace in the system.";
+            s.Description = "Deletes a workspace and its projects. Fails while the workspace contains projects that the caller cannot see.";
         });
     }
 

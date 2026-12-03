@@ -193,6 +193,34 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal(World.UserId(Actor.Member), deleted.ActorUserId);
     }
 
+    [Fact]
+    public async Task Deleting_a_project_emits_project_deleted()
+    {
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(Actor.Admin, HttpMethod.Delete, ProjectUrl));
+
+        var deleted = await SingleEventAsync<ProjectDeletedEventV1>();
+
+        Assert.Equal((World.WorkspaceId, World.ProjectId, World.ProjectName), (deleted.WorkspaceId, deleted.ProjectId, deleted.ProjectName));
+        Assert.Equal((World.UserId(Actor.Admin), "The Admin"), (deleted.ActorUserId, deleted.ActorDisplayName));
+        Assert.True(deleted.IsAllAccess);
+        Assert.Equal(
+            new[] { Actor.Owner, Actor.Admin, Actor.Member, Actor.Viewer }.Select(World.UserId).Order(),
+            deleted.MemberUserIds.Order());
+    }
+
+    [Fact]
+    public async Task Deleting_a_workspace_emits_project_deleted_for_each_project()
+    {
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(Actor.Owner, HttpMethod.Delete, WorkspaceUrl));
+
+        var messages = await GetOutboxAsync();
+        var deleted = messages.Select(m => IntegrationEventSerializer.Deserialize(m.Type, Encoding.UTF8.GetBytes(m.Payload)));
+
+        Assert.Equal(
+            new[] { World.ProjectId, World.ArchivedProjectId }.Order(),
+            deleted.Select(e => Assert.IsType<ProjectDeletedEventV1>(e).ProjectId).Order());
+    }
+
     [Theory]
     [MemberData(nameof(EmittingRequests))]
     public async Task Requests_leave_publishing_to_the_outbox_job(string endpoint, string body)

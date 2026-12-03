@@ -14,6 +14,7 @@ namespace Skycamp.Contracts.Serialization;
 [JsonSerializable(typeof(TodoMovedEventV1))]
 [JsonSerializable(typeof(TodoAssignedEventV1))]
 [JsonSerializable(typeof(ProjectArchivedEventV1))]
+[JsonSerializable(typeof(ProjectDeletedEventV1))]
 [JsonSerializable(typeof(ProjectRoleChangedEventV1))]
 [JsonSerializable(typeof(WorkspaceRoleChangedEventV1))]
 [JsonSerializable(typeof(TodoDeletedEventV1))]
