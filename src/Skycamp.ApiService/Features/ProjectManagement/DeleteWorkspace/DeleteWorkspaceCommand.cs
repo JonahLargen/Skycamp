@@ -33,6 +33,7 @@ public sealed class DeleteWorkspaceCommandHandler(ApplicationDbContext dbContext
         var projectIds = projects.Select(p => p.Id);
 
         dbContext.Todos.RemoveRange(dbContext.Todos.Where(t => projectIds.Contains(t.ProjectId)));
+        dbContext.BoardColumns.RemoveRange(dbContext.BoardColumns.Where(c => projectIds.Contains(c.ProjectId)));
         dbContext.ProjectActivities.RemoveRange(dbContext.ProjectActivities.Where(pa => projectIds.Contains(pa.ProjectId)));
         dbContext.ProjectUsers.RemoveRange(dbContext.ProjectUsers.Where(pu => projectIds.Contains(pu.ProjectId)));
         dbContext.Projects.RemoveRange(projects);

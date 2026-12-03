@@ -114,6 +114,25 @@ public sealed class IntegrationEventContractTests
                 NewDueDate = new DateOnly(2026, 2, 3)
             },
             $$"""{{{Envelope}},"todoId":"cccccccc-0000-0000-0000-000000000003","text":"Launch","oldDueDate":null,"newDueDate":"2026-02-03"}"""),
+        ["todo.moved.v1"] = (
+            new TodoMovedEventV1
+            {
+                EventId = EventId,
+                OccurredUtc = OccurredUtc,
+                WorkspaceId = WorkspaceId,
+                ProjectId = ProjectId,
+                ProjectName = "Apollo",
+                ActorUserId = "user-1",
+                ActorDisplayName = "Ada",
+                TodoId = TodoId,
+                Text = "Launch",
+                FromColumnId = new Guid("dddddddd-0000-0000-0000-000000000004"),
+                FromColumnName = "To do",
+                ToColumnId = new Guid("eeeeeeee-0000-0000-0000-000000000005"),
+                ToColumnName = "Done",
+                ChangedCompletion = true
+            },
+            $$"""{{{Envelope}},"todoId":"cccccccc-0000-0000-0000-000000000003","text":"Launch","fromColumnId":"dddddddd-0000-0000-0000-000000000004","fromColumnName":"To do","toColumnId":"eeeeeeee-0000-0000-0000-000000000005","toColumnName":"Done","changedCompletion":true}"""),
         ["todo.deleted.v1"] = (
             new TodoDeletedEventV1
             {

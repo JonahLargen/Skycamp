@@ -397,6 +397,46 @@ namespace Skycamp.ApiService.Migrations
                     b.ToTable("OutboxMessages", "messaging");
                 });
 
+            modelBuilder.Entity("Skycamp.ApiService.Data.ProjectManagement.BoardColumn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDone")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int?>("WipLimit")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId", "Position");
+
+                    b.HasIndex(new[] { "ProjectId" }, "IX_BoardColumns_Done")
+                        .IsUnique()
+                        .HasFilter("[IsDone] = 1");
+
+                    b.ToTable("BoardColumns", "projectmgmt");
+                });
+
             modelBuilder.Entity("Skycamp.ApiService.Data.ProjectManagement.Project", b =>
                 {
                     b.Property<Guid>("Id")
@@ -563,6 +603,9 @@ namespace Skycamp.ApiService.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("ColumnId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("CompletedUtc")
                         .HasColumnType("datetime2");
 
@@ -596,6 +639,13 @@ namespace Skycamp.ApiService.Migrations
                     b.Property<Guid>("ProjectId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Rank")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -612,6 +662,11 @@ namespace Skycamp.ApiService.Migrations
                     b.HasIndex("CreateUserId");
 
                     b.HasIndex("PrimaryAssigneeId");
+
+                    b.HasIndex("ColumnId", "Rank")
+                        .IsUnique();
+
+                    b.HasIndex("ProjectId", "ColumnId");
 
                     b.HasIndex("ProjectId", "CreatedUtc");
 
@@ -764,6 +819,17 @@ namespace Skycamp.ApiService.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Skycamp.ApiService.Data.ProjectManagement.BoardColumn", b =>
+                {
+                    b.HasOne("Skycamp.ApiService.Data.ProjectManagement.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("Skycamp.ApiService.Data.ProjectManagement.Project", b =>
                 {
                     b.HasOne("Skycamp.ApiService.Data.Identity.ApplicationUser", "CreateUser")
@@ -845,6 +911,15 @@ namespace Skycamp.ApiService.Migrations
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Skycamp.ApiService.Data.ProjectManagement.BoardColumn", "Column")
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "ColumnId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Column");
 
                     b.Navigation("CreateUser");
 

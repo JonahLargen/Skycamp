@@ -1,6 +1,7 @@
 using FastEndpoints;
 using FastEndpoints.Swagger;
 using FluentValidation;
+using Skycamp.ApiService.Common.Boards;
 using Skycamp.ApiService.Common.Cqrs;
 using Skycamp.ApiService.Common.Errors;
 using Skycamp.ApiService.Common.Paging;
@@ -19,6 +20,7 @@ public static class EndpointExtensions
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.AddScoped<AccessGuard>();
+        services.AddScoped<CardPlacement>();
         services.AddSingleton<CursorProtector>();
 
         services.AddFastEndpoints()

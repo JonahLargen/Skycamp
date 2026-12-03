@@ -141,12 +141,45 @@ public static class EndpointCatalog
         },
         new("UpdateTodoV1", HttpMethod.Put, Todo, _projectContributors, _ => new { text = "Boil water" }) { HasTodo = true, RejectsArchived = true },
         new("ToggleTodoCompleteV1", HttpMethod.Post, w => $"{Todo(w)}/toggle-complete", _projectContributors) { HasTodo = true, RejectsArchived = true },
-        new("DeleteTodoV1", HttpMethod.Delete, Todo, _projectContributors) { HasTodo = true, RejectsArchived = true }
+        new("DeleteTodoV1", HttpMethod.Delete, Todo, _projectContributors) { HasTodo = true, RejectsArchived = true },
+
+        // Boards
+        new("GetBoardV1", HttpMethod.Get, Board, _projectMembers) { HasProject = true },
+        new("MoveTodoV1", HttpMethod.Post, w => $"{Todo(w)}/move", _projectContributors, w => new { columnId = w.OtherColumnId })
+        {
+            HasTodo = true,
+            RejectsArchived = true
+        },
+        new("CreateBoardColumnV1", HttpMethod.Post, w => $"{Board(w)}/columns", _projectManagers, _ => new { name = "Review" })
+        {
+            HasProject = true,
+            RejectsArchived = true
+        },
+        new("UpdateBoardColumnV1", HttpMethod.Put, Column, _projectManagers, _ => new { name = "Backlog", wipLimit = 5 })
+        {
+            HasProject = true,
+            RejectsArchived = true
+        },
+        new("ReorderBoardColumnsV1", HttpMethod.Put, w => $"{Board(w)}/column-order", _projectManagers,
+            w => new { columnIds = new[] { w.OtherColumnId, w.ColumnId, w.DoneColumnId } })
+        {
+            HasProject = true,
+            RejectsArchived = true
+        },
+        new("DeleteBoardColumnV1", HttpMethod.Delete, w => $"{Column(w)}?targetColumnId={w.OtherColumnId}", _projectManagers)
+        {
+            HasProject = true,
+            RejectsArchived = true
+        }
     }.ToDictionary(c => c.Name);
 
     private static string Workspace(World.Ids w) => $"/projectmanagement/workspaces/{w.WorkspaceId}";
 
     private static string Project(World.Ids w) => $"{Workspace(w)}/projects/{w.ProjectId}";
+
+    private static string Board(World.Ids w) => $"/todomanagement/projects/{w.ProjectId}/board";
+
+    private static string Column(World.Ids w) => $"{Board(w)}/columns/{w.ColumnId}";
 
     private static string Todo(World.Ids w) => $"/todomanagement/todos/{w.TodoId}";
 }
@@ -171,7 +204,7 @@ public sealed record EndpointCase(
     public bool IsScoped => HasWorkspace || HasProject || HasTodo;
 
     // Project routes that also carry a workspace id.
-    public bool IsNestedInWorkspace => HasProject && Path(new World.Ids(default, default, default, default)).Contains("/workspaces/", StringComparison.Ordinal);
+    public bool IsNestedInWorkspace => HasProject && Path(new World.Ids(default, default, default, default, default, default, default)).Contains("/workspaces/", StringComparison.Ordinal);
 
     public HttpStatusCode ExpectedFor(Actor actor)
     {

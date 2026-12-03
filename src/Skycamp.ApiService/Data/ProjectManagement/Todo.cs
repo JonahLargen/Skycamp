@@ -15,6 +15,12 @@ public class Todo
 
     public Guid ProjectId { get; set; }
 
+    public Guid ColumnId { get; set; }
+
+    // Orders the cards of a column.
+    [MaxLength(Common.Boards.Rank.MaxLength)]
+    public string Rank { get; set; } = null!;
+
     [MaxLength(500)]
     public string Text { get; set; } = null!;
 
@@ -44,11 +50,31 @@ public class Todo
     [ForeignKey(nameof(ProjectId))]
     public Project Project { get; set; } = null!;
 
+    public BoardColumn Column { get; set; } = null!;
+
     [ForeignKey(nameof(PrimaryAssigneeId))]
     public ApplicationUser PrimaryAssignee { get; set; } = null!;
 
     [ForeignKey(nameof(CreateUserId))]
     public ApplicationUser CreateUser { get; set; } = null!;
+
+    // Being in the done column is what completes a todo. Returns whether that changed.
+    public bool Place(BoardColumn column, string rank, DateTime now)
+    {
+        Column = column;
+        Rank = rank;
+        LastUpdatedUtc = now;
+
+        if (IsCompleted == column.IsDone)
+        {
+            return false;
+        }
+
+        IsCompleted = column.IsDone;
+        CompletedUtc = column.IsDone ? now : null;
+
+        return true;
+    }
 }
 
 public class TodoConfiguration : IEntityTypeConfiguration<Todo>
@@ -66,6 +92,20 @@ public class TodoConfiguration : IEntityTypeConfiguration<Todo>
         builder.HasIndex(t => new { t.ProjectId, t.Text });
         builder.HasIndex(t => new { t.ProjectId, t.DueDateSortKey });
         builder.HasIndex(t => new { t.ProjectId, t.CreatedUtc });
+
+        builder.HasIndex(t => new { t.ColumnId, t.Rank })
+            .IsUnique();
+
+        builder.Property(t => t.Rank)
+            .IsUnicode(false)
+            .UseCollation("Latin1_General_100_BIN2");
+
+        // Includes the project, so a todo cannot be in a column of another one.
+        builder.HasOne(t => t.Column)
+            .WithMany()
+            .HasForeignKey(t => new { t.ProjectId, t.ColumnId })
+            .HasPrincipalKey(c => new { c.ProjectId, c.Id })
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(t => t.Project)
             .WithMany()

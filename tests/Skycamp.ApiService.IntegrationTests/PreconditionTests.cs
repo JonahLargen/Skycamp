@@ -12,9 +12,11 @@ public sealed class PreconditionTests(ApiFixture fixture) : ApiTest(fixture)
 
     private static readonly string[] _workspaceWrites = ["UpdateWorkspaceV1", "DeleteWorkspaceV1"];
 
-    private static readonly string[] _todoWrites = ["UpdateTodoV1", "ToggleTodoCompleteV1", "DeleteTodoV1"];
+    private static readonly string[] _todoWrites = ["UpdateTodoV1", "ToggleTodoCompleteV1", "MoveTodoV1", "DeleteTodoV1"];
 
-    public static TheoryData<string> VersionedWrites() => [.. _projectWrites, .. _workspaceWrites, .. _todoWrites];
+    private static readonly string[] _columnWrites = ["UpdateBoardColumnV1", "DeleteBoardColumnV1"];
+
+    public static TheoryData<string> VersionedWrites() => [.. _projectWrites, .. _workspaceWrites, .. _todoWrites, .. _columnWrites];
 
     [Theory]
     [MemberData(nameof(VersionedWrites))]
@@ -179,10 +181,12 @@ public sealed class PreconditionTests(ApiFixture fixture) : ApiTest(fixture)
         HttpStatusCode.OK,
         await SendAsync(Actor.Owner, HttpMethod.Delete, $"{ProjectUrl}/users/{World.UserId(Actor.Viewer)}"));
 
-    private Task TouchAsync() => ExecuteSqlAsync("""
+    // Names the column because the writes keep the done column locked.
+    private Task TouchAsync() => ExecuteSqlAsync($"""
         UPDATE projectmgmt.Workspaces SET Description = 'Written by someone else';
         UPDATE projectmgmt.Projects SET Description = 'Written by someone else';
         UPDATE projectmgmt.Todos SET Notes = 'Written by someone else';
+        UPDATE projectmgmt.BoardColumns SET Name = 'Written by someone else' WHERE Id = '{World.ColumnId}';
         """);
 
     private async Task<string> GetVersionAsync(string endpointName)
@@ -190,6 +194,13 @@ public sealed class PreconditionTests(ApiFixture fixture) : ApiTest(fixture)
         if (_projectWrites.Contains(endpointName))
         {
             return (await GetJsonAsync(Actor.Owner, ProjectUrl)).GetProperty("version").GetString()!;
+        }
+
+        if (_columnWrites.Contains(endpointName))
+        {
+            var board = await GetJsonAsync(Actor.Owner, $"/todomanagement/projects/{World.ProjectId}/board");
+
+            return board.GetProperty("columns")[0].GetProperty("version").GetString()!;
         }
 
         var (path, list, id) = _workspaceWrites.Contains(endpointName)

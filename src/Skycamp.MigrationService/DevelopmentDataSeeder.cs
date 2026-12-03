@@ -33,6 +33,7 @@ public sealed partial class DevelopmentDataSeeder(
             foreach (var project in workspace.Projects)
             {
                 dbContext.Add(project.Project);
+                dbContext.AddRange(project.Columns);
                 dbContext.AddRange(project.Todos);
                 dbContext.AddRange(project.Activities);
             }
@@ -78,4 +79,4 @@ public sealed partial class DevelopmentDataSeeder(
 
 public sealed record SeedWorkspace(Workspace Workspace, IReadOnlyList<WorkspaceUser> Members, IReadOnlyList<SeedProject> Projects);
 
-public sealed record SeedProject(Project Project, IReadOnlyList<Todo> Todos, IReadOnlyList<ProjectActivity> Activities);
+public sealed record SeedProject(Project Project, IReadOnlyList<BoardColumn> Columns, IReadOnlyList<Todo> Todos, IReadOnlyList<ProjectActivity> Activities);

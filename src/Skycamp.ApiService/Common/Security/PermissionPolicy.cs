@@ -15,6 +15,7 @@ public enum Permission
     EditProject,
     DeleteProject,
     ManageProjectMembers,
+    ManageBoard,
     EditTodos
 }
 
@@ -33,7 +34,8 @@ public static class PermissionPolicy
         Permission.ManageWorkspaceMembers,
         Permission.EditProject,
         Permission.DeleteProject,
-        Permission.ManageProjectMembers
+        Permission.ManageProjectMembers,
+        Permission.ManageBoard
     ];
 
     private static readonly FrozenDictionary<Role, FrozenSet<Permission>> _permissions = new Dictionary<Role, FrozenSet<Permission>>
