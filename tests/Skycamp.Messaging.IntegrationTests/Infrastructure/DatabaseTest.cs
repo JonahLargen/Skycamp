@@ -46,7 +46,7 @@ public abstract class DatabaseTest(ContainersFixture containers) : IAsyncLifetim
         {
             Id = Guid.NewGuid().ToString("N"),
             UserName = name,
-            NormalizedUserName = name.ToUpperInvariant(),
+            NormalizedUserName = name,
             DisplayName = name,
             AvatarUrl = $"https://avatars.test/{name}"
         };

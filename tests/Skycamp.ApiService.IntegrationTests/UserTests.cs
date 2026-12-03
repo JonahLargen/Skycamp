@@ -29,12 +29,34 @@ public sealed class UserTests(ApiFixture fixture) : ApiTest(fixture)
         await AssertStatusAsync(HttpStatusCode.NotFound, await SendAsync(Actor.Operator, HttpMethod.Get, "/users/nobody"));
     }
 
-    private async Task<JsonElement> SyncAsync(string displayName)
+    [Fact]
+    public async Task Subjects_that_differ_in_case_are_different_users()
+    {
+        var lower = await SyncAsync("Lower");
+        var upper = await SyncAsync("Upper", "auth0|NEWCOMER");
+
+        Assert.True(upper.GetProperty("created").GetBoolean());
+        Assert.NotEqual(lower.GetProperty("userId").GetString(), upper.GetProperty("userId").GetString());
+        Assert.Equal("Lower", (await GetJsonAsync(Actor.Operator, $"/users/{lower.GetProperty("userId").GetString()}")).GetProperty("displayName").GetString());
+    }
+
+    [Fact]
+    public async Task Caller_is_not_taken_for_a_user_whose_subject_differs_in_case()
+    {
+        await ExecuteSqlAsync("UPDATE AspNetUsers SET UserName = UPPER(UserName), NormalizedUserName = UPPER(NormalizedUserName) WHERE Id = 'user-Owner'");
+
+        var response = await SendAsync(Actor.Owner, HttpMethod.Get, "/projectmanagement/workspaces");
+
+        await AssertStatusAsync(HttpStatusCode.Forbidden, response);
+        await AssertProblemAsync(response, "user-not-synced");
+    }
+
+    private async Task<JsonElement> SyncAsync(string displayName, string subject = "auth0|newcomer")
     {
         var response = await SendAsync(Actor.Operator, HttpMethod.Post, "/users/sync", new
         {
             loginProvider = "Auth0",
-            providerKey = "auth0|newcomer",
+            providerKey = subject,
             email = "newcomer@example.test",
             emailVerified = true,
             displayName

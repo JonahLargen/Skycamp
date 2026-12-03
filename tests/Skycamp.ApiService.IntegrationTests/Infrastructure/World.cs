@@ -178,7 +178,7 @@ public sealed class World
         {
             Id = UserId(actor),
             UserName = name,
-            NormalizedUserName = name.ToUpperInvariant(),
+            NormalizedUserName = name,
             Email = $"{actor}@example.test",
             DisplayName = $"The {actor}"
         };
