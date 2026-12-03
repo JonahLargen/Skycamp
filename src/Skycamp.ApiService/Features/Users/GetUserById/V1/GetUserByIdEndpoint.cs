@@ -1,6 +1,7 @@
 using FastEndpoints;
 using FluentValidation;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Features.Users.GetUserById.Shared;
 
 namespace Skycamp.ApiService.Features.Users.GetUserById.V1;
@@ -17,7 +18,7 @@ public class GetUserByIdEndpoint : EndpointWithCommandMapping<GetUserByIdRequest
             b.WithName("GetUserByIdV1");
         });
 
-        Roles("Admin");
+        Policies(AuthorizationPolicies.UserSync);
 
         Summary(s =>
         {

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage;
 using Skycamp.Web.Constants;
 using Skycamp.Web.Models;
+using System.Security.Cryptography;
 
 namespace Skycamp.Web.Services;
 
@@ -17,9 +18,19 @@ public class WorkspaceStateService
 
     public async Task<WorkspaceState?> GetSelectedWorkspaceAsync()
     {
-        var result = await _localStorage.GetAsync<WorkspaceState>(LocalStorageKeys.ActiveWorkspace);
+        try
+        {
+            var result = await _localStorage.GetAsync<WorkspaceState>(LocalStorageKeys.ActiveWorkspace);
 
-        return result.Success ? result.Value : null;
+            return result.Success ? result.Value : null;
+        }
+        catch (CryptographicException)
+        {
+            // The browser kept a value that was protected with a key this environment no longer has.
+            await _localStorage.DeleteAsync(LocalStorageKeys.ActiveWorkspace);
+
+            return null;
+        }
     }
 
     public async Task SetSelectedWorkspaceAsync(WorkspaceState workspace)

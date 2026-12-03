@@ -1,17 +1,23 @@
-using Auth0.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Skycamp.Web.Pages;
 
 public class LoginModel : PageModel
 {
-    public async Task OnGet(string redirectUri)
+    public IActionResult OnGet(string? redirectUri)
     {
-        var authenticationProperties = new LoginAuthenticationPropertiesBuilder()
-            .WithRedirectUri(redirectUri)
-            .Build();
+        var target = Url.IsLocalUrl(redirectUri) ? redirectUri : "/";
 
-        await HttpContext.ChallengeAsync(Auth0Constants.AuthenticationScheme, authenticationProperties);
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return LocalRedirect(target);
+        }
+
+        return Challenge(
+            new AuthenticationProperties { RedirectUri = target },
+            OpenIdConnectDefaults.AuthenticationScheme);
     }
 }

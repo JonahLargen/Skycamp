@@ -1,0 +1,41 @@
+@implements IDisposable
+
+@using Skycamp.Web.Authentication
+
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager NavigationManager
+
+@code {
+    private bool wasAuthenticated;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AuthenticationStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
+
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+        wasAuthenticated = state.User.Identity?.IsAuthenticated == true;
+    }
+
+    private void OnAuthenticationStateChanged(Task<AuthenticationState> stateTask)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            var state = await stateTask;
+
+            if (wasAuthenticated && state.User.Identity?.IsAuthenticated != true)
+            {
+                var returnUrl = Uri.EscapeDataString("/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
+
+                NavigationManager.NavigateTo(
+                    $"{AuthenticationExtensions.LoginPath}?{AuthenticationExtensions.ReturnUrlParameter}={returnUrl}",
+                    forceLoad: true);
+            }
+        });
+    }
+
+    public void Dispose()
+    {
+        AuthenticationStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+    }
+}

@@ -1,4 +1,5 @@
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Features.Users.Shared.SyncUser;
 
 namespace Skycamp.ApiService.Features.Users.V1.SyncUser;
@@ -21,7 +22,7 @@ public class SyncUserEndpoint : EndpointWithCommandMapping<SyncUserRequest, Sync
             b.WithName("SyncUserV1");
         });
 
-        Roles("Admin");
+        Policies(AuthorizationPolicies.UserSync);
 
         Summary(s =>
         {

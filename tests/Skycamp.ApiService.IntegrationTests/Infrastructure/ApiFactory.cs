@@ -34,8 +34,8 @@ public sealed class ApiFactory(string connectionString) : WebApplicationFactory<
 
         builder.UseSetting("ConnectionStrings:sqldb", connectionString);
         builder.UseSetting("ConnectionStrings:sbemulatorns", "Endpoint=sb://localhost;SharedAccessKeyName=test;SharedAccessKey=test");
-        builder.UseSetting("Auth0:Domain", "tenant.example.test");
-        builder.UseSetting("Auth0:Audience", "https://api.example.test");
+        builder.UseSetting("Authentication:Authority", "https://identity.example.test");
+        builder.UseSetting("Authentication:Audience", "skycamp-api");
 
         builder.ConfigureTestServices(services =>
         {

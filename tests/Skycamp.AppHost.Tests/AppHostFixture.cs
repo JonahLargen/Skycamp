@@ -13,12 +13,11 @@ public sealed class AppHostFixture : IAsyncLifetime
     {
         _builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Skycamp_AppHost>(
             [
-                "--Auth0:Domain=tenant.example.test",
-                "--Auth0:ClientId=client-id",
-                "--Auth0:ClientSecret=client-secret",
-                "--Auth0:Audience=https://api.example.test",
-                "--Auth0:SuperUserEmail=admin@example.test",
-                "--Auth0:SuperUserPassword=super-user-password"
+                "--Parameters:sqldb-password=not-a-secret",
+                "--Parameters:cache-password=not-a-secret",
+                "--Parameters:web-client-secret=not-a-secret",
+                "--Parameters:user-sync-client-secret=not-a-secret",
+                "--Parameters:keycloak-admin-password=not-a-secret"
             ],
             TestContext.Current.CancellationToken);
     }

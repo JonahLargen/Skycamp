@@ -1,23 +1,25 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Skycamp.AppHost;
 
 var builder = DistributedApplication.CreateBuilder(args);
 var isDevelopment = builder.Environment.IsDevelopment();
 
-var cache = builder.AddRedis("cache")
-    .WithLifetime(ContainerLifetime.Persistent)
-    .WithRedisInsight(config =>
-    {
-        config.WithLifetime(ContainerLifetime.Persistent);
-    });
+// Containers live as long as the AppHost and data lives in volumes. Persistent containers are not proxied, so on hosts
+// that drop connections to [::1] every client that resolves localhost stalls on them.
+// Automated runs turn the volumes off so that they leave nothing behind and cannot see data from earlier runs.
+var persistData = builder.Configuration.GetValue("PersistData", defaultValue: true);
 
-#pragma warning disable ASPIREPROXYENDPOINTS001
+var cache = builder.AddRedis("cache");
+var sql = builder.AddSqlServer("sqldb");
 
-var sql = builder.AddSqlServer("sqldb")
-    .WithLifetime(ContainerLifetime.Persistent)
-    .WithEndpointProxySupport(false) //https://github.com/dotnet/aspire/issues/7046
-    .WithDataVolume();
-
-#pragma warning restore ASPIREPROXYENDPOINTS001
+if (persistData)
+{
+    // Data protection keys and sign-in sessions live in Redis.
+    cache.WithDataVolume()
+        .WithRedisInsight();
+    sql.WithDataVolume();
+}
 
 var db = sql.AddDatabase("database");
 
@@ -42,7 +44,6 @@ var serviceBus = builder.AddAzureServiceBus(isDevelopment ? "sbemulatorns" : "me
                 }
             }
         });
-        config.WithLifetime(ContainerLifetime.Persistent);
     });
 
 var outboxTopic = serviceBus.AddServiceBusTopic("outbox");
@@ -62,30 +63,55 @@ outboxTopic.AddServiceBusSubscription("outbox-subscription-activity")
         subscription.DeadLetteringOnMessageExpiration = true;
     });
 
+var webClientSecret = builder.AddParameter("web-client-secret", GeneratedSecret(), secret: true, persist: true);
+var userSyncClientSecret = builder.AddParameter("user-sync-client-secret", GeneratedSecret(), secret: true, persist: true);
+
+var keycloak = builder.AddSkycampKeycloak("keycloak", webClientSecret, userSyncClientSecret, persistData ? KeycloakExtensions.FixedPort : null);
+var authority = keycloak.GetAuthority();
+
+var migrations = builder.AddProject<Projects.Skycamp_MigrationService>("migrations")
+    .WithReference(db, connectionName: "sqldb")
+    .WaitFor(db);
+
 var apiService = builder.AddProject<Projects.Skycamp_ApiService>("apiservice")
     .WithReference(db, connectionName: "sqldb")
     .WaitFor(db)
+    .WaitForCompletion(migrations)
     .WithReference(cache)
     .WaitFor(cache)
     .WithReference(serviceBus)
     .WaitFor(serviceBus)
+    .WaitFor(keycloak)
     .WithHttpHealthCheck("/health")
-    .WithEnvironment("Auth0__Domain", builder.Configuration["Auth0:Domain"])
-    .WithEnvironment("Auth0__ClientId", builder.Configuration["Auth0:ClientId"])
-    .WithEnvironment("Auth0__ClientSecret", builder.Configuration["Auth0:ClientSecret"])
-    .WithEnvironment("Auth0__Audience", builder.Configuration["Auth0:Audience"]);
+    .WithEnvironment("Authentication__Authority", authority)
+    .WithEnvironment("Authentication__Audience", KeycloakExtensions.ApiAudience);
 
-builder.AddProject<Projects.Skycamp_Web>("webfrontend")
+var web = builder.AddProject<Projects.Skycamp_Web>("webfrontend")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health")
     .WithReference(cache)
+    .WaitFor(cache)
     .WithReference(apiService)
     .WaitFor(apiService)
-    .WithEnvironment("Auth0__Domain", builder.Configuration["Auth0:Domain"])
-    .WithEnvironment("Auth0__ClientId", builder.Configuration["Auth0:ClientId"])
-    .WithEnvironment("Auth0__ClientSecret", builder.Configuration["Auth0:ClientSecret"])
-    .WithEnvironment("Auth0__Audience", builder.Configuration["Auth0:Audience"])
-    .WithEnvironment("Auth0__SuperUserEmail", builder.Configuration["Auth0:SuperUserEmail"])
-    .WithEnvironment("Auth0__SuperUserPassword", builder.Configuration["Auth0:SuperUserPassword"]);
+    .WaitFor(keycloak)
+    .WithEnvironment("Authentication__Authority", authority)
+    .WithEnvironment("Authentication__Audience", KeycloakExtensions.ApiAudience)
+    .WithEnvironment("Authentication__LoginProvider", "keycloak")
+    .WithEnvironment("Authentication__ClientId", KeycloakExtensions.WebClientId)
+    .WithEnvironment("Authentication__ClientSecret", webClientSecret)
+    .WithEnvironment("Authentication__ServiceClientId", KeycloakExtensions.UserSyncClientId)
+    .WithEnvironment("Authentication__ServiceClientSecret", userSyncClientSecret);
+
+// The Keycloak container only speaks HTTP.
+if (builder.ExecutionContext.IsRunMode)
+{
+    apiService.WithEnvironment("Authentication__RequireHttpsMetadata", "false");
+    web.WithEnvironment("Authentication__RequireHttpsMetadata", "false");
+}
+
+keycloak.WithWebClient(web);
 
 builder.Build().Run();
+
+// The values are substituted into the realm JSON, which rules out special characters.
+static GenerateParameterDefault GeneratedSecret() => new() { MinLength = 32, Special = false };

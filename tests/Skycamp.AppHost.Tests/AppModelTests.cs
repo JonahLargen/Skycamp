@@ -10,6 +10,8 @@ public sealed class AppModelTests(AppHostFixture fixture)
     [InlineData("sqldb", typeof(SqlServerServerResource))]
     [InlineData("database", typeof(SqlServerDatabaseResource))]
     [InlineData("sbemulatorns", typeof(AzureServiceBusResource))]
+    [InlineData("keycloak", typeof(ContainerResource))]
+    [InlineData("migrations", typeof(ProjectResource))]
     [InlineData("apiservice", typeof(ProjectResource))]
     [InlineData("webfrontend", typeof(ProjectResource))]
     public void Model_contains_resource(string name, Type type)
@@ -39,6 +41,7 @@ public sealed class AppModelTests(AppHostFixture fixture)
     }
 
     [Theory]
+    [InlineData("migrations", "ConnectionStrings__sqldb", "{database.connectionString}")]
     [InlineData("apiservice", "ConnectionStrings__sqldb", "{database.connectionString}")]
     [InlineData("apiservice", "ConnectionStrings__cache", "{cache.connectionString}")]
     [InlineData("apiservice", "ConnectionStrings__sbemulatorns", "{sbemulatorns.connectionString}")]
@@ -52,13 +55,23 @@ public sealed class AppModelTests(AppHostFixture fixture)
     }
 
     [Theory]
-    [InlineData("apiservice", new[] { "cache", "database", "sbemulatorns" })]
-    [InlineData("webfrontend", new[] { "apiservice" })]
+    [InlineData("apiservice", new[] { "cache", "database", "keycloak", "migrations", "sbemulatorns" })]
+    [InlineData("webfrontend", new[] { "apiservice", "cache", "keycloak" })]
     public void Project_waits_for_dependencies(string project, string[] expected)
     {
         var waits = GetResource(project).Annotations.OfType<WaitAnnotation>().Select(w => w.Resource.Name).ToHashSet();
 
         Assert.Superset(expected.ToHashSet(), waits);
+    }
+
+    [Fact]
+    public void Api_waits_for_migrations_to_complete()
+    {
+        var wait = Assert.Single(
+            GetResource("apiservice").Annotations.OfType<WaitAnnotation>(),
+            w => w.Resource.Name == "migrations");
+
+        Assert.Equal(WaitType.WaitForCompletion, wait.WaitType);
     }
 
     [Theory]
@@ -68,21 +81,36 @@ public sealed class AppModelTests(AppHostFixture fixture)
     {
         var environment = await GetEnvironmentAsync(project);
 
-        Assert.Equal("tenant.example.test", environment["Auth0__Domain"]);
-        Assert.Equal("client-id", environment["Auth0__ClientId"]);
-        Assert.Equal("client-secret", environment["Auth0__ClientSecret"]);
-        Assert.Equal("https://api.example.test", environment["Auth0__Audience"]);
+        Assert.Equal("{keycloak.bindings.http.url}/realms/skycamp", environment["Authentication__Authority"]);
+        Assert.Equal("skycamp-api", environment["Authentication__Audience"]);
     }
 
     [Fact]
-    public async Task Super_user_credentials_are_only_passed_to_the_web_frontend()
+    public async Task Client_secrets_are_only_passed_to_the_web_frontend_and_the_identity_provider()
     {
         var api = await GetEnvironmentAsync("apiservice");
         var web = await GetEnvironmentAsync("webfrontend");
+        var keycloak = await GetEnvironmentAsync("keycloak");
 
-        Assert.Equal("admin@example.test", web["Auth0__SuperUserEmail"]);
-        Assert.Equal("super-user-password", web["Auth0__SuperUserPassword"]);
-        Assert.DoesNotContain(api.Keys, key => key.StartsWith("Auth0__SuperUser", StringComparison.Ordinal));
+        Assert.Equal("{web-client-secret.value}", web["Authentication__ClientSecret"]);
+        Assert.Equal("{user-sync-client-secret.value}", web["Authentication__ServiceClientSecret"]);
+        Assert.Equal("{web-client-secret.value}", keycloak["SKYCAMP_WEB_CLIENT_SECRET"]);
+        Assert.Equal("{user-sync-client-secret.value}", keycloak["SKYCAMP_USER_SYNC_CLIENT_SECRET"]);
+        Assert.DoesNotContain(api.Values, value => value.Contains("secret", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Every_parameter_can_be_generated()
+    {
+        Assert.All(fixture.Resources.OfType<ParameterResource>(), parameter => Assert.NotNull(parameter.Default));
+    }
+
+    [Fact]
+    public void Identity_provider_image_is_pinned()
+    {
+        var image = Assert.Single(GetResource("keycloak").Annotations.OfType<ContainerImageAnnotation>());
+
+        Assert.Matches(@"^\d+\.\d+\.\d+$", image.Tag);
     }
 
     [Fact]
@@ -98,9 +126,9 @@ public sealed class AppModelTests(AppHostFixture fixture)
     private IResource GetResource(string name) => Assert.Single(fixture.Resources, r => r.Name == name);
 
     // Publish mode yields manifest expressions, which identify the referenced resource without resolving it.
-    private async Task<Dictionary<string, string>> GetEnvironmentAsync(string project)
+    private async Task<Dictionary<string, string>> GetEnvironmentAsync(string name)
     {
-        var configuration = await ExecutionConfigurationBuilder.Create(GetResource(project))
+        var configuration = await ExecutionConfigurationBuilder.Create(GetResource(name))
             .WithEnvironmentVariablesConfig()
             .BuildAsync(
                 new DistributedApplicationExecutionContext(DistributedApplicationOperation.Publish),

@@ -16,6 +16,6 @@ public enum Actor
     // Owns a different workspace and project.
     Outsider,
 
-    // Holds the Admin role in the identity provider and belongs to no workspace.
+    // Holds the user-sync role in the identity provider, like the web app, and belongs to no workspace.
     Operator
 }

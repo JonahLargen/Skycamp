@@ -1,6 +1,6 @@
 @implements IDialogContentComponent<UserProfileDialogModel>
 
-@inject AdminApiClient AdminApiClient
+@inject UserDirectoryApiClient UserDirectory
 @inject IToastService ToastService
 
 <FluentDialogHeader ShowDismiss="true">
@@ -74,7 +74,7 @@
     {
         try
         {
-            var result = await AdminApiClient.GetUserByIdAsync(Content.UserId);
+            var result = await UserDirectory.GetUserByIdAsync(Content.UserId);
 
             if (result.IsSuccess && result.Data != null)
             {

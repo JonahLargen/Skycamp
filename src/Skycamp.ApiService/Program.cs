@@ -1,12 +1,11 @@
 using FastEndpoints;
-using FastEndpoints.Security;
 using FastEndpoints.Swagger;
 using FluentValidation;
 using Hangfire;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using Skycamp.ApiService.Common.Logging;
+using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Common.Tracing;
 using Skycamp.ApiService.Common.Validation;
 using Skycamp.ApiService.Data;
@@ -51,20 +50,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 // Add services to the container.
 builder.Services.AddProblemDetails();
 
-builder.Services.AddAuthenticationJwtBearer(signingOptions =>
-{
-
-}, bearerOptions: bearerOptions =>
-{
-    bearerOptions.Authority = $"https://{builder.Configuration["Auth0:Domain"]}/";
-    bearerOptions.Audience = builder.Configuration["Auth0:Audience"];
-    bearerOptions.TokenValidationParameters = new TokenValidationParameters
-    {
-        NameClaimType = "name",
-        RoleClaimType = "https://api.skycamp.com/roles"
-    };
-});
-builder.Services.AddAuthorization();
+builder.AddApiAuthentication();
 
 // Add FastEndpoints
 builder.Services.AddFastEndpoints()

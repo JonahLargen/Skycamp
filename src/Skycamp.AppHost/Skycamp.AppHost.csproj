@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Skycamp.ApiService\Skycamp.ApiService.csproj" />
+    <ProjectReference Include="..\Skycamp.MigrationService\Skycamp.MigrationService.csproj" />
     <ProjectReference Include="..\Skycamp.Web\Skycamp.Web.csproj" />
   </ItemGroup>
 

@@ -1,8 +1,9 @@
 using Microsoft.AspNetCore.SignalR.Client;
+using Skycamp.Web.Authentication;
 
 namespace Skycamp.Web.Services;
 
-public sealed class FeedConnectionFactory(IConfiguration configuration, ICircuitTokenProvider tokenProvider)
+public sealed class FeedConnectionFactory(IConfiguration configuration, CurrentUserTokenAccessor tokens)
 {
     public HubConnection Create()
     {
@@ -11,7 +12,7 @@ public sealed class FeedConnectionFactory(IConfiguration configuration, ICircuit
             ?? throw new InvalidOperationException("The API service URL is missing from service discovery.");
 
         return new HubConnectionBuilder()
-            .WithUrl(new Uri(new Uri(baseUrl), "hubs/feed"), options => options.AccessTokenProvider = tokenProvider.GetAccessTokenAsync)
+            .WithUrl(new Uri(new Uri(baseUrl), "hubs/feed"), options => options.AccessTokenProvider = () => tokens.GetAccessTokenAsync(CancellationToken.None))
             .WithAutomaticReconnect()
             .Build();
     }
