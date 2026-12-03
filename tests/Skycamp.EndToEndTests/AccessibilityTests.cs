@@ -93,6 +93,14 @@ public sealed partial class AccessibilityTests(SkycampFixture fixture) : Browser
         await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Delete todo" })).ToBeVisibleAsync();
         await AssertNoViolationsAsync($"confirmation {variant}");
 
+        await OpenAsync($"{project}/todos", "Comments on Overdue");
+        await AssertNoViolationsAsync($"comments {variant}");
+
+        await Page.GotoAsync("/profile");
+        await Page.Locator("[popovertarget='notifications']:visible").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Dialog, new() { Name = "Notifications" })).ToBeVisibleAsync();
+        await AssertNoViolationsAsync($"notifications {variant}");
+
         await OpenAsync($"/workspaces/{ProductStudioId}/members", "Add member");
         await AssertNoViolationsAsync($"add member {variant}");
     }
@@ -215,7 +223,7 @@ public sealed partial class AccessibilityTests(SkycampFixture fixture) : Browser
     {
         await Page.GotoAsync(path);
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToBeVisibleAsync();
-        await Expect(Page.GetByText("Loading", new() { Exact = true })).ToHaveCountAsync(0);
+        await Expect(Page.GetByRole(AriaRole.Main).GetByText("Loading", new() { Exact = true })).ToHaveCountAsync(0);
         // Menus are enabled and the title is set again once the circuit has taken over the page.
         await Expect(Page.Locator("[popovertarget]:disabled")).ToHaveCountAsync(0);
         await Expect(Page).ToHaveTitleAsync(TitlePattern());

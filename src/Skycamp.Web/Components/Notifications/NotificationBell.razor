@@ -1,0 +1,20 @@
+@implements IDisposable
+@inject NotificationCenter Center
+
+<button type="button" class="bell" popovertarget="@NotificationPanel.ElementId" disabled="@(!RendererInfo.IsInteractive)" aria-label="@Label">
+    <FluentIcon Value="@(new Icons.Regular.Size20.Alert())" Color="Color.Custom" CustomColor="currentColor" />
+    @if (Center.UnreadCount > 0)
+    {
+        <span class="bell-count" aria-hidden="true">@(Center.UnreadCount > 99 ? "99+" : Center.UnreadCount)</span>
+    }
+</button>
+
+@code {
+    private string Label => Center.UnreadCount == 0 ? "Notifications" : $"Notifications, {Center.UnreadCount} unread";
+
+    protected override void OnInitialized() => Center.Changed += OnChangedAsync;
+
+    private Task OnChangedAsync() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Center.Changed -= OnChangedAsync;
+}

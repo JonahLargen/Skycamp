@@ -1,0 +1,112 @@
+@implements IDisposable
+@inject NotificationCenter Center
+@inject TimeZoneService TimeZone
+@inject IToastService ToastService
+
+<section id="@ElementId" class="panel" role="dialog" aria-labelledby="notifications-title" popover="auto" data-panel @ontoggle="OnToggleAsync">
+    <div class="panel-header">
+        <h2 id="notifications-title" tabindex="-1" autofocus>Notifications</h2>
+        @if (Center.UnreadCount > 0)
+        {
+            <AppButton Ghost="true" OnClick="MarkAllReadAsync">Mark all as read</AppButton>
+        }
+    </div>
+
+    @if (Center.Items is { } items)
+    {
+        @if (items.Count == 0)
+        {
+            <Message Icon="@(new Icons.Regular.Size24.Alert())" Title="No notifications" Text="Assignments, mentions and due dates are listed here." />
+        }
+        else
+        {
+            <ul class="items">
+                @foreach (var item in items)
+                {
+                    <li @key="item.Id">
+                        <a class="item @(item.IsRead ? null : "unread")" href="@(NotificationText.Link(item) ?? "/")" @onclick="() => Center.MarkReadAsync(item)">
+                            <span class="item-text">@NotificationText.Describe(item, TimeZone.Today)</span>
+                            <span class="item-time"><LocalTime Utc="item.CreatedUtc" /></span>
+                            @if (!item.IsRead)
+                            {
+                                <span class="visually-hidden">Unread</span>
+                            }
+                        </a>
+                    </li>
+                }
+            </ul>
+            @if (Center.NextCursor is not null)
+            {
+                <div class="panel-more"><AppButton Ghost="true" Busy="_loadingMore" OnClick="LoadMoreAsync">Show older</AppButton></div>
+            }
+        }
+    }
+    else if (Center.Error is { } error)
+    {
+        <Message Icon="@(new Icons.Regular.Size24.CloudOff())" Title="This could not be loaded" Text="@error.Message" IsProblem="true">
+            <AppButton OnClick="Center.LoadAsync">Try again</AppButton>
+        </Message>
+    }
+    else
+    {
+        <div class="panel-loading" role="status"><span class="visually-hidden">Loading</span><Skeleton Rows="3" /></div>
+    }
+</section>
+
+@code {
+    public const string ElementId = "notifications";
+
+    private bool _loadingMore;
+
+    protected override void OnInitialized()
+    {
+        Center.Changed += OnChangedAsync;
+        Center.Arrived += OnArrivedAsync;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Center.StartAsync();
+        }
+    }
+
+    // Raised for opening and for closing, and the event does not say which. Loading on both is cheap and keeps it simple.
+    private async Task OnToggleAsync()
+    {
+        await Center.LoadAsync();
+    }
+
+    private async Task LoadMoreAsync()
+    {
+        _loadingMore = true;
+        var result = await Center.LoadMoreAsync();
+        _loadingMore = false;
+
+        if (!result.IsSuccess)
+        {
+            ToastService.ShowError(result.Error.Message);
+        }
+    }
+
+    private async Task MarkAllReadAsync()
+    {
+        var result = await Center.MarkAllReadAsync();
+
+        if (!result.IsSuccess)
+        {
+            ToastService.ShowError(result.Error.Message);
+        }
+    }
+
+    private Task OnChangedAsync() => InvokeAsync(StateHasChanged);
+
+    private Task OnArrivedAsync(NotificationItem item) => InvokeAsync(() => ToastService.ShowInfo(NotificationText.Describe(item, TimeZone.Today)));
+
+    public void Dispose()
+    {
+        Center.Changed -= OnChangedAsync;
+        Center.Arrived -= OnArrivedAsync;
+    }
+}

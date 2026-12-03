@@ -1,0 +1,97 @@
+@inject IJSRuntime JS
+
+<form class="composer" @onsubmit="SubmitAsync">
+    <label class="visually-hidden" for="@Id">@Label</label>
+    <textarea id="@Id" class="input" rows="3" maxlength="@MaxLength" placeholder="@Label" @bind="_text" @bind:event="oninput" @ref="_input"
+              aria-describedby="@(_error is null ? null : $"{Id}-error")"></textarea>
+    @if (_error is not null)
+    {
+        <p id="@($"{Id}-error")" class="composer-error" role="alert">@_error</p>
+    }
+    <div class="composer-actions">
+        @if (People.Count > 0)
+        {
+            <Menu Label="Mention someone" TriggerClass="btn btn-ghost">
+                <Trigger><FluentIcon Value="@(new Icons.Regular.Size16.Mention())" Color="Color.Custom" CustomColor="currentColor" /><span>Mention</span></Trigger>
+                <ChildContent>
+                    @foreach (var person in People)
+                    {
+                        <MenuItem @key="person.Id" OnClick="() => MentionAsync(person)">@person.Name</MenuItem>
+                    }
+                </ChildContent>
+            </Menu>
+        }
+        <span class="composer-end">
+            @if (OnCancel.HasDelegate)
+            {
+                <AppButton OnClick="OnCancel">Cancel</AppButton>
+            }
+            <AppButton Submit="true" Primary="true" Busy="_busy" Disabled="string.IsNullOrWhiteSpace(_text)">@SubmitText</AppButton>
+        </span>
+    </div>
+</form>
+
+@code {
+    private const int MaxLength = 3000;
+
+    private ElementReference _input;
+    private string? _text;
+    private string? _error;
+    private bool _busy;
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = null!;
+
+    [Parameter]
+    public string SubmitText { get; set; } = "Comment";
+
+    [Parameter]
+    public string? InitialText { get; set; }
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ProjectMember> People { get; set; } = null!;
+
+    // Receives the text with the mentions as the API stores them.
+    [Parameter, EditorRequired]
+    public Func<string, Task<ApiResult>> OnSubmit { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    // For an editor that takes the place of the button that opened it.
+    [Parameter]
+    public bool TakeFocus { get; set; }
+
+    protected override void OnInitialized() => _text = InitialText;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && TakeFocus)
+        {
+            await _input.FocusAsync();
+        }
+    }
+
+    private async Task MentionAsync(ProjectMember person) => await JS.InvokeVoidAsync("skycamp.insertText", Id, $"@{person.Name} ");
+
+    private async Task SubmitAsync()
+    {
+        if (_busy || string.IsNullOrWhiteSpace(_text))
+        {
+            return;
+        }
+
+        _busy = true;
+        var result = await OnSubmit(MentionText.Encode(_text.Trim(), People));
+        _busy = false;
+        _error = result.Error?.Message;
+
+        if (result.IsSuccess)
+        {
+            _text = null;
+        }
+    }
+}

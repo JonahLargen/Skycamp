@@ -1,0 +1,31 @@
+.comments {
+    display: grid;
+    gap: var(--sc-space-3);
+    color: var(--sc-text);
+}
+
+.comments-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sc-space-4);
+}
+
+.comments-notes {
+    color: var(--sc-text-muted);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.comments-empty {
+    padding-block: var(--sc-space-4);
+}
+
+.comments-list {
+    max-height: 45vh;
+    overflow-y: auto;
+}
+
+.comments-list li + li {
+    border-top: 1px solid var(--sc-border);
+}

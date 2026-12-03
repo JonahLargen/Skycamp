@@ -1,0 +1,155 @@
+@using Skycamp.Contracts.Events
+@using Skycamp.Web.Authentication
+@inherits CancellableComponent
+@implements IAsyncDisposable
+@implements IDialogContentComponent<CommentsContent>
+@inject CommentsApiClient Comments
+@inject FeedConnectionFactory Connections
+
+<DialogFrame OnEscape="() => Dialog.CloseAsync()">
+    <div class="comments">
+        <div class="comments-header">
+            <h2>@Content.TodoText</h2>
+            <AppButton Ghost="true" Label="Close" Icon="@(new Icons.Regular.Size20.Dismiss())" OnClick="() => Dialog.CloseAsync()" autofocus />
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Content.TodoNotes))
+        {
+            <p class="comments-notes">@Content.TodoNotes</p>
+        }
+
+        <p class="visually-hidden" role="status">@_announcement</p>
+
+        <LoadView State="_state" OnRetry="LoadAsync" Context="comments">
+            @if (comments.Count == 0)
+            {
+                <p class="muted comments-empty">No comments yet.</p>
+            }
+            else
+            {
+                <ol class="comments-list" aria-label="Comments" tabindex="0">
+                    @foreach (var comment in comments)
+                    {
+                        <li @key="comment.Id">
+                            <CommentEntry Comment="comment" People="Content.Project.Users" IsMine="comment.AuthorId == _userId" CanComment="CanComment"
+                                          CanModerate="Roles.CanManage(Content.Project.RoleName)"
+                                          OnSave="body => ApplyAsync(Comments.UpdateAsync(comment.Id, comment.Version, body, Disposed))"
+                                          OnDelete="() => ApplyAsync(Comments.DeleteAsync(comment.Id, comment.Version, Disposed))" />
+                        </li>
+                    }
+                </ol>
+            }
+        </LoadView>
+
+        @if (CanComment)
+        {
+            <CommentComposer Id="new-comment" Label="Write a comment" People="Content.Project.Users" OnSubmit="CreateAsync" />
+        }
+    </div>
+</DialogFrame>
+
+@code {
+    private LoadState<List<CommentItem>> _state = LoadState.Loading<List<CommentItem>>();
+    private FeedConnection? _connection;
+    private string? _userId;
+    private string? _announcement;
+
+    [Parameter]
+    public CommentsContent Content { get; set; } = null!;
+
+    [CascadingParameter]
+    public FluentDialog Dialog { get; set; } = null!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
+
+    private bool CanComment => Content.Project.ArchivedUtc is null && Roles.CanContribute(Content.Project.RoleName);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _userId = (await AuthenticationState).User.FindFirst(SessionClaims.AppUserId)?.Value;
+        await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _connection = Connections.Create();
+            _connection.Received += OnEventAsync;
+            await _connection.StartAsync(FeedScope.Project(Content.Project.Id), Disposed);
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await Comments.ListAsync(Content.TodoId, Disposed);
+
+        // A failed refresh leaves the last known comments on screen.
+        if (result.IsSuccess || _state.Data is null)
+        {
+            _state = LoadState.From(result);
+        }
+    }
+
+    private async Task<ApiResult> CreateAsync(string body)
+    {
+        ApiResult result = await Comments.CreateAsync(Content.TodoId, body, Disposed);
+
+        if (result.IsSuccess)
+        {
+            await LoadAsync();
+            _announcement = "Your comment was added.";
+            StateHasChanged();
+        }
+
+        return result;
+    }
+
+    private async Task<ApiResult> ApplyAsync(Task<ApiResult> change)
+    {
+        var result = await change;
+
+        if (result.IsSuccess || result.Error.Kind is ApiErrorKind.Stale or ApiErrorKind.NotFound)
+        {
+            await LoadAsync();
+            StateHasChanged();
+        }
+
+        return result;
+    }
+
+    private Task OnEventAsync(ProjectEvent projectEvent) => InvokeAsync(async () =>
+    {
+        var todoId = projectEvent switch
+        {
+            CommentCreatedEventV1 e => e.TodoId,
+            CommentEditedEventV1 e => e.TodoId,
+            CommentDeletedEventV1 e => e.TodoId,
+            _ => Guid.Empty
+        };
+
+        if (todoId != Content.TodoId)
+        {
+            return;
+        }
+
+        await LoadAsync();
+
+        if (projectEvent is CommentCreatedEventV1 && projectEvent.ActorUserId != _userId)
+        {
+            _announcement = $"New comment by {projectEvent.ActorDisplayName ?? "someone"}.";
+        }
+
+        StateHasChanged();
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+
+        if (_connection is not null)
+        {
+            await _connection.DisposeAsync();
+        }
+    }
+}

@@ -1,0 +1,63 @@
+.comment {
+    border-radius: var(--sc-radius-sm);
+    display: flex;
+    gap: var(--sc-space-3);
+    padding-block: var(--sc-space-3);
+}
+
+.comment-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.comment-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--sc-space-2);
+}
+
+.comment-header .muted {
+    font-size: var(--sc-size-xs);
+}
+
+.comment-body {
+    overflow-wrap: anywhere;
+}
+
+.comment-body ::deep .mention {
+    padding: 0 0.25rem;
+    border-radius: 4px;
+    background: var(--sc-accent-soft);
+    color: var(--sc-accent-text);
+    font-weight: 600;
+}
+
+.comment-body ::deep code {
+    padding: 0 0.25rem;
+    border-radius: 4px;
+    background: var(--sc-surface-sunken);
+}
+
+.comment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sc-space-3);
+    margin-top: var(--sc-space-1);
+}
+
+.comment-action {
+    min-height: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--sc-text-muted);
+    font-size: var(--sc-size-sm);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.comment-error {
+    color: var(--sc-danger);
+}

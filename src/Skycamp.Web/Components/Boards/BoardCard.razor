@@ -17,6 +17,7 @@
                         </MenuItem>
                     }
                     <hr />
+                    <MenuItem Icon="@(new Icons.Regular.Size16.Chat())" OnClick="OnComments">Comments</MenuItem>
                     <MenuItem Icon="@(new Icons.Regular.Size16.Edit())" OnClick="OnEdit">Edit</MenuItem>
                     <MenuItem IsDanger="true" Icon="@(new Icons.Regular.Size16.Delete())" OnClick="OnDelete">Delete</MenuItem>
                 </ChildContent>
@@ -24,7 +25,7 @@
         }
         else
         {
-            <span class="card-title">@Card.Text</span>
+            <button type="button" class="card-title" aria-label="@($"{Card.Text}, comments")" @onclick="OnComments">@Card.Text</button>
         }
     </div>
 
@@ -61,6 +62,9 @@
 
     [Parameter]
     public EventCallback<CardPosition> OnMove { get; set; }
+
+    [Parameter]
+    public EventCallback OnComments { get; set; }
 
     [Parameter]
     public EventCallback OnEdit { get; set; }

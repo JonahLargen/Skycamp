@@ -47,14 +47,16 @@ public abstract class BrowserTest(SkycampFixture fixture) : IAsyncLifetime
         Assert.True(PolicyViolations.Count == 0, string.Join(Environment.NewLine, PolicyViolations));
     }
 
-    protected async Task SignInAsync(string userName)
-    {
-        await Page.GotoAsync("/login?redirectUri=/profile");
-        await Page.Locator("#username").FillAsync(userName);
-        await Page.Locator("#password").FillAsync($"{userName}-dev-password");
-        await Page.Locator("#kc-login").ClickAsync();
+    protected Task SignInAsync(string userName) => SignInAsync(Page, userName);
 
-        await Expect(Page.GetByRole(AriaRole.Main).GetByText($"{userName}@skycamp.example")).ToBeVisibleAsync();
+    protected static async Task SignInAsync(IPage page, string userName)
+    {
+        await page.GotoAsync("/login?redirectUri=/profile");
+        await page.Locator("#username").FillAsync(userName);
+        await page.Locator("#password").FillAsync($"{userName}-dev-password");
+        await page.Locator("#kc-login").ClickAsync();
+
+        await Expect(page.GetByRole(AriaRole.Main).GetByText($"{userName}@skycamp.example")).ToBeVisibleAsync();
     }
 
     protected async Task SelectWorkspaceAsync(string name)

@@ -1,0 +1,131 @@
+@inject TimeZoneService TimeZone
+@inject TimeProvider Clock
+
+<article class="comment" tabindex="-1" @ref="_article" aria-label="@($"Comment by {Author}")">
+    <Avatar Decorative="true" Name="@Author" ImageUrl="@Comment.AuthorAvatarUrl" />
+    <div class="comment-main">
+        <header class="comment-header">
+            <strong>@Author</strong>
+            <span class="muted"><LocalTime Utc="Comment.CreatedUtc" /></span>
+            @if (Comment.EditedUtc is not null && !Comment.IsDeleted)
+            {
+                <span class="muted">edited</span>
+            }
+        </header>
+
+        @if (Comment.IsDeleted)
+        {
+            <p class="muted">This comment was deleted.</p>
+        }
+        else if (_isEditing)
+        {
+            <CommentComposer Id="@($"edit-{Comment.Id:N}")" Label="Edit comment" SubmitText="Save" People="People"
+                             InitialText="@MentionText.Decode(Comment.Body, Comment.Mentions)" OnSubmit="SaveAsync" OnCancel="StopEditing" TakeFocus="true" />
+        }
+        else
+        {
+            <div class="comment-body">@((MarkupString)Comment.BodyHtml)</div>
+
+            @if (_error is not null)
+            {
+                <p class="comment-error" role="alert">@_error</p>
+            }
+
+            @if (_isConfirmingDelete)
+            {
+                <div class="comment-actions" role="alert">
+                    <span>Delete this comment?</span>
+                    <AppButton Danger="true" Busy="_busy" OnClick="DeleteAsync">Delete</AppButton>
+                    <AppButton OnClick="() => _isConfirmingDelete = false">Keep</AppButton>
+                </div>
+            }
+            else if (CanEdit || CanDelete)
+            {
+                <div class="comment-actions">
+                    @if (CanEdit)
+                    {
+                        <button type="button" class="comment-action" @onclick="() => _isEditing = true">Edit</button>
+                    }
+                    @if (CanDelete)
+                    {
+                        <button type="button" class="comment-action" @onclick="() => _isConfirmingDelete = true">Delete</button>
+                    }
+                </div>
+            }
+        }
+    </div>
+</article>
+
+@code {
+    private ElementReference _article;
+    private bool _takeFocus;
+    private bool _isEditing;
+    private bool _isConfirmingDelete;
+    private bool _busy;
+    private string? _error;
+
+    [Parameter, EditorRequired]
+    public CommentItem Comment { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ProjectMember> People { get; set; } = null!;
+
+    [Parameter]
+    public bool IsMine { get; set; }
+
+    [Parameter]
+    public bool CanComment { get; set; }
+
+    [Parameter]
+    public bool CanModerate { get; set; }
+
+    [Parameter, EditorRequired]
+    public Func<string, Task<ApiResult>> OnSave { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public Func<Task<ApiResult>> OnDelete { get; set; } = null!;
+
+    private string Author => Comment.AuthorDisplayName ?? "Former member";
+
+    private bool CanEdit => IsMine && CanComment && Clock.GetUtcNow().UtcDateTime < DateTime.SpecifyKind(Comment.EditableUntilUtc, DateTimeKind.Utc);
+
+    private bool CanDelete => CanComment && (IsMine || CanModerate);
+
+    // The focused button is gone then, and the dialog would no longer see the keyboard.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_takeFocus)
+        {
+            _takeFocus = false;
+            await _article.FocusAsync();
+        }
+    }
+
+    private void StopEditing()
+    {
+        _isEditing = false;
+        _takeFocus = true;
+    }
+
+    private async Task<ApiResult> SaveAsync(string body)
+    {
+        var result = await OnSave(body);
+
+        if (result.IsSuccess)
+        {
+            StopEditing();
+        }
+
+        return result;
+    }
+
+    private async Task DeleteAsync()
+    {
+        _busy = true;
+        var result = await OnDelete();
+        _busy = false;
+        _isConfirmingDelete = false;
+        _error = result.Error?.Message;
+        _takeFocus = true;
+    }
+}

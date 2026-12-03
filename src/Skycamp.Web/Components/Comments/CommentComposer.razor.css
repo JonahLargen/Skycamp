@@ -1,0 +1,21 @@
+.composer {
+    display: grid;
+    gap: var(--sc-space-2);
+}
+
+.composer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sc-space-2);
+}
+
+.composer-end {
+    display: flex;
+    gap: var(--sc-space-2);
+    margin-inline-start: auto;
+}
+
+.composer-error {
+    color: var(--sc-danger);
+}

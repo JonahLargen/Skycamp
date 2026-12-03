@@ -1,7 +1,7 @@
 @inject IJSRuntime JS
 
 @* A form inside a FluentDialog that asks before it throws away changes. *@
-<div class="dialog-form" @onkeydown="OnKeyDownAsync">
+<div class="dialog-form" data-dialog-root @onkeydown="OnKeyDownAsync">
     @if (Conflict is not null)
     {
         <ConflictView Fields="Conflict" OnChoose="OnResolve" />
