@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Skycamp.ApiService/Skycamp.ApiService.csproj" />
+    <Project Path="src/Skycamp.AppHost/Skycamp.AppHost.csproj" />
+    <Project Path="src/Skycamp.Contracts/Skycamp.Contracts.csproj" />
+    <Project Path="src/Skycamp.ServiceDefaults/Skycamp.ServiceDefaults.csproj" />
+    <Project Path="src/Skycamp.Web/Skycamp.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Skycamp.Tests/Skycamp.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+    <File Path="docs/gallery.md" />
+  </Folder>
+</Solution>

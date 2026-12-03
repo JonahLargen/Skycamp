@@ -1,0 +1,40 @@
+@page "/"
+
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+@rendermode InteractiveServer
+
+<PageTitle>Home</PageTitle>
+
+<h1>Welcome to Skycamp.</h1>
+
+@if (!isAuthenticated)
+{
+    <FluentButton Appearance="Appearance.Accent" OnClick="Login">
+        Login
+    </FluentButton>
+}
+else
+{
+    <span>Hi, @userName</span>
+}
+
+@code {
+    private bool isAuthenticated;
+    private string userName = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        isAuthenticated = user?.Identity?.IsAuthenticated ?? false;
+        userName = isAuthenticated ? user?.Identity?.Name ?? "User" : "";
+    }
+
+    private void Login()
+    {
+        Navigation.NavigateTo("/login?redirectUri=/profile", forceLoad: true);
+    }
+}
