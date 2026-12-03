@@ -37,17 +37,17 @@ public class DeleteProjectDatesCommandHandler : CommandHandler<DeleteProjectDate
             ThrowError("Project does not exist", statusCode: 404);
         }
 
-        if (project.ArchivedUtc != null)
-        {
-            ThrowError("Project is archived", statusCode: 400);
-        }
-
         var projectUser = await _dbContext.ProjectUsers
             .FirstOrDefaultAsync(pu => pu.ProjectId == project.Id && pu.UserId == user.Id, ct);
 
         if (projectUser is not { RoleName: "Owner" or "Admin" })
         {
             ThrowError("You do not have access to update this project", statusCode: 403);
+        }
+
+        if (project.ArchivedUtc != null)
+        {
+            ThrowError("Project is archived", statusCode: 400);
         }
 
         project.StartDate = null;

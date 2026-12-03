@@ -150,6 +150,27 @@ public sealed class EndpointAccessTests(ApiFixture fixture) : ApiTest(fixture)
         await AssertStatusAsync(HttpStatusCode.BadRequest, response);
     }
 
+    [Theory]
+    [MemberData(nameof(EndpointsRejectingArchivedProjects))]
+    public async Task Archived_state_is_not_revealed_to_outsiders(string endpoint)
+    {
+        var ids = World.Own with { ProjectId = World.ArchivedProjectId };
+
+        var response = await SendAsync(Actor.Outsider, EndpointCatalog.All[endpoint], ids);
+
+        await AssertStatusAsync(HttpStatusCode.Forbidden, response);
+    }
+
+    [Fact]
+    public async Task Active_state_is_not_revealed_to_outsiders()
+    {
+        var ids = World.Own with { ArchivedProjectId = World.ProjectId };
+
+        var response = await SendAsync(Actor.Outsider, EndpointCatalog.All["UnarchiveProjectV1"], ids);
+
+        await AssertStatusAsync(HttpStatusCode.Forbidden, response);
+    }
+
     private Task<HttpResponseMessage> SendAsync(Actor actor, EndpointCase endpoint, World.Ids ids) =>
         SendAsync(actor, endpoint.Method, endpoint.Path(ids), endpoint.Body?.Invoke(ids));
 
