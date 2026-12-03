@@ -82,6 +82,30 @@ public sealed class TodoTests(SkycampFixture fixture) : BrowserTest(fixture)
     }
 
     [Fact]
+    public async Task Page_of_a_project_is_left_when_someone_deletes_it()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var name = $"Project {Guid.NewGuid():N}";
+        using var api = await CreateApiClientAsync("alice", cancellationToken);
+        var projectId = await CreateProjectAsync(api, name, cancellationToken);
+
+        await SignInAsync("alice");
+        await Page.GotoAsync($"/projects/{projectId}/todos");
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Edit", Exact = true })).ToBeEnabledAsync();
+        await Expect(Page.Locator("[data-feed='Live']")).ToHaveCountAsync(1);
+
+        var url = $"/projectmanagement/workspaces/{ProductStudioId}/projects/{projectId}/v1";
+        var project = await api.GetFromJsonAsync<JsonObject>(url, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Delete, url);
+        request.Headers.TryAddWithoutValidation("If-Match", $"\"{project!["version"]}\"");
+        using var response = await api.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Projects", Level = 1 })).ToBeVisibleAsync(new() { Timeout = 30_000 });
+        await Expect(Page.GetByRole(AriaRole.Status).GetByText($"{name} was deleted by Alice Archer.")).ToHaveCountAsync(1);
+    }
+
+    [Fact]
     public async Task Unknown_project_is_answered_with_404()
     {
         await SignInAsync("alice");

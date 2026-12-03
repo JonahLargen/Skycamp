@@ -1,7 +1,9 @@
 using Skycamp.Web.Api;
+using Skycamp.Web.Api.Activities;
 using Skycamp.Web.Api.Projects;
 using Skycamp.Web.Api.Todos;
 using Skycamp.Web.Api.Workspaces;
+using Skycamp.Web.Services;
 using Skycamp.Web.Tests.Support;
 using System.Net;
 using System.Text;
@@ -134,6 +136,46 @@ public sealed class ApiClientTests : IDisposable
             TestContext.Current.CancellationToken);
 
         Assert.Equal("?status=Active&isFavorite=true&search=a%26b&sort=LastUpdated&order=Desc", Assert.Single(_api.Requests).Query);
+    }
+
+    [Fact]
+    public async Task Listings_are_followed_to_the_last_page()
+    {
+        _api.On(HttpMethod.Get, "/projectmanagement/workspaces/v1", request => request.Query switch
+        {
+            "" => Workspaces("First", "a+b"),
+            "?cursor=a%2Bb" => Workspaces("Second", null),
+            _ => new HttpResponseMessage(HttpStatusCode.BadRequest)
+        });
+
+        var result = await new WorkspacesApiClient(_api.CreateClient()).ListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(["First", "Second"], result.Data!.Select(workspace => workspace.Name));
+
+        static HttpResponseMessage Workspaces(string name, string? nextCursor) =>
+            FakeApi.Json(new { workspaces = new[] { new { id = _id, version = "AAAB", name, roleName = "Owner" } }, nextCursor });
+    }
+
+    [Fact]
+    public async Task Dashboard_asks_once_for_the_todos_of_all_projects()
+    {
+        var today = new DateOnly(2026, 12, 3);
+        _api.On(HttpMethod.Get, $"/projectmanagement/workspaces/{_id}/projects/v1", new { projects = Array.Empty<object>() });
+        _api.On(HttpMethod.Get, $"/todomanagement/workspaces/{_id}/my-todos/v1", new
+        {
+            todos = new[] { new { id = _id, version = "AAAB", projectId = _id, projectName = "Office Move", projectRoleName = "Member", text = "Book the van", dueDate = today } }
+        });
+        var projects = new ProjectsApiClient(_api.CreateClient());
+        var loader = new DashboardLoader(
+            projects,
+            new TodosApiClient(_api.CreateClient()),
+            new RecentActivityLoader(projects, new ActivitiesApiClient(_api.CreateClient())));
+
+        var result = await loader.LoadAsync(_id, today, TestContext.Current.CancellationToken);
+
+        var item = Assert.Single(result.Data!.Todos);
+        Assert.Equal(("Office Move", "Book the van", today), (item.ProjectName, item.Todo.Text, item.Todo.DueDate));
+        Assert.Equal("?status=Open&dueTo=2026-12-10&limit=100", Assert.Single(_api.Requests, r => r.Path.Contains("todos")).Query);
     }
 
     [Fact]

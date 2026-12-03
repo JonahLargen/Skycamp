@@ -109,6 +109,20 @@ public sealed class RulesTests
             },
             _today));
 
+        Assert.Equal(new ActivitySentence("deleted the project"), ActivitySentence.For(
+            new ProjectDeletedEventV1
+            {
+                EventId = Guid.Empty,
+                OccurredUtc = default,
+                WorkspaceId = Guid.Empty,
+                ProjectId = Guid.Empty,
+                ProjectName = "Office Move",
+                ActorUserId = "user-1",
+                IsAllAccess = false,
+                MemberUserIds = []
+            },
+            _today));
+
         Assert.Equal(new ActivitySentence("moved", "Book the van", "to Dec 5"), ActivitySentence.For(
             new TodoDueDateChangedEventV1
             {

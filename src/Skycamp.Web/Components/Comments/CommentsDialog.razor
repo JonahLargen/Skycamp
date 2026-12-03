@@ -76,6 +76,11 @@
         {
             _connection = Connections.Create();
             _connection.Received += OnEventAsync;
+            _connection.Resumed += () => InvokeAsync(async () =>
+            {
+                await LoadAsync();
+                StateHasChanged();
+            });
             await _connection.StartAsync(FeedScope.Project(Content.Project.Id), Disposed);
         }
     }

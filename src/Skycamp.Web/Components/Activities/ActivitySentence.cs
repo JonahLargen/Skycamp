@@ -42,6 +42,7 @@ public sealed record ActivitySentence(string Verb, string? Subject = null, strin
         CommentEditedEventV1 e => new("edited a comment on", e.TodoText),
         CommentDeletedEventV1 e => new("deleted a comment on", e.TodoText),
         ProjectArchivedEventV1 => new("archived the project"),
+        ProjectDeletedEventV1 => new("deleted the project"),
         ProjectRoleChangedEventV1 e => new("changed the role of", e.UserDisplayName, $"to {e.NewRoleName}"),
         _ => new("updated the project")
     };

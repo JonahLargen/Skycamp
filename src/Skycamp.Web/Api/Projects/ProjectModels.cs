@@ -40,7 +40,6 @@ public sealed record ProjectItem : IProjectSchedule
     public string? Description { get; init; }
     public required string RoleName { get; init; }
     public bool IsAllAccess { get; init; }
-    public DateTime LastUpdatedUtc { get; init; }
     public decimal Progress { get; init; }
     public DateTime? ArchivedUtc { get; init; }
     public DateOnly? StartDate { get; init; }
@@ -57,9 +56,6 @@ public sealed record ProjectDetails : IProjectSchedule
     public string? Description { get; init; }
     public required string RoleName { get; init; }
     public bool IsAllAccess { get; init; }
-    public string? CreateUserDisplayName { get; init; }
-    public DateTime CreatedUtc { get; init; }
-    public DateTime LastUpdatedUtc { get; init; }
     public decimal Progress { get; init; }
     public DateTime? ArchivedUtc { get; init; }
     public DateOnly? StartDate { get; init; }
@@ -82,8 +78,6 @@ public sealed record AllAccessProject
     public required Guid Id { get; init; }
     public required string Name { get; init; }
     public string? Description { get; init; }
-    public decimal Progress { get; init; }
-    public DateTime? ArchivedUtc { get; init; }
 }
 
 public sealed record ProjectRequest(string Name, string? Description, bool IsAllAccess);

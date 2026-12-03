@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.WebUtilities;
 using Polly;
 using System.Net;
 using System.Net.Http.Headers;
@@ -12,6 +13,33 @@ public abstract class ApiClient(HttpClient httpClient)
 
     protected Task<ApiResult<T>> GetAsync<T>(string url, CancellationToken cancellationToken) =>
         SendAsync<T>(new HttpRequestMessage(HttpMethod.Get, url), cancellationToken);
+
+    // Follows the cursors of a paged listing to its end.
+    protected async Task<ApiResult<List<TItem>>> GetAllAsync<TPage, TItem>(
+        string url,
+        Func<TPage, (List<TItem> Items, string? NextCursor)> read,
+        CancellationToken cancellationToken)
+    {
+        var items = new List<TItem>();
+        string? cursor = null;
+
+        do
+        {
+            var page = await GetAsync<TPage>(QueryHelpers.AddQueryString(url, new Dictionary<string, string?> { ["cursor"] = cursor }), cancellationToken);
+
+            if (!page.IsSuccess)
+            {
+                return page.Error;
+            }
+
+            var (pageItems, nextCursor) = read(page.Data);
+            items.AddRange(pageItems);
+            cursor = nextCursor;
+        }
+        while (cursor is not null);
+
+        return items;
+    }
 
     protected Task<ApiResult> PostAsync(string url, object? body, CancellationToken cancellationToken) =>
         SendAsync(CreateRequest(HttpMethod.Post, url, body), cancellationToken);

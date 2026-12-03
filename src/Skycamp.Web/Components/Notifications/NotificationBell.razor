@@ -1,7 +1,7 @@
 @implements IDisposable
 @inject NotificationCenter Center
 
-<button type="button" class="bell" popovertarget="@NotificationPanel.ElementId" disabled="@(!RendererInfo.IsInteractive)" aria-label="@Label">
+<button type="button" class="bell @(Center.IsReconnecting ? "waiting" : null)" popovertarget="@NotificationPanel.ElementId" disabled="@(!RendererInfo.IsInteractive)" aria-label="@Label">
     <FluentIcon Value="@(new Icons.Regular.Size20.Alert())" Color="Color.Custom" CustomColor="currentColor" />
     @if (Center.UnreadCount > 0)
     {
@@ -10,7 +10,15 @@
 </button>
 
 @code {
-    private string Label => Center.UnreadCount == 0 ? "Notifications" : $"Notifications, {Center.UnreadCount} unread";
+    private string Label
+    {
+        get
+        {
+            var label = Center.UnreadCount == 0 ? "Notifications" : $"Notifications, {Center.UnreadCount} unread";
+
+            return Center.IsReconnecting ? $"{label}, reconnecting" : label;
+        }
+    }
 
     protected override void OnInitialized() => Center.Changed += OnChangedAsync;
 

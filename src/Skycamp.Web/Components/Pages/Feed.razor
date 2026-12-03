@@ -11,10 +11,6 @@
         {
             <span class="status" role="status">
                 <Chip Tone="Status.Tone">@Status.Text</Chip>
-                @if (_status is FeedStatus.Disconnected)
-                {
-                    <AppButton OnClick="ConnectAsync">Reconnect</AppButton>
-                }
             </span>
         }
     </Actions>
@@ -38,20 +34,20 @@ else
                 {
                     <li @key="item.EventId">
                         <ActivityEntry Actor="@(item.ActorDisplayName ?? "Someone")" OccurredUtc="item.OccurredUtc"
-                                       Sentence="ActivitySentence.For(item, TimeZone.Today)" ProjectId="item.ProjectId" ProjectName="@item.ProjectName" />
+                                       Sentence="ActivitySentence.For(item, TimeZone.Today)" ProjectId="@(_deleted.Contains(item.ProjectId) ? null : item.ProjectId)" ProjectName="@item.ProjectName" />
                     </li>
                 }
             </ol>
         </div>
     </section>
 
-    <LoadView State="_earlier" OnRetry="LoadEarlierAsync" Context="dashboard">
-        @if (dashboard.Activities.Count > 0)
+    <LoadView State="_earlier" OnRetry="LoadEarlierAsync" Context="earlier">
+        @if (earlier.Items.Count > 0)
         {
             <section class="card panel" aria-labelledby="earlier-title">
                 <h2 id="earlier-title">Earlier</h2>
                 <ol class="entries">
-                    @foreach (var item in dashboard.Activities)
+                    @foreach (var item in earlier.Items)
                     {
                         <li @key="item.Activity.Id">
                             <ActivityEntry Actor="@item.Activity.UserName" AvatarUrl="@item.Activity.UserAvatar" OccurredUtc="item.Activity.Timestamp"
