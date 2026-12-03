@@ -14,8 +14,8 @@ public sealed class RedisUserSessionStore(
     TimeProvider timeProvider) : ITicketStore, IUserSessionStore
 {
     private const string KeyPrefix = "skycamp:session:";
-    private static readonly TimeSpan LockDuration = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan LockPollInterval = TimeSpan.FromMilliseconds(50);
+    private static readonly TimeSpan _lockDuration = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan _lockPollInterval = TimeSpan.FromMilliseconds(50);
 
     private readonly TicketDataFormat _format = new(dataProtection.CreateProtector(typeof(RedisUserSessionStore).FullName!));
 
@@ -54,16 +54,16 @@ public sealed class RedisUserSessionStore(
     {
         RedisKey lockKey = $"{KeyPrefix}{key}:refresh";
         RedisValue token = Guid.NewGuid().ToString("N");
-        var deadline = timeProvider.GetUtcNow() + LockDuration;
+        var deadline = timeProvider.GetUtcNow() + _lockDuration;
 
-        while (!await Database.LockTakeAsync(lockKey, token, LockDuration).WaitAsync(cancellationToken))
+        while (!await Database.LockTakeAsync(lockKey, token, _lockDuration).WaitAsync(cancellationToken))
         {
             if (timeProvider.GetUtcNow() >= deadline)
             {
                 throw new TimeoutException("Timed out waiting for another request to refresh the session tokens.");
             }
 
-            await Task.Delay(LockPollInterval, timeProvider, cancellationToken);
+            await Task.Delay(_lockPollInterval, timeProvider, cancellationToken);
         }
 
         return new RefreshLock(Database, lockKey, token);

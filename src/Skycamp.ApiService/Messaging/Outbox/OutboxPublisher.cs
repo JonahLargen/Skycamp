@@ -22,7 +22,7 @@ public sealed partial class OutboxPublisher(
     ILogger<OutboxPublisher> logger)
 {
     // Leaves time to record the result before another publisher may take the rows.
-    private static readonly TimeSpan LeaseMargin = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan _leaseMargin = TimeSpan.FromSeconds(5);
 
     public async Task<int> PublishPendingAsync(CancellationToken cancellationToken)
     {
@@ -30,7 +30,7 @@ public sealed partial class OutboxPublisher(
 
         for (var i = 0; i < options.Value.MaxBatchesPerRun; i++)
         {
-            using var deadline = new CancellationTokenSource(options.Value.LeaseDuration - LeaseMargin, timeProvider);
+            using var deadline = new CancellationTokenSource(options.Value.LeaseDuration - _leaseMargin, timeProvider);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
 
             var lease = await store.ClaimAsync(cancellationToken);

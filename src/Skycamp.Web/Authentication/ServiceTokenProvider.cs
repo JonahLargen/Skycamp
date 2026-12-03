@@ -3,7 +3,7 @@ namespace Skycamp.Web.Authentication;
 // Registered as a singleton. The semaphore makes concurrent callers share one token request.
 public sealed class ServiceTokenProvider(ITokenEndpointClient tokenEndpoint, TimeProvider timeProvider) : IDisposable
 {
-    private static readonly TimeSpan ExpiryMargin = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan _expiryMargin = TimeSpan.FromMinutes(1);
 
     private readonly SemaphoreSlim _requestLock = new(1, 1);
 
@@ -40,7 +40,7 @@ public sealed class ServiceTokenProvider(ITokenEndpointClient tokenEndpoint, Tim
 
     public void Dispose() => _requestLock.Dispose();
 
-    private bool IsFresh(CachedToken token) => token.ExpiresAt - ExpiryMargin > timeProvider.GetUtcNow();
+    private bool IsFresh(CachedToken token) => token.ExpiresAt - _expiryMargin > timeProvider.GetUtcNow();
 
     private sealed record CachedToken(string AccessToken, DateTimeOffset ExpiresAt);
 }
