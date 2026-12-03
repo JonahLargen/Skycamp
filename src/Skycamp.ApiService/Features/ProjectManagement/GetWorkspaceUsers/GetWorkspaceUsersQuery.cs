@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Skycamp.ApiService.Common.Caching;
 using Skycamp.ApiService.Common.Cqrs;
 using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
@@ -7,9 +8,15 @@ using Skycamp.ApiService.Data.ProjectManagement;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.GetWorkspaceUsers;
 
-public sealed record GetWorkspaceUsersQuery : IQuery<GetWorkspaceUsersResult>
+public sealed record GetWorkspaceUsersQuery : IQuery<GetWorkspaceUsersResult>, ICachedQuery<GetWorkspaceUsersResult>
 {
     public required Guid WorkspaceId { get; init; }
+
+    string ICachedQuery<GetWorkspaceUsersResult>.CacheKey => WorkspaceId.ToString("N");
+
+    IReadOnlyList<string> ICachedQuery<GetWorkspaceUsersResult>.CacheTags => [CacheTags.WorkspaceMembers(WorkspaceId), CacheTags.UserProfiles];
+
+    TimeSpan ICachedQuery<GetWorkspaceUsersResult>.CacheDuration => TimeSpan.FromMinutes(5);
 }
 
 public sealed class GetWorkspaceUsersQueryValidator : AbstractValidator<GetWorkspaceUsersQuery>
@@ -37,14 +44,22 @@ public sealed record GetWorkspaceUsersResultUser
     public DateTime JoinedUtc { get; init; }
 }
 
-public sealed class GetWorkspaceUsersQueryHandler(ApplicationDbContext dbContext, AccessGuard access) : IQueryHandler<GetWorkspaceUsersQuery, GetWorkspaceUsersResult>
+public sealed class GetWorkspaceUsersQueryHandler(AccessGuard access, QueryCache cache) : IQueryHandler<GetWorkspaceUsersQuery, GetWorkspaceUsersResult>
 {
     public async Task<GetWorkspaceUsersResult> ExecuteAsync(GetWorkspaceUsersQuery query, CancellationToken ct = default)
     {
-        var (workspace, _, _) = await access.RequireWorkspaceAsync(query.WorkspaceId, Permission.ViewWorkspace, ct);
+        await access.RequireWorkspaceAsync(query.WorkspaceId, Permission.ViewWorkspace, ct);
 
+        return await cache.GetAsync<GetWorkspaceUsersQuery, GetWorkspaceUsersResult>(query, ct);
+    }
+}
+
+public sealed class GetWorkspaceUsersLoader(ApplicationDbContext dbContext) : ICachedQueryLoader<GetWorkspaceUsersQuery, GetWorkspaceUsersResult>
+{
+    public async Task<GetWorkspaceUsersResult> LoadAsync(GetWorkspaceUsersQuery query, CancellationToken ct)
+    {
         var users = await dbContext.WorkspaceUsers
-            .Where(wu => wu.WorkspaceId == workspace.Id)
+            .Where(wu => wu.WorkspaceId == query.WorkspaceId)
             .OrderBy(wu => wu.RoleName)
             .ThenBy(wu => wu.User.DisplayName)
             .Select(wu => new GetWorkspaceUsersResultUser
