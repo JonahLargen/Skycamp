@@ -1,4 +1,4 @@
-﻿using FastEndpoints;
+using FastEndpoints;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -45,7 +45,16 @@ public class DeleteWorkspaceCommandHandler : CommandHandler<DeleteWorkspaceComma
             ThrowError("You do not have access to delete this workspace", statusCode: 403);
         }
 
+        var projects = _dbContext.Projects.Where(p => p.WorkspaceId == workspace.Id);
+        var projectIds = projects.Select(p => p.Id);
+
+        _dbContext.Todos.RemoveRange(_dbContext.Todos.Where(t => projectIds.Contains(t.ProjectId)));
+        _dbContext.ProjectActivities.RemoveRange(_dbContext.ProjectActivities.Where(pa => projectIds.Contains(pa.ProjectId)));
+        _dbContext.ProjectUsers.RemoveRange(_dbContext.ProjectUsers.Where(pu => projectIds.Contains(pu.ProjectId)));
+        _dbContext.Projects.RemoveRange(projects);
+        _dbContext.WorkspaceUsers.RemoveRange(_dbContext.WorkspaceUsers.Where(wu => wu.WorkspaceId == workspace.Id));
         _dbContext.Workspaces.Remove(workspace);
+
         await _dbContext.SaveChangesAsync(ct);
     }
 }
