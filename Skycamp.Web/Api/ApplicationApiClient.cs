@@ -4,13 +4,6 @@ namespace Skycamp.Web.Api;
 
 public class ApplicationApiClient(HttpClient httpClient) : BaseApiClient
 {
-    public async Task<ApiDataResult<GetForecastResponse>> GetForecastAsync(string city, int days = 7, CancellationToken cancellationToken = default)
-    {
-        var response = await httpClient.GetAsync($"/weather/forecasts/v2?city={city}&days={days}", cancellationToken);
-
-        return await CreateApiDataResultAsync<GetForecastResponse>(response);
-    }
-
     public async Task<ApiDataResult<CreateWorkspaceResponse>> CreateWorkspaceAsync(CreateWorkspaceRequest request, CancellationToken cancellationToken = default)
     {
         var response = await httpClient.PostAsJsonAsync("/projectmanagement/workspaces/v1", request, cancellationToken);
@@ -222,29 +215,6 @@ public class ApplicationApiClient(HttpClient httpClient) : BaseApiClient
 
         return await CreateApiResultAsync(response);
     }
-}
-
-public record GetForecastResponse
-{
-    [JsonPropertyName("forecasts")]
-    public List<ForecastDay> Forecasts { get; init; } = [];
-}
-
-public record ForecastDay
-{
-    [JsonPropertyName("date")]
-    public required DateOnly Date { get; init; }
-
-    [JsonPropertyName("temperatureC")]
-    public required int TemperatureC { get; init; }
-
-    [JsonPropertyName("summary")]
-    public required string Summary { get; init; }
-
-    [JsonPropertyName("description")]
-    public required string Description { get; init; }
-
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
 }
 
 public record SyncUserRequest

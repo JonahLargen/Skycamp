@@ -50,7 +50,7 @@ var feedSubscription = outboxTopic.AddServiceBusSubscription("outbox-subscriptio
 var activitySubscription = outboxTopic.AddServiceBusSubscription("outbox-subscription-activity");
 
 var apiService = builder.AddProject<Projects.Skycamp_ApiService>("apiservice")
-    .WithReference(db)
+    .WithReference(db, connectionName: "sqldb")
     .WaitFor(db)
     .WithReference(cache)
     .WaitFor(cache)

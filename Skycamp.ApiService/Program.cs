@@ -83,22 +83,6 @@ builder.Services.AddFastEndpoints()
             s.DocumentName = "v1";
         };
         o.ShortSchemaNames = true;
-    })
-    .SwaggerDocument(o =>
-    {
-        o.EndpointFilter = ep =>
-        {
-            return ep.Version.Current == 2;
-        };
-        o.MinEndpointVersion = 2;
-        o.MaxEndpointVersion = 2;
-        o.DocumentSettings = s =>
-        {
-            s.Title = "Skycamp API v2";
-            s.Version = "v2";
-            s.DocumentName = "v2";
-        };
-        o.ShortSchemaNames = true;
     });
 
 //Add FluentValidation
