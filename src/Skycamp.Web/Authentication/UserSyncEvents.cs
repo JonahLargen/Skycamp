@@ -7,6 +7,10 @@ namespace Skycamp.Web.Authentication;
 
 public sealed class UserSyncEvents(UserDirectoryApiClient apiClient, IOptions<IdentityProviderOptions> options) : OpenIdConnectEvents
 {
+    // The API's limits. Someone whose profile exceeds them still has to be able to sign in.
+    private const int MaxDisplayNameLength = 100;
+    private const int MaxAvatarUrlLength = 256;
+
     public override Task RedirectToIdentityProvider(RedirectContext context)
     {
         // Not part of OpenID Connect. Auth0 selects the API by this parameter and other providers ignore it.
@@ -27,15 +31,7 @@ public sealed class UserSyncEvents(UserDirectoryApiClient apiClient, IOptions<Id
         }
 
         var response = await apiClient.SyncUserAsync(
-            new SyncUserRequest
-            {
-                LoginProvider = options.Value.LoginProvider,
-                ProviderKey = subject,
-                Email = identity.FindFirst("email")?.Value,
-                EmailVerified = identity.FindFirst("email_verified")?.Value == "true",
-                DisplayName = identity.FindFirst("name")?.Value,
-                AvatarUrl = identity.FindFirst("picture")?.Value
-            },
+            CreateRequest(identity, subject, options.Value.LoginProvider),
             context.HttpContext.RequestAborted);
 
         if (!response.IsSuccess)
@@ -50,5 +46,21 @@ public sealed class UserSyncEvents(UserDirectoryApiClient apiClient, IOptions<Id
         {
             identity.AddClaim(new Claim(identity.RoleClaimType, role));
         }
+    }
+
+    public static SyncUserRequest CreateRequest(ClaimsIdentity identity, string subject, string loginProvider)
+    {
+        var name = identity.FindFirst("name")?.Value;
+        var picture = identity.FindFirst("picture")?.Value;
+
+        return new SyncUserRequest
+        {
+            LoginProvider = loginProvider,
+            ProviderKey = subject,
+            Email = identity.FindFirst("email")?.Value,
+            EmailVerified = identity.FindFirst("email_verified")?.Value == "true",
+            DisplayName = name?.Length > MaxDisplayNameLength ? name[..MaxDisplayNameLength] : name,
+            AvatarUrl = picture?.Length > MaxAvatarUrlLength ? null : picture
+        };
     }
 }
