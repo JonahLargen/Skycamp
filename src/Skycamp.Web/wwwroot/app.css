@@ -117,7 +117,8 @@ main:focus {
     background: var(--sc-surface-sunken);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled="true"] {
     opacity: 0.55;
     cursor: not-allowed;
 }
@@ -231,8 +232,8 @@ textarea.input {
 }
 
 /* Dialogs bring their own heading and buttons. Fluent still renders an empty, focusable header. */
-fluent-dialog .fluent-dialog-header,
-fluent-dialog .fluent-dialog-footer {
+fluent-dialog > .fluent-dialog-header.stack-horizontal,
+fluent-dialog > .fluent-dialog-footer.stack-horizontal {
     display: none;
 }
 

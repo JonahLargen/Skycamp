@@ -62,8 +62,9 @@
     private IReadOnlyList<MemberRow> Members =>
         [.. Project.Users.Select(user => new MemberRow(user.Id, user.Name, null, user.AvatarUrl, user.RoleName))];
 
+    // The form is of no use before the circuit runs, so prerendering leaves the list to it.
     protected override Task OnInitializedAsync() =>
-        Roles.CanManage(Project.RoleName) ? LoadCandidatesAsync() : Task.CompletedTask;
+        RendererInfo.IsInteractive && Roles.CanManage(Project.RoleName) ? LoadCandidatesAsync() : Task.CompletedTask;
 
     private async Task LoadCandidatesAsync()
     {

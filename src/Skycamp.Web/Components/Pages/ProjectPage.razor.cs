@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.FluentUI.AspNetCore.Components;
 using Skycamp.Web.Api;
 using Skycamp.Web.Api.Projects;
@@ -28,11 +29,15 @@ public sealed partial class ProjectPage(
 
     private string Tab => navigation.ToAbsoluteUri(navigation.Uri).AbsolutePath.TrimEnd('/').Split('/')[^1];
 
-    protected override void OnInitialized() => workspaces.Changed += OnWorkspaceChanged;
+    protected override void OnInitialized()
+    {
+        workspaces.Changed += OnWorkspaceChanged;
+        // Switching tabs leaves the parameters unchanged, and then nothing renders this page again.
+        navigation.LocationChanged += OnLocationChanged;
+    }
 
     protected override async Task OnParametersSetAsync()
     {
-        // The tabs are routes of this page, so switching between them comes through here too.
         if (_loadedId == ProjectId)
         {
             return;
@@ -139,6 +144,8 @@ public sealed partial class ProjectPage(
         }
     }
 
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
     private void OnWorkspaceChanged()
     {
         if (_state.Data is not null && workspaces.Current?.Id is { } current && current != _workspaceId)
@@ -150,6 +157,7 @@ public sealed partial class ProjectPage(
     protected override void Dispose(bool disposing)
     {
         workspaces.Changed -= OnWorkspaceChanged;
+        navigation.LocationChanged -= OnLocationChanged;
         base.Dispose(disposing);
     }
 }

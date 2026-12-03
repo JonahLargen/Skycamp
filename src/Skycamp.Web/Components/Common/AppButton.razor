@@ -1,6 +1,7 @@
-@* Disabled until the circuit runs, because a click on the prerendered button would be lost. *@
+@* Disabled until the circuit runs, because a click on the prerendered button would be lost. A busy button only ignores
+   clicks: disabling it would drop the focus, and with it the keyboard, to the page. *@
 <button type="@(Submit ? "submit" : "button")" class="btn @Style @Class" aria-label="@Label" title="@Label" aria-busy="@(Busy ? "true" : null)"
-        disabled="@(Disabled || Busy || !RendererInfo.IsInteractive)" @onclick="OnClick" @attributes="Attributes">
+        aria-disabled="@(Busy ? "true" : null)" disabled="@(Disabled || !RendererInfo.IsInteractive)" @onclick="ClickAsync" @attributes="Attributes">
     @if (Icon is not null)
     {
         <FluentIcon Value="@Icon" Color="Color.Custom" CustomColor="currentColor" />
@@ -45,6 +46,8 @@
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private Task ClickAsync() => Busy ? Task.CompletedTask : OnClick.InvokeAsync();
 
     private string? Style => this switch
     {

@@ -10,6 +10,7 @@ public sealed class WorkspaceContext(WorkspacesApiClient apiClient, BrowserState
 {
     private Task? _loading;
 
+    // Not raised by the first load, which everyone who needs the list awaits.
     public event Action? Changed;
 
     [PersistentState]
@@ -21,25 +22,11 @@ public sealed class WorkspaceContext(WorkspacesApiClient apiClient, BrowserState
         Workspaces?.FirstOrDefault(w => w.Id == browser.WorkspaceId) ?? Workspaces?.FirstOrDefault();
 
     // The shell and the page ask for the same list while they render.
-    public Task EnsureLoadedAsync() => Workspaces is not null ? Task.CompletedTask : _loading ??= ReloadAsync();
+    public Task EnsureLoadedAsync() => Workspaces is not null ? Task.CompletedTask : _loading ??= LoadAsync();
 
     public async Task ReloadAsync()
     {
-        try
-        {
-            var result = await apiClient.ListAsync();
-
-            if (result.IsSuccess)
-            {
-                Workspaces = [.. result.Data.OrderBy(w => w.Name, StringComparer.CurrentCultureIgnoreCase)];
-            }
-
-            Error = result.Error;
-        }
-        finally
-        {
-            _loading = null;
-        }
+        await LoadAsync();
 
         Changed?.Invoke();
     }
@@ -60,5 +47,24 @@ public sealed class WorkspaceContext(WorkspacesApiClient apiClient, BrowserState
     {
         Show(workspaceId);
         await jsRuntime.InvokeVoidAsync("skycamp.rememberWorkspace", workspaceId);
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var result = await apiClient.ListAsync();
+
+            if (result.IsSuccess)
+            {
+                Workspaces = [.. result.Data.OrderBy(w => w.Name, StringComparer.CurrentCultureIgnoreCase)];
+            }
+
+            Error = result.Error;
+        }
+        finally
+        {
+            _loading = null;
+        }
     }
 }

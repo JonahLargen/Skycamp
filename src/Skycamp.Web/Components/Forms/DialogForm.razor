@@ -8,7 +8,7 @@
     }
     else
     {
-        <EditForm EditContext="EditContext" OnValidSubmit="OnSubmit" OnInvalidSubmit="() => _focusError = true" novalidate>
+        <EditForm EditContext="EditContext" OnValidSubmit="SubmitAsync" OnInvalidSubmit="() => _focusError = true" novalidate>
             <div class="dialog-header">
                 <h2>@Title</h2>
                 <AppButton Ghost="true" Label="Close" Icon="@(new Icons.Regular.Size20.Dismiss())" OnClick="RequestCloseAsync" />
@@ -82,6 +82,8 @@
     public EventCallback OnClose { get; set; }
 
     private bool IsDirty => EditContext.IsModified() && !Saving;
+
+    private Task SubmitAsync() => Saving ? Task.CompletedTask : OnSubmit.InvokeAsync();
 
     private async Task RequestCloseAsync()
     {

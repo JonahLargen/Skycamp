@@ -45,7 +45,11 @@
 </div>
 
 @code {
-    protected override void OnInitialized() => Workspaces.Changed += OnChanged;
+    protected override async Task OnInitializedAsync()
+    {
+        Workspaces.Changed += OnChanged;
+        await Workspaces.EnsureLoadedAsync();
+    }
 
     private async Task SelectAsync(WorkspaceItem workspace)
     {

@@ -105,10 +105,14 @@ public sealed partial class Feed(
         _earlier = LoadState.From(await loader.LoadAsync(workspace.Id, userId, timeZone.Today, Disposed));
     }
 
+    // Sorting a column is not worth a line, and moving a card to the done column is announced as a completion.
+    private static bool IsNews(ProjectEvent item) =>
+        item is not TodoMovedEventV1 moved || (moved.FromColumnId != moved.ToColumnId && !moved.ChangedCompletion);
+
     private void Add(ProjectEvent item)
     {
         // Delivery is at least once.
-        if (_events.Any(known => known.EventId == item.EventId))
+        if (!IsNews(item) || _events.Any(known => known.EventId == item.EventId))
         {
             return;
         }

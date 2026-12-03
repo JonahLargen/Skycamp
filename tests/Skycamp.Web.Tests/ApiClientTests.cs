@@ -1,10 +1,11 @@
 using Skycamp.Web.Api;
+using Skycamp.Web.Api.Projects;
 using System.Net;
 using System.Text;
 
 namespace Skycamp.Web.Tests;
 
-public sealed class BaseApiClientTests
+public sealed class ApiClientTests
 {
     private const string ProblemJson = "application/problem+json";
 
@@ -20,10 +21,10 @@ public sealed class BaseApiClientTests
         using var handler = new StubHandler(body, contentType);
         using var http = new HttpClient(handler) { BaseAddress = new Uri("http://api.example.test") };
 
-        var result = await new ApplicationApiClient(http).ArchiveProjectAsync(Guid.Empty, Guid.Empty, TestContext.Current.CancellationToken);
+        var result = await new ProjectsApiClient(http).ArchiveAsync(Guid.Empty, Guid.Empty, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(expected, result.ErrorMessage);
+        Assert.Equal(expected, result.Error?.Message);
     }
 
     private sealed class StubHandler(string body, string contentType) : HttpMessageHandler

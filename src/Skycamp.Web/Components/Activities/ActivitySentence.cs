@@ -14,6 +14,7 @@ public sealed record ActivitySentence(string Verb, string? Subject = null, strin
         "TodoUncompleted" => new("reopened", description),
         "TodoTextEdited" => new("renamed a todo to", description),
         "TodoDueDateChanged" => new("changed the due date of", description),
+        "TodoMoved" => new("moved", description),
         "TodoDeleted" => new("deleted", description),
         _ => new("updated", description)
     };
@@ -28,6 +29,7 @@ public sealed record ActivitySentence(string Verb, string? Subject = null, strin
         TodoTextEditedEventV1 e => new("renamed", e.OldText, $"to “{e.NewText}”"),
         TodoDueDateChangedEventV1 { NewDueDate: { } due } e => new("moved", e.Text, $"to {DateText.Day(due, today)}"),
         TodoDueDateChangedEventV1 e => new("removed the due date of", e.Text),
+        TodoMovedEventV1 e => new("moved", e.Text, $"to {e.ToColumnName}"),
         TodoDeletedEventV1 e => new("deleted", e.Text),
         _ => new("updated the project")
     };
