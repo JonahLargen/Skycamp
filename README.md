@@ -39,29 +39,29 @@ Skycamp aims to address the challenges faced by starting a distributed web appli
 ![Aspire Dashboard Table](.github/internal/skycamp_aspire_table.png)
 *Comprehensive table view of all services, containers, and health status*
 
-### Workspace Members
-![Workspace Members](docs/images/members.png)
-*The people of a workspace and their roles*
+### Workspaces Overview
+![Workspaces](.github/internal/skycamp_workspaces.png)
+*Organize projects into logical workspaces with role-based access control*
 
 ### Projects Dashboard
-![Projects](docs/images/projects.png)
+![Projects](.github/internal/skycamp_projects.png)
 *Project management dashboard with deadlines and status tracking*
 
 ### Project Landing Page
-![Project Landing](docs/images/project.png)
+![Project Landing](.github/internal/skycamp_project_landing.png)
 *Clean, modern UI built with Fluent Design principles*
 
 ### Live Activity Feed
-![Live Feed](docs/images/feed.png)
+![Live Feed](.github/internal/skycamp_live_feed.png)
 *Real-time activity updates with SignalR integration*
 
 ### Todo Management
-![Todo Management](docs/images/todos.png)
+![Todo Management](.github/internal/skycamp_project_todo.png)
 *Task tracking with real-time updates and validation*
 
-### Project Board
-![Project Board](docs/images/board.png)
-*Cards move by dragging or from a menu*
+### Project Settings
+![Project Edit](.github/internal/skycamp_project_edit.png)
+*Comprehensive project configuration with role-based access control*
 
 > 📚 **See more screenshots** in the [complete gallery](docs/gallery.md)
 
