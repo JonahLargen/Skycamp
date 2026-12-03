@@ -1,4 +1,4 @@
-﻿using FastEndpoints;
+using FastEndpoints;
 using FluentValidation;
 using Skycamp.ApiService.Common.Endpoints;
 using Skycamp.ApiService.Common.Security;

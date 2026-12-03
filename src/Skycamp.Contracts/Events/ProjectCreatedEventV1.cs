@@ -1,4 +1,4 @@
-﻿namespace Skycamp.Contracts.Events;
+namespace Skycamp.Contracts.Events;
 
 public class ProjectCreatedEventV1
 {

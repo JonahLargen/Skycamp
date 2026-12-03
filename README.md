@@ -183,9 +183,9 @@ Skycamp requires several prerequisites to run locally, as it is a full-stack app
 
 ### Prerequisites
 
-- **.NET 9 SDK** or later ([Download](https://dotnet.microsoft.com/download/dotnet/9.0))
+- **.NET 10 SDK** ([Download](https://dotnet.microsoft.com/download/dotnet/10.0))
 - **Docker Desktop** ([Download](https://www.docker.com/products/docker-desktop))
-- **Visual Studio 2022 (v17.14+)** or **VS Code** with C# Dev Kit
+- **Visual Studio 2026** or **VS Code** with C# Dev Kit
   - Workload: ASP.NET and web development with Aspire support
 - **Auth0 Account** (free tier available)
 - **SQL Server Management Studio** (optional, for database management)
@@ -241,9 +241,9 @@ Skycamp requires several prerequisites to run locally, as it is a full-stack app
 
 5. **Run Migrations**
 
-   Install ef core tools globally if not already installed:
+   Restore the EF Core tools from the repository manifest:
    ```bash
-   dotnet tool install --global dotnet-ef 
+   dotnet tool restore
    ```
 
    Set `ConnectionStrings__sqldb` to the connection string of the `database` resource in the Aspire dashboard (without it the tools target a local `Skycamp` database on LocalDB), then run the following command within the API project to apply database migration to the latest version:
@@ -253,14 +253,14 @@ Skycamp requires several prerequisites to run locally, as it is a full-stack app
 
 6. **Run the Application**
 
-   Open `Skycamp.sln` in Visual Studio and:
+   Open `Skycamp.slnx` in Visual Studio and:
    - Set `Skycamp.AppHost` as the startup project
    - Press F5 or click "Start"
    - The Aspire Dashboard will open automatically
 
    **Or via CLI:**
    ```bash
-   cd Skycamp.AppHost
+   cd src/Skycamp.AppHost
    dotnet run
    ```
 

@@ -1,4 +1,4 @@
-﻿using FastEndpoints;
+using FastEndpoints;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -28,14 +28,14 @@ public class DeleteProjectDatesCommandHandler : CommandHandler<DeleteProjectDate
         {
             ThrowError("User does not exist", statusCode: 500);
         }
-            
+
         var project = await _dbContext.Projects
             .FirstOrDefaultAsync(p => p.Id == command.ProjectId && p.WorkspaceId == command.WorkspaceId, ct);
 
         if (project == null)
         {
             ThrowError("Project does not exist", statusCode: 404);
-        } 
+        }
 
         if (project.ArchivedUtc != null)
         {

@@ -1,4 +1,4 @@
-﻿namespace Skycamp.Web.Api;
+namespace Skycamp.Web.Api;
 
 public interface ITokenProvider
 {

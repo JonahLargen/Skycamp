@@ -19,8 +19,8 @@
             Enter the user's share code (User ID) to add them to this workspace.
         </FluentLabel>
 
-        <FluentTextField @bind-Value="@userIdToAdd" 
-                         style="width: 100%;" 
+        <FluentTextField @bind-Value="@userIdToAdd"
+                         style="width: 100%;"
                          Placeholder="User ID / Share Code"
                          Autofocus="true"
                          @bind-Value:after="OnUserIdChanged">
@@ -56,8 +56,8 @@
     </FluentStack>
 
     <FluentDialogFooter>
-        <FluentButton Appearance="Appearance.Accent" 
-                      OnClick="@SaveAsync" 
+        <FluentButton Appearance="Appearance.Accent"
+                      OnClick="@SaveAsync"
                       Loading="@saveLoading"
                       Disabled="@(userProfile == null)">
             Add Member
@@ -106,7 +106,7 @@
         try
         {
             var result = await AdminApiClient.GetUserByIdAsync(userIdToAdd);
-            
+
             if (result.IsSuccess && result.Data != null)
             {
                 userProfile = result.Data;

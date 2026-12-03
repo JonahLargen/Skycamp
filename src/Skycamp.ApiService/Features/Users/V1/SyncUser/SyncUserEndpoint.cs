@@ -1,4 +1,4 @@
-﻿using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Endpoints;
 using Skycamp.ApiService.Features.Users.Shared.SyncUser;
 
 namespace Skycamp.ApiService.Features.Users.V1.SyncUser;

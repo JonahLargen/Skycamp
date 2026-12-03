@@ -8,6 +8,7 @@ using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 using Serilog;
+using System.Globalization;
 
 namespace Microsoft.Extensions.Hosting;
 
@@ -24,7 +25,7 @@ public static class Extensions
         var loggerConfiguration = new LoggerConfiguration()
             .Enrich.FromLogContext()
             .Destructure.UsingAttributes()
-            .WriteTo.Console();
+            .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture);
 
         var otlpEndpoint = builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"];
 

@@ -1,4 +1,4 @@
-﻿namespace Skycamp.Web.Models;
+namespace Skycamp.Web.Models;
 
 public class WorkspaceState
 {

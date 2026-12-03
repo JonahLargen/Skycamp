@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Skycamp.ApiService.Data.Identity;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -16,7 +16,7 @@ public class ProjectUser
 
     public DateTime JoinedUtc { get; set; } = DateTime.UtcNow;
 
-    public bool IsFavorite { get; set; } = false;
+    public bool IsFavorite { get; set; }
 
     [ForeignKey(nameof(UserId))]
     public ApplicationUser User { get; set; } = null!;

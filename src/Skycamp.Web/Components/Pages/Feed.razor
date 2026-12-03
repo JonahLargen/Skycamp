@@ -1,4 +1,4 @@
-﻿@page "/feed"
+@page "/feed"
 @rendermode InteractiveServer
 
 @inject TimeZoneService TimeZoneService
@@ -55,11 +55,11 @@ else
             {
                 // Try to deserialize as a generic JSON object to check the type
                 var jsonDoc = JsonSerializer.Deserialize<JsonElement>(message);
-                
+
                 string output = "";
-                
+
                 // Check for project events
-                if (jsonDoc.TryGetProperty("name", out var nameProperty) && 
+                if (jsonDoc.TryGetProperty("name", out var nameProperty) &&
                     jsonDoc.TryGetProperty("createUserDisplayName", out var createUserProperty))
                 {
                     var payload = JsonSerializer.Deserialize<ProjectPayload>(message);
@@ -69,7 +69,7 @@ else
                     }
                 }
                 // Check for todo created event
-                else if (jsonDoc.TryGetProperty("text", out var textProperty) && 
+                else if (jsonDoc.TryGetProperty("text", out var textProperty) &&
                          jsonDoc.TryGetProperty("createUserDisplayName", out var todoCreateUserProperty) &&
                          jsonDoc.TryGetProperty("projectName", out var projectNameProperty))
                 {
@@ -98,7 +98,7 @@ else
                     }
                 }
                 // Check for todo text edited event
-                else if (jsonDoc.TryGetProperty("newText", out var newTextProperty) && 
+                else if (jsonDoc.TryGetProperty("newText", out var newTextProperty) &&
                          jsonDoc.TryGetProperty("updateUserDisplayName", out var updateUserProperty))
                 {
                     var payload = JsonSerializer.Deserialize<TodoTextEditedPayload>(message);

@@ -1,12 +1,12 @@
-﻿@implements IDisposable
+@implements IDisposable
 @inject IDialogService DialogService
 @inject IMessageService MessageService
 @rendermode InteractiveServer
 
 <FluentButton BackgroundColor="transparent" OnClick="OpenNotificationCenterAsync" Title="Notification center">
-    @if (MessageService.Count(MessageBarSections.NOTIFICATION_CENTER) > 0)
+    @if (MessageService.Count(MessageBarSections.NotificationCenter) > 0)
     {
-        <FluentCounterBadge Count="@MessageService.Count(MessageBarSections.NOTIFICATION_CENTER)"
+        <FluentCounterBadge Count="@MessageService.Count(MessageBarSections.NotificationCenter)"
                             Max="9"
                             ShowOverflow="true"
                             BackgroundColor="@Color.Error"

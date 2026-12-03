@@ -1,4 +1,4 @@
-﻿using FastEndpoints;
+using FastEndpoints;
 using Microsoft.AspNetCore.Identity;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Identity;

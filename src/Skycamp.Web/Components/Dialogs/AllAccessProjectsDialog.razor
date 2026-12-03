@@ -141,10 +141,10 @@
             if (result.IsSuccess)
             {
                 ToastService.ShowSuccess($"Successfully joined project '{project.Name}'");
-                
+
                 // Remove from list
                 allAccessProjects?.Remove(project);
-                
+
                 // Signal that projects should be refreshed
                 await Dialog.CloseAsync();
             }

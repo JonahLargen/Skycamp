@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Skycamp.ApiService.Common.Endpoints;
 using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Features.ProjectManagement.GetWorkspacesById.Shared;

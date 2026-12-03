@@ -25,7 +25,7 @@ public class Todo
     [MaxLength(2000)]
     public string? Notes { get; set; }
 
-    public bool IsCompleted { get; set; } = false;
+    public bool IsCompleted { get; set; }
 
     public DateTime? CompletedUtc { get; set; }
 

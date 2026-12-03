@@ -1,4 +1,4 @@
-﻿namespace Skycamp.Web.Constants;
+namespace Skycamp.Web.Constants;
 
 public static class LocalStorageKeys
 {

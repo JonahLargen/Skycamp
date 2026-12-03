@@ -1,4 +1,4 @@
-﻿namespace Skycamp.Web.Components.Models;
+namespace Skycamp.Web.Components.Models;
 
 public class EditProjectDatesDialogModel
 {

@@ -1,4 +1,4 @@
-﻿namespace Skycamp.ApiService.Features.Users.Shared.SyncUser;
+namespace Skycamp.ApiService.Features.Users.Shared.SyncUser;
 
 public record SyncUserResult
 {

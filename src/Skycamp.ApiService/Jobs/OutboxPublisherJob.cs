@@ -1,11 +1,11 @@
-﻿using Azure.Messaging.ServiceBus;
+using Azure.Messaging.ServiceBus;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Data;
 
 namespace Skycamp.ApiService.Jobs;
 
-public class OutboxPublisherJob
+public partial class OutboxPublisherJob
 {
     private readonly ApplicationDbContext _dbContext;
     private readonly ServiceBusClient _serviceBusClient;
@@ -47,10 +47,13 @@ public class OutboxPublisherJob
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to publish outbox message with ID {MessageId}", message.Id);
+                LogPublishFailed(ex, message.Id);
             }
         }
 
         await _dbContext.SaveChangesAsync();
     }
+
+    [LoggerMessage(LogLevel.Error, "Failed to publish outbox message with ID {MessageId}")]
+    private partial void LogPublishFailed(Exception exception, Guid messageId);
 }

@@ -75,7 +75,7 @@
         try
         {
             var result = await AdminApiClient.GetUserByIdAsync(Content.UserId);
-            
+
             if (result.IsSuccess && result.Data != null)
             {
                 userProfile = result.Data;

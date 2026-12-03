@@ -1,7 +1,7 @@
-﻿using FastEndpoints;
-using Newtonsoft.Json;
+using FastEndpoints;
 using Skycamp.ApiService.Common.Reflection;
 using System.Diagnostics;
+using System.Text.Json;
 
 namespace Skycamp.ApiService.Common.Tracing;
 
@@ -22,7 +22,7 @@ public class GlobalTracingPostProcessor : IGlobalPostProcessor
                 activity.AddEvent(new ActivityEvent("Request validation failed"));
                 activity.SetStatus(ActivityStatusCode.Error);
                 activity.SetTag("error.type", "ValidationFailure");
-                activity.SetTag("validation.errors", context.ValidationFailures != null ? JsonConvert.SerializeObject(context.ValidationFailures) : "");
+                activity.SetTag("validation.errors", context.ValidationFailures != null ? JsonSerializer.Serialize(context.ValidationFailures) : "");
             }
             else if (context.HasExceptionOccurred && context.ExceptionDispatchInfo is not null)
             {

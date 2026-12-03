@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace Skycamp.ApiService.Features.Users.Shared.SyncUser;
 

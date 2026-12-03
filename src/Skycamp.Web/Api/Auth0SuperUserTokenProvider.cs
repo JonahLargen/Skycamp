@@ -1,8 +1,8 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 
 namespace Skycamp.Web.Api;
 
-public class Auth0SuperUserTokenProvider : ITokenProvider
+public sealed class Auth0SuperUserTokenProvider : ITokenProvider, IDisposable
 {
     private readonly IConfiguration configuration;
     private readonly HttpClient httpClient;
@@ -82,5 +82,10 @@ public class Auth0SuperUserTokenProvider : ITokenProvider
         {
             semaphore.Release();
         }
+    }
+
+    public void Dispose()
+    {
+        semaphore.Dispose();
     }
 }

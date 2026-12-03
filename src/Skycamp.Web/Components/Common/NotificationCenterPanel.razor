@@ -1,4 +1,4 @@
-﻿@implements IDialogContentComponent<GlobalState>
+@implements IDialogContentComponent<GlobalState>
 @inject IMessageService MessageService
 
 <div>
@@ -9,7 +9,7 @@
 
     <br />
 
-    <FluentMessageBarProvider Section="@MessageBarSections.NOTIFICATION_CENTER" MaxMessageCount="-1" Type="@MessageType.Notification" />
+    <FluentMessageBarProvider Section="@MessageBarSections.NotificationCenter" MaxMessageCount="-1" Type="@MessageType.Notification" />
 </div>
 
 @code {
@@ -21,7 +21,7 @@
 
     private async Task DismissAllNotifications()
     {
-        MessageService.Clear(MessageBarSections.NOTIFICATION_CENTER);
+        MessageService.Clear(MessageBarSections.NotificationCenter);
 
         await Dialog.CloseAsync();
     }

@@ -1,4 +1,4 @@
-﻿using FastEndpoints;
+using FastEndpoints;
 using FluentValidation;
 using FluentValidation.Results;
 using Skycamp.ApiService.Common.Reflection;
@@ -23,12 +23,12 @@ public class CommandValidationMiddleware<TCommand, TResult> : ICommandMiddleware
 
         if (_validators == null || !_validators.Any())
         {
-            _logger.LogWarning("No validators found for command: {name}", commandName);
+            _logger.LogWarning("No validators found for command: {CommandName}", commandName);
 
             return await next();
         }
 
-        _logger.LogInformation("Validating command: {name}", commandName);
+        _logger.LogInformation("Validating command: {CommandName}", commandName);
 
         var failures = new List<ValidationFailure>();
 
@@ -44,7 +44,7 @@ public class CommandValidationMiddleware<TCommand, TResult> : ICommandMiddleware
 
         if (failures.Count != 0)
         {
-            _logger.LogInformation("Validation failed for {name}: {@errors}", commandName, failures);
+            _logger.LogInformation("Validation failed for {CommandName}: {@Errors}", commandName, failures);
 
             foreach (var failure in failures)
             {
@@ -56,7 +56,7 @@ public class CommandValidationMiddleware<TCommand, TResult> : ICommandMiddleware
 
         var result = await next();
 
-        _logger.LogInformation("Validated Command: {@value}", commandName);
+        _logger.LogInformation("Validated command: {CommandName}", commandName);
 
         return result;
     }

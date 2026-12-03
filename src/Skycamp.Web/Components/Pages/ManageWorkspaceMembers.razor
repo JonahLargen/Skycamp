@@ -79,13 +79,13 @@
                             else
                             {
                                 <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8">
-                                    <FluentButton Appearance="Appearance.Lightweight" 
-                                                  IconStart="@(new Icons.Regular.Size16.Edit())" 
+                                    <FluentButton Appearance="Appearance.Lightweight"
+                                                  IconStart="@(new Icons.Regular.Size16.Edit())"
                                                   OnClick="@(() => EditMemberRole(context))"
                                                   Title="Change Role">
                                     </FluentButton>
-                                    <FluentButton Appearance="Appearance.Lightweight" 
-                                                  IconStart="@(new Icons.Regular.Size16.Delete())" 
+                                    <FluentButton Appearance="Appearance.Lightweight"
+                                                  IconStart="@(new Icons.Regular.Size16.Delete())"
                                                   OnClick="@(() => RemoveMember(context))"
                                                   Title="Remove">
                                     </FluentButton>
@@ -132,7 +132,7 @@
             if (result.IsSuccess && result.Data != null)
             {
                 members = result.Data.Users;
-                
+
                 // Get current user's role
                 var workspace = await WorkspaceStateService.GetSelectedWorkspaceAsync();
                 var workspaceResult = await ApiClient.GetWorkspacesAsync();

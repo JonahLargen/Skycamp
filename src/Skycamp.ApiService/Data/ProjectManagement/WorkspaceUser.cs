@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Skycamp.ApiService.Data.Identity;
 using System.ComponentModel.DataAnnotations.Schema;

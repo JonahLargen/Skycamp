@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.ValueGeneration;
 using Skycamp.ApiService.Data.Identity;
@@ -21,7 +21,7 @@ public class Project
     [MaxLength(500)]
     public string? Description { get; set; }
 
-    public bool IsAllAccess { get; set; } = false;
+    public bool IsAllAccess { get; set; }
 
     public string CreateUserId { get; set; } = null!;
 

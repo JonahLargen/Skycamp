@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using System.Net.Http.Headers;
 
 namespace Skycamp.Web.Api;

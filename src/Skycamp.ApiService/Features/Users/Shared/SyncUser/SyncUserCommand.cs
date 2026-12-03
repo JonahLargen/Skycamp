@@ -1,4 +1,4 @@
-﻿using Destructurama.Attributed;
+using Destructurama.Attributed;
 using FastEndpoints;
 
 namespace Skycamp.ApiService.Features.Users.Shared.SyncUser;

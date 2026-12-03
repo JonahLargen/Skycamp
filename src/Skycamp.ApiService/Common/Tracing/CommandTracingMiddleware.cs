@@ -1,6 +1,6 @@
-﻿using FastEndpoints;
-using Newtonsoft.Json;
+using FastEndpoints;
 using System.Diagnostics;
+using System.Text.Json;
 
 namespace Skycamp.ApiService.Common.Tracing;
 
@@ -9,7 +9,7 @@ public class CommandTracingMiddleware<TCommand, TResult> : ICommandMiddleware<TC
 {
     public CommandTracingMiddleware()
     {
-        
+
     }
 
     public async Task<TResult> ExecuteAsync(TCommand command, CommandDelegate<TResult> next, CancellationToken ct)
@@ -38,7 +38,7 @@ public class CommandTracingMiddleware<TCommand, TResult> : ICommandMiddleware<TC
             activity?.AddEvent(new ActivityEvent("Command validation failed"));
             activity?.SetStatus(ActivityStatusCode.Error);
             activity?.SetTag("error.type", "ValidationFailure");
-            activity?.SetTag("validation.errors", vex.Failures != null ? JsonConvert.SerializeObject(vex.Failures) : "");
+            activity?.SetTag("validation.errors", vex.Failures != null ? JsonSerializer.Serialize(vex.Failures) : "");
             throw;
         }
         catch (Exception ex)

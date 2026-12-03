@@ -1,4 +1,4 @@
-﻿using FastEndpoints;
+using FastEndpoints;
 using FluentValidation;
 
 namespace Skycamp.ApiService.Features.Users.V1.SyncUser;

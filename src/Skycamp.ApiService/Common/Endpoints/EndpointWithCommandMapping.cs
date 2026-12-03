@@ -1,4 +1,4 @@
-﻿using FastEndpoints;
+using FastEndpoints;
 using JetBrains.Annotations;
 
 namespace Skycamp.ApiService.Common.Endpoints;

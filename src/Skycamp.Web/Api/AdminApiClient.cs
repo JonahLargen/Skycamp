@@ -1,4 +1,4 @@
-﻿using System.Net.Http.Headers;
+using System.Net.Http.Headers;
 
 namespace Skycamp.Web.Api;
 
@@ -7,7 +7,7 @@ public class AdminApiClient : BaseApiClient
     private readonly HttpClient httpClient;
     private readonly ITokenProvider tokenProvider;
 
-    public AdminApiClient(HttpClient httpClient, [FromKeyedServices("Auth0SuperUser")] ITokenProvider tokenProvider) 
+    public AdminApiClient(HttpClient httpClient, [FromKeyedServices("Auth0SuperUser")] ITokenProvider tokenProvider)
     {
         this.httpClient = httpClient;
         this.tokenProvider = tokenProvider;

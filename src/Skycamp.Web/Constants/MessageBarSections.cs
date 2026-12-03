@@ -1,6 +1,6 @@
-﻿namespace Skycamp.Web.Constants;
+namespace Skycamp.Web.Constants;
 
 public static class MessageBarSections
 {
-    public const string NOTIFICATION_CENTER = "NotificationCenter";
+    public const string NotificationCenter = "NotificationCenter";
 }

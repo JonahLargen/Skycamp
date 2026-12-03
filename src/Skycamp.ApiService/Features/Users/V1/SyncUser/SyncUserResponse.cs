@@ -1,4 +1,4 @@
-﻿namespace Skycamp.ApiService.Features.Users.V1.SyncUser;
+namespace Skycamp.ApiService.Features.Users.V1.SyncUser;
 
 public class SyncUserResponse
 {

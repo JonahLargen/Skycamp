@@ -1,4 +1,4 @@
-﻿using FastEndpoints;
+using FastEndpoints;
 using Skycamp.ApiService.Common.Reflection;
 
 namespace Skycamp.ApiService.Common.Logging;

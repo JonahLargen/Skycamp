@@ -1,10 +1,10 @@
-﻿using Azure.Messaging.ServiceBus;
+using Azure.Messaging.ServiceBus;
 using Microsoft.AspNetCore.SignalR;
 using Skycamp.ApiService.Hubs;
 
 namespace Skycamp.ApiService.BackgroundServices;
 
-public class FeedSubscriber : BackgroundService
+public partial class FeedSubscriber : BackgroundService
 {
     private readonly ServiceBusProcessor _processor;
     private readonly ILogger<FeedSubscriber> _logger;
@@ -35,7 +35,7 @@ public class FeedSubscriber : BackgroundService
 
     private Task OnError(ProcessErrorEventArgs args)
     {
-        _logger.LogError(args.Exception, "Error processing message in FeedSubscriber: {ErrorSource}", args.ErrorSource);
+        LogProcessorError(args.Exception, args.ErrorSource);
 
         return Task.CompletedTask;
     }
@@ -45,4 +45,7 @@ public class FeedSubscriber : BackgroundService
         await _processor.StopProcessingAsync(cancellationToken);
         await base.StopAsync(cancellationToken);
     }
+
+    [LoggerMessage(LogLevel.Error, "Error processing message in FeedSubscriber: {ErrorSource}")]
+    private partial void LogProcessorError(Exception exception, ServiceBusErrorSource errorSource);
 }

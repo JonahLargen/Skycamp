@@ -1,9 +1,9 @@
-﻿using Microsoft.JSInterop;
+using Microsoft.JSInterop;
 using TimeZoneConverter;
 
 namespace Skycamp.Web.Services;
 
-public class TimeZoneService
+public sealed class TimeZoneService : IDisposable
 {
     private readonly IJSRuntime _jsRuntime;
     private TimeZoneInfo? _cachedTimeZone;
@@ -58,6 +58,6 @@ public class TimeZoneService
 
     public void Dispose()
     {
-        _initializationLock?.Dispose();
+        _initializationLock.Dispose();
     }
 }

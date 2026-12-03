@@ -1,10 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.ValueGeneration;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Serialization;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json;
 
 namespace Skycamp.ApiService.Data.Messaging;
 
@@ -27,10 +26,7 @@ public class OutboxMessage
         return new OutboxMessage
         {
             Type = typeof(TEvent).FullName!,
-            Payload = JsonConvert.SerializeObject(@event, new JsonSerializerSettings
-            {
-                ContractResolver = new CamelCasePropertyNamesContractResolver()
-            }),
+            Payload = JsonSerializer.Serialize(@event, JsonSerializerOptions.Web),
             OccurredOnUtc = DateTime.UtcNow
         };
     }

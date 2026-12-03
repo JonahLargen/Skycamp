@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Data.Identity;
 using Skycamp.ApiService.Data.Messaging;
@@ -8,25 +8,25 @@ namespace Skycamp.ApiService.Data;
 
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
-    public DbSet<Project> Projects { get; set; }
-    public DbSet<ProjectUser> ProjectUsers { get; set; }
-    public DbSet<ProjectRole> ProjectRoles { get; set; }
-    public DbSet<Workspace> Workspaces { get; set; }
-    public DbSet<WorkspaceUser> WorkspaceUsers { get; set; }
-    public DbSet<WorkspaceRole> WorkspaceRoles { get; set; }
-    public DbSet<Todo> Todos { get; set; }
-    public DbSet<ProjectActivity> ProjectActivities { get; set; }
-    public DbSet<OutboxMessage> OutboxMessages { get; set; }
+    public DbSet<Project> Projects => Set<Project>();
+    public DbSet<ProjectUser> ProjectUsers => Set<ProjectUser>();
+    public DbSet<ProjectRole> ProjectRoles => Set<ProjectRole>();
+    public DbSet<Workspace> Workspaces => Set<Workspace>();
+    public DbSet<WorkspaceUser> WorkspaceUsers => Set<WorkspaceUser>();
+    public DbSet<WorkspaceRole> WorkspaceRoles => Set<WorkspaceRole>();
+    public DbSet<Todo> Todos => Set<Todo>();
+    public DbSet<ProjectActivity> ProjectActivities => Set<ProjectActivity>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
     {
 
     }
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        base.OnModelCreating(modelBuilder);
+        base.OnModelCreating(builder);
 
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+        builder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }
 }
