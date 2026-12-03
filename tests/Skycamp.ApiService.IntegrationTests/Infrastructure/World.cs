@@ -1,6 +1,7 @@
 using Skycamp.ApiService.Common.Boards;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Identity;
+using Skycamp.ApiService.Data.Notifications;
 using Skycamp.ApiService.Data.ProjectManagement;
 
 namespace Skycamp.ApiService.IntegrationTests.Infrastructure;
@@ -20,13 +21,17 @@ public sealed class World
     public Guid OtherColumnId { get; private init; }
     public Guid DoneColumnId { get; private init; }
     public Guid TodoId { get; private init; }
+    public Guid NotificationId { get; private init; }
+    public Guid CommentId { get; private init; }
+    public Guid ArchivedCommentId { get; private init; }
+    public Guid ForeignCommentId { get; private init; }
     public Guid ArchivedTodoId { get; private init; }
 
     public Guid ForeignWorkspaceId { get; private init; }
     public Guid ForeignProjectId { get; private init; }
     public Guid ForeignTodoId { get; private init; }
 
-    public Ids Own => new(WorkspaceId, ProjectId, ArchivedProjectId, TodoId, ColumnId, OtherColumnId, DoneColumnId);
+    public Ids Own => new(WorkspaceId, ProjectId, ArchivedProjectId, TodoId, ColumnId, OtherColumnId, DoneColumnId, NotificationId, CommentId);
 
     public static string UserId(Actor actor) => $"user-{actor}";
 
@@ -65,6 +70,20 @@ public sealed class World
         var foreignTodo = AddTodo(foreignProject, Actor.Outsider);
         var archivedTodo = AddTodo(archived, Actor.Owner);
 
+        var comment = AddComment(todo, Actor.Member);
+        var archivedComment = AddComment(archivedTodo, Actor.Member);
+        var foreignComment = AddComment(foreignTodo, Actor.Outsider);
+
+        var notification = new Notification
+        {
+            UserId = UserId(Actor.Owner),
+            Type = NotificationType.TodoAssigned,
+            Source = "seed",
+            Subject = TodoText,
+            CreatedUtc = DateTime.UtcNow
+        };
+        db.Add(notification);
+
         await db.SaveChangesAsync(ct);
 
         return new World
@@ -77,10 +96,22 @@ public sealed class World
             ArchivedProjectId = archived.Id,
             TodoId = todo.Id,
             ArchivedTodoId = archivedTodo.Id,
+            CommentId = comment.Id,
+            ArchivedCommentId = archivedComment.Id,
+            ForeignCommentId = foreignComment.Id,
+            NotificationId = notification.Id,
             ForeignWorkspaceId = foreignWorkspace.Id,
             ForeignProjectId = foreignProject.Id,
             ForeignTodoId = foreignTodo.Id
         };
+
+        TodoComment AddComment(Todo target, Actor author)
+        {
+            var created = new TodoComment { Todo = target, AuthorId = UserId(author), Body = "Ready", CreatedUtc = DateTime.UtcNow };
+            db.Add(created);
+
+            return created;
+        }
 
         void AddToWorkspace(Workspace target, Actor actor, Role role)
         {
@@ -153,5 +184,5 @@ public sealed class World
         };
     }
 
-    public sealed record Ids(Guid WorkspaceId, Guid ProjectId, Guid ArchivedProjectId, Guid TodoId, Guid ColumnId, Guid OtherColumnId, Guid DoneColumnId);
+    public sealed record Ids(Guid WorkspaceId, Guid ProjectId, Guid ArchivedProjectId, Guid TodoId, Guid ColumnId, Guid OtherColumnId, Guid DoneColumnId, Guid NotificationId, Guid CommentId);
 }

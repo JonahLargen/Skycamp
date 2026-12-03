@@ -15,7 +15,7 @@ public sealed class BoardMigrationTests(ContainersFixture containers) : Database
     [Fact]
     public async Task Existing_projects_get_a_board_with_their_todos_in_order()
     {
-        var user = await AddUserAsync("ada");
+        var userId = await AddLegacyUserAsync();
         var workspaceId = Guid.NewGuid();
         var (projectId, emptyProjectId) = (Guid.NewGuid(), Guid.NewGuid());
         await using var dbContext = CreateDbContext();
@@ -24,10 +24,10 @@ public sealed class BoardMigrationTests(ContainersFixture containers) : Database
         await dbContext.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO projectmgmt.Workspaces (Id, Name, CreateUserId, CreatedUtc, LastUpdatedUtc)
-            VALUES ({workspaceId}, 'Workspace', {user.Id}, SYSUTCDATETIME(), SYSUTCDATETIME());
+            VALUES ({workspaceId}, 'Workspace', {userId}, SYSUTCDATETIME(), SYSUTCDATETIME());
             INSERT INTO projectmgmt.Projects (Id, WorkspaceId, Name, IsAllAccess, CreateUserId, CreatedUtc, LastUpdatedUtc, Progress)
-            VALUES ({projectId}, {workspaceId}, 'Apollo', 0, {user.Id}, SYSUTCDATETIME(), SYSUTCDATETIME(), 0),
-                ({emptyProjectId}, {workspaceId}, 'Gemini', 0, {user.Id}, SYSUTCDATETIME(), SYSUTCDATETIME(), 0);
+            VALUES ({projectId}, {workspaceId}, 'Apollo', 0, {userId}, SYSUTCDATETIME(), SYSUTCDATETIME(), 0),
+                ({emptyProjectId}, {workspaceId}, 'Gemini', 0, {userId}, SYSUTCDATETIME(), SYSUTCDATETIME(), 0);
             """,
             Cancellation);
 

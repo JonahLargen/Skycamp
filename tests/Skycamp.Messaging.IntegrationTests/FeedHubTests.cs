@@ -10,8 +10,10 @@ using Microsoft.Extensions.Options;
 using Skycamp.ApiService.Configuration;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Identity;
+using Skycamp.ApiService.Data.Notifications;
 using Skycamp.ApiService.Hubs;
 using Skycamp.ApiService.Messaging;
+using Skycamp.ApiService.Notifications;
 using Skycamp.Contracts.Events;
 using Skycamp.Contracts.Feed;
 using Skycamp.Messaging.IntegrationTests.Infrastructure;
@@ -45,6 +47,7 @@ public sealed class FeedHubTests(ContainersFixture containers) : DatabaseTest(co
         builder.Services.AddAuthorization();
         builder.Services.AddAuthentication("test").AddScheme<AuthenticationSchemeOptions, BearerIsUserName>("test", null);
         builder.Services.AddScoped<FeedBroadcaster>();
+        builder.Services.AddSingleton<NotificationPusher>();
 
         var app = builder.Build();
         app.UseAuthentication();
@@ -171,6 +174,64 @@ public sealed class FeedHubTests(ContainersFixture containers) : DatabaseTest(co
         Assert.Equal(expected.EventId, (await remote.ReceiveAsync()).EventId);
     }
 
+    [Fact]
+    public async Task Notification_reaches_only_its_user_on_every_replica()
+    {
+        var (owner, _, member) = await ArrangeAsync();
+        await using var local = await ConnectAsync("owner");
+        await using var remote = await ConnectAsync("owner", _replica);
+        await using var other = await ConnectAsync("member");
+        await using var notJoined = await ConnectAsync("owner");
+        await Task.WhenAll(new[] { local, remote, other }.Select(c => c.Connection.InvokeAsync("JoinNotifications", Cancellation)));
+        var expected = NewNotification(owner);
+
+        await PushAsync(NewNotification(member), expected);
+
+        Assert.Equal(expected.Id, (await local.ReceiveNotificationAsync()).Id);
+        Assert.Equal(expected.Id, (await remote.ReceiveNotificationAsync()).Id);
+        Assert.NotEqual(expected.Id, (await other.ReceiveNotificationAsync()).Id);
+        Assert.False(notJoined.HasNotification);
+    }
+
+    [Fact]
+    public async Task User_who_is_not_synced_cannot_join_notifications()
+    {
+        await using var stranger = await ConnectAsync("nobody");
+
+        await Assert.ThrowsAsync<HubException>(() => stranger.Connection.InvokeAsync("JoinNotifications", Cancellation));
+    }
+
+    [Fact]
+    public async Task Failed_push_is_not_an_error()
+    {
+        var owner = await AddUserAsync("owner");
+        var services = new ServiceCollection().AddLogging().AddSingleton<NotificationPusher>();
+        services.AddFeedHub("127.0.0.1:1,connectTimeout=200,asyncTimeout=200");
+        await using var provider = services.BuildServiceProvider();
+
+        await provider.GetRequiredService<NotificationPusher>().PushAsync([NewNotification(owner)], Cancellation);
+    }
+
+    private static Notification NewNotification(ApplicationUser user) =>
+        new() { Id = Guid.NewGuid(), UserId = user.Id, Type = NotificationType.TodoAssigned, Subject = "Launch" };
+
+    private Task PushAsync(params Notification[] notifications) =>
+        _app.Services.GetRequiredService<NotificationPusher>().PushAsync(notifications, Cancellation);
+
+    [Fact]
+    public async Task Event_is_dropped_while_redis_is_unreachable()
+    {
+        var (_, project, _) = await ArrangeAsync();
+        var services = new ServiceCollection().AddLogging().AddScoped<FeedBroadcaster>();
+        services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(ConnectionString));
+        services.AddFeedHub("127.0.0.1:1,connectTimeout=200,asyncTimeout=200");
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+
+        await scope.ServiceProvider.GetRequiredService<FeedBroadcaster>()
+            .HandleAsync(TestEvents.TodoCreated(project.Id, workspaceId: project.WorkspaceId), Cancellation);
+    }
+
     public override async ValueTask DisposeAsync()
     {
         await _replica.DisposeAsync();
@@ -208,16 +269,25 @@ public sealed class FeedHubTests(ContainersFixture containers) : DatabaseTest(co
     private sealed class FeedClient : IAsyncDisposable
     {
         private readonly Channel<FeedMessage> _messages = Channel.CreateUnbounded<FeedMessage>();
+        private readonly Channel<NotificationMessage> _notifications = Channel.CreateUnbounded<NotificationMessage>();
 
         public FeedClient(HubConnection connection)
         {
             Connection = connection;
             connection.On<FeedMessage>(nameof(IFeedClient.ReceiveEvent), message => _messages.Writer.TryWrite(message));
+            connection.On<NotificationMessage>(nameof(IFeedClient.ReceiveNotification), message => _notifications.Writer.TryWrite(message));
         }
 
         public HubConnection Connection { get; }
 
         public bool HasMessage => _messages.Reader.TryPeek(out _);
+
+        public bool HasNotification => _notifications.Reader.TryPeek(out _);
+
+        public async Task<NotificationMessage> ReceiveNotificationAsync()
+        {
+            return await _notifications.Reader.ReadAsync(Cancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+        }
 
         public async Task<FeedMessage> ReceiveAsync()
         {

@@ -40,6 +40,10 @@ public sealed class AccessGuard(ApplicationDbContext dbContext, ICurrentUser cur
         RequireProjectAsync(
             dbContext.Projects.Where(p => dbContext.Todos.Any(t => t.Id == todoId && t.ProjectId == p.Id)), permission, TodoErrors.NotFound, ct);
 
+    public Task<ProjectAccess> RequireProjectOfCommentAsync(Guid commentId, Permission permission, CancellationToken ct) =>
+        RequireProjectAsync(
+            dbContext.Projects.Where(p => dbContext.TodoComments.Any(c => c.Id == commentId && c.Todo.ProjectId == p.Id)), permission, CommentErrors.NotFound, ct);
+
     // Returns a project that the caller can see, whether or not they belong to it.
     public async Task<(Project Project, Role? Role, AppUser User)> RequireVisibleProjectAsync(Guid workspaceId, Guid projectId, CancellationToken ct) =>
         await FindVisibleAsync(dbContext.Projects.Where(p => p.Id == projectId && p.WorkspaceId == workspaceId), ct)

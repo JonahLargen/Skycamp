@@ -15,6 +15,10 @@
         {
           "name": "user-sync",
           "description": "Create and update application users from identity provider profiles"
+        },
+        {
+          "name": "Admin",
+          "description": "Open the background job dashboard"
         }
       ]
     }
@@ -65,6 +69,41 @@
       ]
     },
     {
+      "clientId": "skycamp-dashboard",
+      "name": "Skycamp background jobs",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "${SKYCAMP_API_URL}/hangfire/signin-oidc"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "skycamp-api-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "config": {
+            "usermodel.clientRoleMapping.clientId": "skycamp-api",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "false",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
       "clientId": "skycamp-user-sync",
       "name": "Skycamp user sync",
       "protocol": "openid-connect",
@@ -109,6 +148,12 @@
         "client": "skycamp-user-sync",
         "roles": [
           "user-sync"
+        ]
+      },
+      {
+        "client": "skycamp-dashboard",
+        "roles": [
+          "Admin"
         ]
       }
     ]
@@ -161,6 +206,27 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "id": "3b1f7e52-6d0c-4c1e-9a53-0f6f4f6b0a04",
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@skycamp.example",
+      "emailVerified": true,
+      "firstName": "Ada",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin-dev-password",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "skycamp-api": [
+          "Admin"
+        ]
+      }
     },
     {
       "username": "service-account-skycamp-user-sync",

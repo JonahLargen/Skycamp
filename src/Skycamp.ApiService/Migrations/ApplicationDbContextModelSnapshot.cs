@@ -233,6 +233,10 @@ namespace Skycamp.ApiService.Migrations
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("TimeZoneId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit");
 
@@ -395,6 +399,87 @@ namespace Skycamp.ApiService.Migrations
                         .HasFilter("[ProcessedOnUtc] IS NOT NULL");
 
                     b.ToTable("OutboxMessages", "messaging");
+                });
+
+            modelBuilder.Entity("Skycamp.ApiService.Data.Notifications.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActorDisplayName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ReadUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("TodoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid?>("WorkspaceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedUtc");
+
+                    b.HasIndex("UserId", "CreatedUtc");
+
+                    b.HasIndex("UserId", "Source")
+                        .IsUnique();
+
+                    b.HasIndex(new[] { "UserId", "CreatedUtc" }, "IX_Notifications_Unread")
+                        .HasFilter("[ReadUtc] IS NULL");
+
+                    b.ToTable("Notifications", "notifications");
+                });
+
+            modelBuilder.Entity("Skycamp.ApiService.Data.Notifications.NotificationPreference", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Type")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
+                    b.HasKey("UserId", "Type");
+
+                    b.ToTable("NotificationPreferences", "notifications");
                 });
 
             modelBuilder.Entity("Skycamp.ApiService.Data.ProjectManagement.BoardColumn", b =>
@@ -661,6 +746,9 @@ namespace Skycamp.ApiService.Migrations
 
                     b.HasIndex("CreateUserId");
 
+                    b.HasIndex("DueDate")
+                        .HasFilter("[IsCompleted] = 0 AND [PrimaryAssigneeId] IS NOT NULL");
+
                     b.HasIndex("PrimaryAssigneeId");
 
                     b.HasIndex("ColumnId", "Rank")
@@ -677,6 +765,63 @@ namespace Skycamp.ApiService.Migrations
                     b.HasIndex("ProjectId", "IsCompleted", "Text");
 
                     b.ToTable("Todos", "projectmgmt");
+                });
+
+            modelBuilder.Entity("Skycamp.ApiService.Data.ProjectManagement.TodoComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AuthorId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("EditedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("TodoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("TodoId", "CreatedUtc");
+
+                    b.ToTable("TodoComments", "projectmgmt");
+                });
+
+            modelBuilder.Entity("Skycamp.ApiService.Data.ProjectManagement.TodoCommentMention", b =>
+                {
+                    b.Property<Guid>("CommentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("CommentId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("TodoCommentMentions", "projectmgmt");
                 });
 
             modelBuilder.Entity("Skycamp.ApiService.Data.ProjectManagement.Workspace", b =>
@@ -819,6 +964,28 @@ namespace Skycamp.ApiService.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Skycamp.ApiService.Data.Notifications.Notification", b =>
+                {
+                    b.HasOne("Skycamp.ApiService.Data.Identity.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Skycamp.ApiService.Data.Notifications.NotificationPreference", b =>
+                {
+                    b.HasOne("Skycamp.ApiService.Data.Identity.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Skycamp.ApiService.Data.ProjectManagement.BoardColumn", b =>
                 {
                     b.HasOne("Skycamp.ApiService.Data.ProjectManagement.Project", "Project")
@@ -928,6 +1095,44 @@ namespace Skycamp.ApiService.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("Skycamp.ApiService.Data.ProjectManagement.TodoComment", b =>
+                {
+                    b.HasOne("Skycamp.ApiService.Data.Identity.ApplicationUser", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Skycamp.ApiService.Data.ProjectManagement.Todo", "Todo")
+                        .WithMany()
+                        .HasForeignKey("TodoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Todo");
+                });
+
+            modelBuilder.Entity("Skycamp.ApiService.Data.ProjectManagement.TodoCommentMention", b =>
+                {
+                    b.HasOne("Skycamp.ApiService.Data.ProjectManagement.TodoComment", "Comment")
+                        .WithMany("Mentions")
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Skycamp.ApiService.Data.Identity.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Comment");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Skycamp.ApiService.Data.ProjectManagement.Workspace", b =>
                 {
                     b.HasOne("Skycamp.ApiService.Data.Identity.ApplicationUser", "CreateUser")
@@ -968,6 +1173,11 @@ namespace Skycamp.ApiService.Migrations
             modelBuilder.Entity("Skycamp.ApiService.Data.ProjectManagement.Project", b =>
                 {
                     b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("Skycamp.ApiService.Data.ProjectManagement.TodoComment", b =>
+                {
+                    b.Navigation("Mentions");
                 });
 #pragma warning restore 612, 618
         }

@@ -16,7 +16,8 @@ public static class PersistenceExtensions
         // Every replica has to read the cursors and tokens that another one issued.
         builder.Services.AddDataProtection()
             .SetApplicationName("Skycamp.ApiService")
-            .PersistKeysToDbContext<ApplicationDbContext>();
+            .PersistKeysToDbContext<ApplicationDbContext>()
+            .ProtectKeysAtRest(builder);
 
         return builder;
     }

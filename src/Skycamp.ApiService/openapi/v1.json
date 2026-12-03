@@ -76,6 +76,32 @@
         ],
         "type": "object"
       },
+      "CreateCommentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CreateCommentResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "guid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
       "CreateProjectRequest": {
         "additionalProperties": false,
         "properties": {
@@ -187,6 +213,16 @@
         "type": "object"
       },
       "DeleteBoardColumnRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "ifMatch": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DeleteCommentRequest": {
         "additionalProperties": false,
         "properties": {
           "ifMatch": {
@@ -407,6 +443,219 @@
           "isDone",
           "cardCount",
           "cards"
+        ],
+        "type": "object"
+      },
+      "GetCommentsRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "GetCommentsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/GetCommentsResponseItem"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "comments"
+        ],
+        "type": "object"
+      },
+      "GetCommentsResponseItem": {
+        "additionalProperties": false,
+        "properties": {
+          "authorAvatarUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "authorDisplayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "authorId": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "bodyHtml": {
+            "type": "string"
+          },
+          "createdUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "editableUntilUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "editedUtc": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "guid",
+            "type": "string"
+          },
+          "isDeleted": {
+            "type": "boolean"
+          },
+          "mentions": {
+            "items": {
+              "$ref": "#/components/schemas/GetCommentsResponseMention"
+            },
+            "type": "array"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "authorId",
+          "body",
+          "bodyHtml",
+          "createdUtc",
+          "editableUntilUtc",
+          "isDeleted",
+          "mentions"
+        ],
+        "type": "object"
+      },
+      "GetCommentsResponseMention": {
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId"
+        ],
+        "type": "object"
+      },
+      "GetNotificationPreferencesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "timeZoneId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/GetNotificationPreferencesResponseType"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "types"
+        ],
+        "type": "object"
+      },
+      "GetNotificationPreferencesResponseType": {
+        "additionalProperties": false,
+        "properties": {
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "isEnabled"
+        ],
+        "type": "object"
+      },
+      "GetNotificationsRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "GetNotificationsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          },
+          "notifications": {
+            "items": {
+              "$ref": "#/components/schemas/GetNotificationsResponseItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "notifications"
+        ],
+        "type": "object"
+      },
+      "GetNotificationsResponseItem": {
+        "additionalProperties": false,
+        "properties": {
+          "actorDisplayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "detail": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "guid",
+            "type": "string"
+          },
+          "isRead": {
+            "type": "boolean"
+          },
+          "projectId": {
+            "format": "guid",
+            "nullable": true,
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "todoId": {
+            "format": "guid",
+            "nullable": true,
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "format": "guid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "subject",
+          "createdUtc",
+          "isRead"
         ],
         "type": "object"
       },
@@ -783,6 +1032,19 @@
         ],
         "type": "object"
       },
+      "GetUnreadNotificationCountResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "type": "object"
+      },
       "GetUserByIdRequest": {
         "additionalProperties": false,
         "type": "object"
@@ -935,6 +1197,23 @@
         ],
         "type": "object"
       },
+      "MarkAllNotificationsReadResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "type": "object"
+      },
+      "MarkNotificationReadRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
       "MoveTodoRequest": {
         "additionalProperties": false,
         "properties": {
@@ -974,6 +1253,24 @@
           "isCompleted"
         ],
         "type": "object"
+      },
+      "NotificationType": {
+        "description": "",
+        "enum": [
+          "TodoAssigned",
+          "TodoDueSoon",
+          "ProjectArchived",
+          "RoleChanged",
+          "Mentioned"
+        ],
+        "type": "string",
+        "x-enumNames": [
+          "TodoAssigned",
+          "TodoDueSoon",
+          "ProjectArchived",
+          "RoleChanged",
+          "Mentioned"
+        ]
       },
       "ProblemDetails": {
         "additionalProperties": false,
@@ -1212,6 +1509,35 @@
         },
         "type": "object"
       },
+      "UpdateCommentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "ifMatch": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateNotificationPreferencesRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "disabledTypes": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationType"
+            },
+            "type": "array"
+          },
+          "timeZoneId": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpdateProjectDatesRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1361,6 +1687,221 @@
   },
   "openapi": "3.0.0",
   "paths": {
+    "/notifications/preferences/v1": {
+      "get": {
+        "description": "Returns which types of notifications the caller receives and the time zone for reminders, which is UTC when empty.",
+        "operationId": "GetNotificationPreferencesV1",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetNotificationPreferencesResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Get notification preferences",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "put": {
+        "description": "Replaces the caller\u0027s preferences. Types that are not listed as disabled are enabled, and reminders follow UTC without a time zone.",
+        "operationId": "UpdateNotificationPreferencesV1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationPreferencesRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "UpdateNotificationPreferencesRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Update notification preferences",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/read-all/v1": {
+      "post": {
+        "description": "Marks every unread notification of the caller as read and returns how many there were.",
+        "operationId": "MarkAllNotificationsReadV1",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkAllNotificationsReadResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Mark all notifications as read",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/unread-count/v1": {
+      "get": {
+        "description": "Returns how many of the caller\u0027s notifications are unread.",
+        "operationId": "GetUnreadNotificationCountV1",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetUnreadNotificationCountResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Count unread notifications",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/v1": {
+      "get": {
+        "description": "Retrieves the caller\u0027s notifications, latest first, one page at a time.",
+        "operationId": "GetNotificationsV1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "unreadOnly",
+            "schema": {
+              "nullable": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "format": "int32",
+              "nullable": true,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetNotificationsResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Get notifications",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/{notificationId}/read/v1": {
+      "post": {
+        "description": "Marks one of the caller\u0027s notifications as read.",
+        "operationId": "MarkNotificationReadV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notificationId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Mark a notification as read",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
     "/projectmanagement/projects/{projectId}/activities/v1": {
       "get": {
         "description": "Retrieves the activities of a project, latest first, one page at a time.",
@@ -2883,6 +3424,164 @@
         ]
       }
     },
+    "/todomanagement/comments/{commentId}/v1": {
+      "delete": {
+        "description": "Removes the text of a comment and leaves a placeholder. Authors delete their own comments, project admins and owners any.",
+        "operationId": "DeleteCommentV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "commentId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-Match",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteCommentRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "DeleteCommentRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "412": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Delete a comment",
+        "tags": [
+          "Todomanagement"
+        ]
+      },
+      "put": {
+        "description": "Replaces the body of a comment. Only its author can do that, and only for a limited time.",
+        "operationId": "UpdateCommentV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "commentId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-Match",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCommentRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "UpdateCommentRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Update a comment",
+        "tags": [
+          "Todomanagement"
+        ]
+      }
+    },
     "/todomanagement/projects/{projectId}/board/column-order/v1": {
       "put": {
         "description": "Sets the order of the columns. The request names every column of the board once.",
@@ -3470,6 +4169,144 @@
           }
         ],
         "summary": "Create a new todo",
+        "tags": [
+          "Todomanagement"
+        ]
+      }
+    },
+    "/todomanagement/todos/{todoId}/comments/v1": {
+      "get": {
+        "description": "Retrieves comments, oldest first, one page at a time. The HTML is encoded and safe to insert. Deleted comments have no text.",
+        "operationId": "GetCommentsV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "todoId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "format": "int32",
+              "nullable": true,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetCommentsResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Get the comments of a todo",
+        "tags": [
+          "Todomanagement"
+        ]
+      },
+      "post": {
+        "description": "Adds a comment. The body is plain text with **bold**, *italic*, \u0060code\u0060, web addresses and mentions of project members as @{user id}.",
+        "operationId": "CreateCommentV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "todoId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-Key",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommentRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "CreateCommentRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateCommentResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Comment on a todo",
         "tags": [
           "Todomanagement"
         ]
