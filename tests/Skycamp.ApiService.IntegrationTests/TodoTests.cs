@@ -88,6 +88,47 @@ public sealed class TodoTests(ApiFixture fixture) : ApiTest(fixture)
         await AssertStatusAsync(HttpStatusCode.Forbidden, await SendAsync(Actor.Colleague, HttpMethod.Delete, TodoUrl));
     }
 
+    [Theory]
+    [InlineData("user-Colleague")]
+    [InlineData("user-Outsider")]
+    [InlineData("nobody")]
+    public async Task Assignee_must_be_a_project_member(string assignee)
+    {
+        var before = await GetDatabaseStateAsync();
+        var body = new { text = "Boil water", primaryAssigneeId = assignee };
+
+        await AssertStatusAsync(HttpStatusCode.BadRequest, await SendAsync(Actor.Member, HttpMethod.Post, ProjectTodosUrl, body));
+        await AssertStatusAsync(HttpStatusCode.BadRequest, await SendAsync(Actor.Member, HttpMethod.Put, TodoUrl, body));
+
+        Assert.Equal(before, await GetDatabaseStateAsync());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(null)]
+    public async Task Todo_can_be_unassigned(string? assignee)
+    {
+        var body = new { text = "Boil water", primaryAssigneeId = assignee };
+
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(Actor.Member, HttpMethod.Post, ProjectTodosUrl, body));
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(Actor.Member, HttpMethod.Put, TodoUrl, body));
+
+        Assert.All(await GetTodosAsync(), t => Assert.Equal(JsonValueKind.Null, t.GetProperty("primaryAssigneeId").ValueKind));
+    }
+
+    [Fact]
+    public async Task Todo_of_a_departed_assignee_stays_editable()
+    {
+        var assignee = World.UserId(Actor.Member);
+        var body = new { text = "Boil water", primaryAssigneeId = assignee };
+
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(Actor.Owner, HttpMethod.Put, TodoUrl, body));
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(Actor.Owner, HttpMethod.Delete, $"{ProjectUrl}/users/{assignee}"));
+
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(Actor.Owner, HttpMethod.Put, TodoUrl, body with { text = "Boil more water" }));
+        await AssertStatusAsync(HttpStatusCode.BadRequest, await SendAsync(Actor.Owner, HttpMethod.Post, ProjectTodosUrl, body));
+    }
+
     private async Task<List<JsonElement>> GetTodosAsync() =>
         [.. (await GetJsonAsync(Actor.Viewer, ProjectTodosUrl)).GetProperty("todos").EnumerateArray()];
 }

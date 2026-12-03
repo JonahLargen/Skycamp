@@ -50,9 +50,18 @@ public class CreateTodoCommandHandler : CommandHandler<CreateTodoCommand, Create
         }
 
         ApplicationUser? primaryAssignee = null;
+
         if (!string.IsNullOrEmpty(command.PrimaryAssigneeId))
         {
-            primaryAssignee = await _userManager.FindByIdAsync(command.PrimaryAssigneeId);
+            primaryAssignee = await _dbContext.ProjectUsers
+                .Where(pu => pu.ProjectId == project.Id && pu.UserId == command.PrimaryAssigneeId)
+                .Select(pu => pu.User)
+                .FirstOrDefaultAsync(ct);
+
+            if (primaryAssignee == null)
+            {
+                ThrowError("Assignee must be a member of the project", statusCode: 400);
+            }
         }
 
         var todoResult = await _dbContext.Todos.AddAsync(new Todo
@@ -60,7 +69,7 @@ public class CreateTodoCommandHandler : CommandHandler<CreateTodoCommand, Create
             ProjectId = command.ProjectId,
             Text = command.Text.Trim(),
             DueDate = command.DueDate,
-            PrimaryAssigneeId = command.PrimaryAssigneeId,
+            PrimaryAssigneeId = primaryAssignee?.Id,
             Notes = command.Notes?.Trim(),
             CreateUserId = createUser.Id,
             CreatedUtc = DateTime.UtcNow,

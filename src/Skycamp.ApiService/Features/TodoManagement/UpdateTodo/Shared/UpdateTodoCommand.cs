@@ -33,7 +33,6 @@ public class UpdateTodoCommandHandler : CommandHandler<UpdateTodoCommand, Update
 
         var todo = await _dbContext.Todos
             .Include(t => t.Project)
-            .Include(t => t.PrimaryAssignee)
             .FirstOrDefaultAsync(t => t.Id == command.TodoId, ct);
 
         if (todo == null)
@@ -50,12 +49,26 @@ public class UpdateTodoCommandHandler : CommandHandler<UpdateTodoCommand, Update
             ThrowError("You do not have access to update todos in this project", statusCode: 403);
         }
 
+        var primaryAssigneeId = string.IsNullOrEmpty(command.PrimaryAssigneeId) ? null : command.PrimaryAssigneeId;
+
+        // An assignee who has since left the project may stay, so that the rest of the todo remains editable.
+        if (primaryAssigneeId != null && primaryAssigneeId != todo.PrimaryAssigneeId)
+        {
+            var isProjectMember = await _dbContext.ProjectUsers
+                .AnyAsync(pu => pu.ProjectId == todo.ProjectId && pu.UserId == primaryAssigneeId, ct);
+
+            if (!isProjectMember)
+            {
+                ThrowError("Assignee must be a member of the project", statusCode: 400);
+            }
+        }
+
         var oldText = todo.Text;
         var oldDueDate = todo.DueDate;
 
         todo.Text = command.Text.Trim();
         todo.DueDate = command.DueDate;
-        todo.PrimaryAssigneeId = command.PrimaryAssigneeId;
+        todo.PrimaryAssigneeId = primaryAssigneeId;
         todo.Notes = command.Notes?.Trim();
         todo.LastUpdatedUtc = DateTime.UtcNow;
 
@@ -81,12 +94,6 @@ public class UpdateTodoCommandHandler : CommandHandler<UpdateTodoCommand, Update
 
         if (oldDueDate != todo.DueDate)
         {
-            ApplicationUser? primaryAssignee = null;
-            if (!string.IsNullOrEmpty(todo.PrimaryAssigneeId))
-            {
-                primaryAssignee = await _userManager.FindByIdAsync(todo.PrimaryAssigneeId);
-            }
-
             var dueDateChangedEvent = OutboxMessage.Create(new TodoDueDateChangedEventV1()
             {
                 Id = todo.Id,
