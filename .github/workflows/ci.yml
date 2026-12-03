@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_NOLOGO: true
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            **/packages.lock.json
+            Directory.Packages.props
+
+      - name: Restore
+        run: |
+          dotnet tool restore
+          dotnet restore Skycamp.slnx --locked-mode
+
+      - name: Check format
+        run: dotnet format Skycamp.slnx --no-restore --verify-no-changes
+
+      - name: Build
+        run: dotnet build Skycamp.slnx --no-restore --configuration Release
+
+      - name: Check for pending model changes
+        run: >-
+          dotnet ef migrations has-pending-model-changes
+          --project src/Skycamp.ApiService --configuration Release --no-build
+
+      - name: Test
+        run: >-
+          dotnet test --solution Skycamp.slnx --no-build --configuration Release
+          --results-directory artifacts/test-results
+          --report-trx
+          --coverage --coverage-output-format cobertura
+
+      - name: Summarise coverage
+        if: ${{ !cancelled() }}
+        run: |
+          dotnet reportgenerator \
+            "-reports:artifacts/test-results/**/*.cobertura.xml" \
+            "-targetdir:artifacts/coverage" \
+            "-assemblyfilters:+Skycamp.*;-*.Tests" \
+            "-filefilters:-*/Migrations/*;-*/obj/*" \
+            "-reporttypes:MarkdownSummaryGithub;Cobertura"
+          cat artifacts/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: artifacts
+          retention-days: 14
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate

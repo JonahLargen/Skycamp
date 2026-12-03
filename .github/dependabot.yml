@@ -1,0 +1,43 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      aspire:
+        patterns: ["Aspire.*"]
+      microsoft:
+        patterns: ["Microsoft.*", "dotnet-ef"]
+        exclude-patterns: ["Microsoft.FluentUI.*", "Microsoft.Testing.*"]
+      opentelemetry:
+        patterns: ["OpenTelemetry*"]
+      serilog:
+        patterns: ["Serilog*"]
+      fastendpoints:
+        patterns: ["FastEndpoints*"]
+      hangfire:
+        patterns: ["Hangfire*"]
+      fluentui:
+        patterns: ["Microsoft.FluentUI.*"]
+      testing:
+        patterns: ["xunit*", "Microsoft.Testing.*"]
+    ignore:
+      # These follow the target framework, so a new major arrives with a framework upgrade.
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet-ef"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
