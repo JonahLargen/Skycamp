@@ -1,0 +1,80 @@
+:root {
+    color-scheme: light dark;
+
+    --sc-canvas: light-dark(#f5f6f4, #0e1514);
+    --sc-surface: light-dark(#ffffff, #161f1e);
+    --sc-surface-sunken: light-dark(#eef1ed, #1e2927);
+    --sc-border: light-dark(#dfe3de, #2c3936);
+    --sc-border-strong: light-dark(#7d8781, #71807b);
+    --sc-text: light-dark(#18211f, #e8eeec);
+    --sc-text-muted: light-dark(#56625d, #a3b1ac);
+
+    --sc-accent: light-dark(#0f766e, #4fd1c0);
+    --sc-accent-hover: light-dark(#0b5f59, #74dfd1);
+    --sc-on-accent: light-dark(#ffffff, #05201d);
+    --sc-accent-text: light-dark(#0b5f59, #6fdccd);
+    --sc-accent-soft: light-dark(#dff1ee, #123b37);
+    --sc-flame: #f5a524;
+    --sc-focus: light-dark(#0b5f59, #74dfd1);
+
+    --sc-success: light-dark(#17692f, #7fd694);
+    --sc-success-soft: light-dark(#e2f3e6, #14301c);
+    --sc-warning: light-dark(#854900, #f0b860);
+    --sc-warning-soft: light-dark(#fdefd6, #3a2a0c);
+    --sc-danger: light-dark(#b3261e, #ff9d94);
+    --sc-danger-soft: light-dark(#fde8e6, #451a16);
+    --sc-on-danger: light-dark(#ffffff, #2b0805);
+    --sc-info: light-dark(#24548f, #93bdf5);
+    --sc-info-soft: light-dark(#e5eefa, #16294a);
+
+    --sc-nav-bg: light-dark(#11302d, #0a100f);
+    --sc-nav-text: #c8d9d5;
+    --sc-nav-text-strong: #ffffff;
+    --sc-nav-hover: rgb(255 255 255 / 8%);
+    --sc-nav-active: rgb(255 255 255 / 14%);
+    --sc-nav-border: rgb(255 255 255 / 12%);
+
+    --sc-space-1: 0.25rem;
+    --sc-space-2: 0.5rem;
+    --sc-space-3: 0.75rem;
+    --sc-space-4: 1rem;
+    --sc-space-5: 1.25rem;
+    --sc-space-6: 1.5rem;
+    --sc-space-8: 2rem;
+    --sc-space-12: 3rem;
+    --sc-space-16: 4rem;
+
+    --sc-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --sc-font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --sc-size-xs: 0.75rem;
+    --sc-size-sm: 0.8125rem;
+    --sc-size-base: 0.875rem;
+    --sc-size-md: 1rem;
+    --sc-size-lg: 1.125rem;
+    --sc-size-xl: 1.375rem;
+    --sc-size-2xl: 1.75rem;
+    --sc-size-3xl: clamp(2.25rem, 5vw, 3.5rem);
+
+    --sc-radius-sm: 6px;
+    --sc-radius-md: 10px;
+    --sc-radius-lg: 16px;
+    --sc-radius-pill: 999px;
+
+    --sc-shadow-1: 0 1px 2px light-dark(rgb(16 40 36 / 6%), rgb(0 0 0 / 40%));
+    --sc-shadow-2: 0 4px 14px light-dark(rgb(16 40 36 / 10%), rgb(0 0 0 / 45%));
+    --sc-shadow-3: 0 16px 40px light-dark(rgb(16 40 36 / 18%), rgb(0 0 0 / 60%));
+
+    --sc-motion-fast: 120ms ease-out;
+    --sc-motion: 200ms ease-out;
+
+    --sc-sidebar-width: 15.5rem;
+    --sc-content-width: 75rem;
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}

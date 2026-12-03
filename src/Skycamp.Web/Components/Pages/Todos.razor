@@ -1,5 +1,5 @@
 @page "/projects/{projectId:guid}/todos"
-@rendermode InteractiveServer
+@attribute [Authorize]
 
 @inject NavigationManager NavigationManager
 @inject ApplicationApiClient ApplicationApiClient
@@ -129,7 +129,6 @@
     {
         if (firstRender)
         {
-            await TimeZoneService.InitializeAsync();
             await LoadProjectDetails();
             await LoadTodos();
             await InvokeAsync(StateHasChanged);

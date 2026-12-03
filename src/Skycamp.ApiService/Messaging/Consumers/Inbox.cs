@@ -40,6 +40,6 @@ public static class Inbox
         }
     }
 
-    public static bool IsUniqueViolation(DbUpdateException exception) =>
+    private static bool IsUniqueViolation(DbUpdateException exception) =>
         exception.InnerException is SqlException { Number: UniqueConstraintViolation or UniqueIndexViolation };
 }

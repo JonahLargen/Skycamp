@@ -1,0 +1,47 @@
+.message {
+    display: grid;
+    justify-items: center;
+    gap: var(--sc-space-2);
+    max-width: 30rem;
+    margin-inline: auto;
+    padding: var(--sc-space-12) var(--sc-space-4);
+    text-align: center;
+}
+
+.message-icon {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: var(--sc-space-2);
+    border-radius: var(--sc-radius-pill);
+    background: var(--sc-accent-soft);
+    color: var(--sc-accent-text);
+}
+
+.problem .message-icon {
+    background: var(--sc-danger-soft);
+    color: var(--sc-danger);
+}
+
+.message-title {
+    font-family: var(--sc-font-display);
+    font-size: var(--sc-size-md);
+    font-weight: 650;
+}
+
+h1.message-title {
+    font-size: var(--sc-size-xl);
+}
+
+.message-text {
+    color: var(--sc-text-muted);
+}
+
+.message-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--sc-space-2);
+    margin-top: var(--sc-space-3);
+}

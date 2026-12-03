@@ -1,0 +1,25 @@
+.public-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: var(--sc-content-width);
+    margin-inline: auto;
+    padding: var(--sc-space-4) clamp(1rem, 2vw, 1.5rem);
+}
+
+.public-header nav {
+    display: flex;
+    gap: var(--sc-space-2);
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sc-space-3);
+    color: var(--sc-text);
+    font-family: var(--sc-font-display);
+    font-size: var(--sc-size-lg);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+}
