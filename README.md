@@ -1,357 +1,144 @@
 # Skycamp
 
-<div align="center">
+Skycamp is a project management application in the style of Basecamp, built on .NET 10 with a FastEndpoints API, a Blazor Server web app and .NET Aspire.
 
-**A modern, cloud-native project management platform built with .NET 9 and Blazor**
+[![CI](https://github.com/JonahLargen/Skycamp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JonahLargen/Skycamp/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-*Demonstrating enterprise-grade architecture patterns, distributed systems design, and cloud-ready infrastructure*
+![Project board](docs/images/board.png)
 
-[![.NET 9](https://img.shields.io/badge/.NET-9.0-512BD4?style=flat&logo=dotnet)](https://dotnet.microsoft.com/)
-[![Blazor](https://img.shields.io/badge/Blazor-Server-512BD4?style=flat&logo=blazor)](https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor)
-[![Aspire](https://img.shields.io/badge/Aspire-Cloud--Native-0078D4?style=flat)](https://aspire.dev/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+More screenshots are in the [gallery](docs/gallery.md).
 
-</div>
+## Features
 
----
+- Workspaces and projects with Owner, Admin, Member and Viewer roles
+- Projects restricted to their members, or open for everyone in the workspace to join
+- Todos with assignees, due dates and notes, as a filtered list or on a board with work in progress limits
+- Comments with a small Markdown subset and mentions
+- A live activity feed, boards that follow changes made by others, and stored notifications with per-type preferences
+- Due date reminders by the time zone of the assignee
+- Conflict handling that shows both versions when two people edit the same project or todo
 
-## 🎯 Motivation
+## Architecture
 
-Skycamp aims to address the challenges faced by starting a distributed web application from scratch in .NET. It provides a solid foundation for developers to learn and implement best practices in building scalable, maintainable, and secure applications using modern .NET technologies. It is a clone of popular project management tool basecamp.
-
-### What Makes Skycamp Special
-
-- **Production-Ready Architecture**: Implements industry-standard patterns including CQRS, Vertical Slice Architecture, and Outbox Pattern
-- **Cloud-Native by Design**: Built with .NET Aspire for seamless orchestration and observability across distributed services
-- **Real-Time Capabilities**: SignalR integration for live updates and collaborative features
-- **Enterprise Security**: OAuth 2.0 / OpenID Connect, role-based access control, and secure API authentication
-- **Developer Experience**: Comprehensive observability, health checks, and development tooling through Aspire Dashboard
-
----
-
-## 📸 Screenshots
-
-### Aspire Dashboard - Resource Graph View
-![Aspire Dashboard Graph](.github/internal/skycamp_aspire_graph.png)
-*Visual dependency graph showing service orchestration and resource connections*
-
-### Aspire Dashboard - Table View
-![Aspire Dashboard Table](.github/internal/skycamp_aspire_table.png)
-*Comprehensive table view of all services, containers, and health status*
-
-### Workspaces Overview
-![Workspaces](.github/internal/skycamp_workspaces.png)
-*Organize projects into logical workspaces with role-based access control*
-
-### Projects Dashboard
-![Projects](.github/internal/skycamp_projects.png)
-*Project management dashboard with deadlines and status tracking*
-
-### Project Landing Page
-![Project Landing](.github/internal/skycamp_project_landing.png)
-*Clean, modern UI built with Fluent Design principles*
-
-### Live Activity Feed
-![Live Feed](.github/internal/skycamp_live_feed.png)
-*Real-time activity updates with SignalR integration*
-
-### Todo Management
-![Todo Management](.github/internal/skycamp_project_todo.png)
-*Task tracking with real-time updates and validation*
-
-### Project Settings
-![Project Edit](.github/internal/skycamp_project_edit.png)
-*Comprehensive project configuration with role-based access control*
-
-> 📚 **See more screenshots** in the [complete gallery](docs/gallery.md)
-
----
-
-## 🏗️ Architecture & Design Decisions
-
-### Architectural Patterns
-
-#### 1. **Vertical Slice Architecture**
-Rather than organizing code by technical layers (Controllers, Services, Repositories), Skycamp uses vertical slices where each feature contains all the code it needs. This approach:
-- Reduces coupling between features
-- Makes it easier to understand the full scope of a feature
-- Enables independent feature development and testing
-- Simplifies onboarding for new developers
-
-```
-Features/
-├── ProjectManagement/
-│   ├── CreateProject/
-│   │   ├── Shared/              # Business logic and domain
-│   │   └── V1/                  # API endpoint implementation
-│   ├── UpdateProject/
-│   └── GetProjectById/
+```mermaid
+flowchart LR
+    browser[Browser] -->|HTML and circuit| web[Blazor Server web app]
+    web -->|HTTP with bearer token| api[API]
+    web -->|SignalR| api
+    web -->|sessions and keys| redis[(Redis)]
+    web -->|sign-in and refresh| idp[Keycloak]
+    api -->|signing keys| idp
+    api -->|data and outbox| sql[(SQL Server)]
+    api -->|cache and SignalR backplane| redis
+    api <-->|publish and consume| bus[Service Bus]
+    migrations[Migration service] -->|schema| sql
 ```
 
-#### 2. **CQRS (Command Query Responsibility Segregation)**
-Commands and queries are separated for better scalability and maintainability:
-- **Commands**: Modify state, handled through FastEndpoints with validation
-- **Queries**: Read-only operations, optimized separately
-- **Middleware Pipeline**: Custom middleware for tracing, logging, and validation
+The AppHost starts all of this locally. The API process also hosts the outbox publisher and the message consumers. [docs/architecture.md](docs/architecture.md) describes the parts, the authorization model and what happens when one of them fails.
 
-#### 3. **Outbox Pattern for Reliable Messaging**
-Ensures reliable event publishing in distributed scenarios:
-- Events are persisted to the database within the same transaction as business data
-- Background job (Hangfire) publishes messages to Azure Service Bus
-- Guarantees at-least-once delivery semantics
-- Prevents data inconsistency between database and message bus
+This is the path of a write, from the request to the live feed:
 
-#### 4. **Service Mesh with .NET Aspire**
-Aspire orchestrates the entire distributed application:
-- **Service Discovery**: Automatic endpoint resolution between services
-- **Health Checks**: Monitors application and infrastructure health
-- **Observability**: Distributed tracing, metrics, and structured logging with OpenTelemetry
-- **Resource Management**: Manages databases, caches, and message brokers as first-class resources
+```mermaid
+sequenceDiagram
+    participant W as Web app
+    participant A as API
+    participant D as SQL Server
+    participant P as Outbox publisher
+    participant B as Service Bus
+    participant C as Consumers
+    W->>A: POST with If-Match or Idempotency-Key
+    A->>D: Transaction with the change and the outbox row
+    A-->>W: Response
+    A->>P: Signal after commit
+    P->>D: Claim rows under a lease
+    P->>B: Send with the project id as session
+    P->>D: Mark as published
+    B->>C: Feed, activity and notification subscriptions
+    C->>D: Activity or notification with an inbox row
+    C-->>W: SignalR push to project members
+```
 
-### Infrastructure Components
+## How it works
 
-| Component | Purpose | Technology |
-|-----------|---------|------------|
-| **Web Frontend** | Interactive UI for project management | Blazor Server with Fluent UI |
-| **API Service** | RESTful API with versioning support | FastEndpoints, ASP.NET Core |
-| **Database** | Persistent storage with full ACID compliance | SQL Server with Entity Framework Core |
-| **Cache** | Distributed caching and output caching | Redis with Aspire integration |
-| **Message Bus** | Asynchronous event-driven communication | Azure Service Bus (with emulator support) |
-| **Background Jobs** | Scheduled tasks and async processing | Hangfire |
-| **Real-Time Hub** | WebSocket connections for live updates | SignalR |
+**Vertical slices.** Each folder under [Features](src/Skycamp.ApiService/Features) holds one endpoint with its message, validator and handler. [Architecture tests](tests/Skycamp.ArchitectureTests/FeatureSliceTests.cs) keep slices from referencing each other. [ADR 1](docs/adr/0001-vertical-slices.md)
 
----
+**Command pipeline.** Commands run through telemetry, validation, a transaction and idempotency. Queries run on a context that [rejects writes](src/Skycamp.ApiService/Data/ReadOnlyInterceptor.cs). The order is set in [EndpointExtensions](src/Skycamp.ApiService/Configuration/EndpointExtensions.cs).
 
-## 🚀 Key Technologies
+**Outbox and ordered delivery.** Events are stored with the change and sent by an [outbox publisher](src/Skycamp.ApiService/Messaging/Outbox/OutboxPublisher.cs) that leases rows and keeps the order within a project. Delivery is at least once, and an inbox makes the activity and notification consumers idempotent. [ADR 2](docs/adr/0002-outbox-and-service-bus-sessions.md), [details and replay runbook](docs/messaging.md)
 
-### Core Stack
-- **.NET 9**: Latest LTS version with performance improvements
-- **Blazor Server**: Component-based UI framework with server-side rendering
-- **FastEndpoints**: High-performance, REPR pattern alternative to MVC controllers
-- **Entity Framework Core 9**: Modern ORM with advanced query capabilities and migrations
+**Query cache.** A [two-level cache](src/Skycamp.ApiService/Common/Caching/QueryCache.cs) uses a random generation token per tag in its keys. Replacing a token invalidates on every replica, including entries that a slow reader stores afterwards. Access is checked against SQL on each request. [ADR 3](docs/adr/0003-query-caching-with-generation-tokens.md), [details](docs/caching.md)
 
-### Cloud & Infrastructure
-- **.NET Aspire**: Cloud-native orchestration and observability platform
-- **Azure Service Bus**: Enterprise message broker with pub/sub patterns
-- **Redis**: In-memory data structure store for caching and session management
-- **SQL Server**: Enterprise-grade relational database
+**Concurrency and retries over HTTP.** Edits send the version they are based on in `If-Match` and get a 412 when it is outdated ([EntityVersion](src/Skycamp.ApiService/Common/Http/EntityVersion.cs)). Creates accept an `Idempotency-Key` and store the result in the same transaction ([IdempotencyMiddleware](src/Skycamp.ApiService/Common/Cqrs/IdempotencyMiddleware.cs)). [ADR 4](docs/adr/0004-etags-and-idempotency-keys.md)
 
-### Development & Tooling
-- **OpenTelemetry**: Distributed tracing and observability
-- **Serilog**: Structured logging with multiple sinks
-- **FluentValidation**: Type-safe validation with fluent API
-- **Hangfire**: Background job processing with persistent storage
-- **SignalR**: Real-time bidirectional communication
+**Sign-in.** Any OpenID Connect provider that issues JWT access tokens can be configured. Local development uses a [Keycloak realm](src/Skycamp.AppHost/Keycloak/skycamp-realm.json) from the repository. [ADR 5](docs/adr/0005-keycloak-for-local-identity.md)
 
-### Security & Authentication
-- **Keycloak**: OAuth 2.0 / OpenID Connect identity provider for local development
-- **ASP.NET Core Identity**: User management and role-based authorization
-- **JWT Bearer Authentication**: Secure API authentication with token validation
+**Tokens in Blazor Server.** The cookie holds a session key, and the tokens stay in Redis, encrypted. [UserTokenService](src/Skycamp.Web/Authentication/UserTokenService.cs) refreshes them under a lock because refresh tokens are single use. [ADR 6](docs/adr/0006-blazor-server-token-handling.md)
 
-### UI Framework
-- **Microsoft Fluent UI**: Enterprise design system for Blazor
-- **FluentUI Icons & Emoji**: Comprehensive icon library
+**Board order.** Cards have a [rank string](src/Skycamp.ApiService/Common/Boards/Rank.cs), so a move normally updates one row. [ADR 7](docs/adr/0007-rank-ordering-for-boards.md)
 
----
+## Run locally
 
-## 🎨 Key Features
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and Docker.
 
-### Project Management
-- **Workspaces**: Organize projects into logical groupings
-- **Projects**: Track project details, deadlines, and team members
-- **Todos**: Task management with real-time updates
-- **Activity Feed**: Live stream of project events and updates
-- **Role-Based Access**: Granular permissions at workspace and project levels
+```bash
+git clone https://github.com/JonahLargen/Skycamp.git
+cd Skycamp
+dotnet dev-certs https --trust
+dotnet run --project src/Skycamp.AppHost
+```
 
-### Real-Time Collaboration
-- Live activity updates via SignalR
-- Instant notifications for project changes
-- Collaborative task management
+Without a development certificate, skip the third line and add `--launch-profile http` to the last one. The first start pulls the container images. The console prints a login link for the Aspire dashboard, which shows when each resource is ready.
 
-### Developer Features
-- API versioning (v1, v2) with Swagger documentation
-- Comprehensive health checks
-- Distributed tracing across services
-- Structured logging with correlation IDs
-- Background job dashboard (Hangfire)
+| | Default profile | `http` profile |
+|---|---|---|
+| Web app | https://localhost:7128 | http://localhost:5230 |
+| API | https://localhost:7535 | http://localhost:5495 |
+| Aspire dashboard | https://localhost:17267 | http://localhost:15064 |
 
----
+Swagger UI is at `/swagger` on the API and the Hangfire dashboard at `/hangfire`. These users exist in the local realm only:
 
-## 🛠️ Quick Start Guide
-
-Skycamp requires several prerequisites to run locally, as it is a full-stack application. Follow the steps below to get started.
-
-### Prerequisites
-
-- **.NET 10 SDK** ([Download](https://dotnet.microsoft.com/download/dotnet/10.0))
-- **Docker Desktop** ([Download](https://www.docker.com/products/docker-desktop))
-- **Visual Studio 2026** or **VS Code** with C# Dev Kit
-  - Workload: ASP.NET and web development with Aspire support
-- **SQL Server Management Studio** (optional, for database management)
-
-### Quick Start
-
-1. **Clone the Repository**
-   ```bash
-   git clone https://github.com/JonahLargen/Skycamp.git
-   cd Skycamp
-   ```
-
-2. **Start Docker Desktop**
-   - Ensure Docker is running before launching the application
-   - Aspire will automatically provision required containers (SQL Server, Redis, Service Bus, Keycloak)
-
-3. **Run the Application**
-
-   Open `Skycamp.slnx` in Visual Studio and:
-   - Set `Skycamp.AppHost` as the startup project
-   - Press F5 or click "Start"
-   - The Aspire Dashboard will open automatically
-
-   **Or via CLI:**
-   ```bash
-   # Once per machine. Alternatively run with --launch-profile http.
-   dotnet dev-certs https --trust
-   cd src/Skycamp.AppHost
-   dotnet run
-   ```
-
-4. **Access the Application**
-
-   - **Aspire Dashboard**: Automatically opens in your browser
-   - **Web Frontend**: Navigate to the webfrontend URL from Aspire Dashboard
-   - **API Swagger**: Navigate to API service URL from Aspire Dashboard, add /swagger to the URL
-
-### Usage
-
-The `migrations` project applies EF Core migrations on every start. In Development it also adds sample workspaces, projects and todos for three local users and an administrator. The users are defined in [`skycamp-realm.json`](src/Skycamp.AppHost/Keycloak/skycamp-realm.json), which is imported when the Keycloak container is created.
-
-| User | Password | Workspaces |
-|------|----------|------------|
-| `admin` | `admin-dev-password` | none, but opens the Hangfire dashboard |
+| User | Password | Sees |
+|---|---|---|
 | `alice` | `alice-dev-password` | Product Studio, Facilities |
 | `bob` | `bob-dev-password` | Product Studio |
 | `carol` | `carol-dev-password` | Product Studio, Facilities |
+| `admin` | `admin-dev-password` | No workspace, but the Hangfire dashboard |
 
-1. Click "Login" on the home page and sign in as one of these users
-2. Go to "Workspaces" and select a workspace (the selection shows in the bottom left)
-3. Navigate to projects and open one to see its todos and activity
+The migration service applies the schema and adds sample data. Generated passwords are kept in the AppHost user secrets, and SQL Server and Redis use Docker volumes. Append `-- --PersistData=false` to the run command to start without the volumes.
 
-The Hangfire dashboard is linked on the `apiservice` resource in the Aspire dashboard and asks for a sign-in.
-
-Outside Development, the API and the web app encrypt their data protection keys and do not start without a certificate. Set `DataProtection:CertificatePath` to a PKCS#12 file and `DataProtection:CertificatePassword` if it has a password. During a rotation, `DataProtection:PreviousCertificatePath` and `DataProtection:PreviousCertificatePassword` name the old one.
-
-Container passwords and client secrets are generated on the first run and stored in the AppHost user secrets. The database and Redis keep their data in Docker volumes; set `PersistData=false` to run without them.
-
-### Identity Provider Settings
-
-The web app and the API use standard OpenID Connect and JWT bearer authentication, configured by the `Authentication` section that the AppHost supplies: `Authority` and `Audience` for both, plus `LoginProvider`, `ClientId`, `ClientSecret`, `ServiceClientId` and `ServiceClientSecret` for the web app. The service client uses the client credentials grant, and its access tokens need `user-sync` in the `roles` claim (`RoleClaimType` on the API).
-
----
-
-## 🧪 Testing
-
-The project supports unit and integration tests using Aspire's testing framework:
+## Tests
 
 ```bash
-dotnet test --filter-not-trait Category=EndToEnd
-```
-
-The end-to-end tests start the AppHost on throwaway containers and drive the installed Google Chrome:
-
-```bash
+dotnet test --solution Skycamp.slnx --filter-not-trait Category=EndToEnd
 dotnet test --project tests/Skycamp.EndToEndTests
 ```
 
----
+The first command needs Docker. The second starts the whole application on throwaway containers and needs Google Chrome as well. [docs/testing.md](docs/testing.md) lists what each project covers.
 
-## 🔒 Security Considerations
+## Project layout
 
-- **OAuth 2.0 / OpenID Connect**: Industry-standard authentication
-- **JWT Bearer Tokens**: Secure API authentication with signature validation
-- **Role-Based Authorization**: Granular access control at multiple levels
-- **Secure Configuration**: User secrets for sensitive data, never in source control
-- **SQL Injection Prevention**: EF Core parameterized queries
-- **HTTPS Enforcement**: TLS/SSL for all communications
-- **CORS Configuration**: Restricted cross-origin requests
+| Path | Content |
+|---|---|
+| `src/Skycamp.AppHost` | Aspire model of the local environment |
+| `src/Skycamp.ApiService` | API, jobs, outbox publisher, consumers, EF Core model and migrations |
+| `src/Skycamp.Web` | Blazor Server web app |
+| `src/Skycamp.Contracts` | Integration events and feed messages |
+| `src/Skycamp.MigrationService` | Applies migrations and seeds development data |
+| `src/Skycamp.ServiceDefaults` | Logging, telemetry, health endpoints, HTTP resilience |
+| `tests` | One project per kind of test |
+| `docs` | [Architecture](docs/architecture.md), [messaging](docs/messaging.md), [caching](docs/caching.md), [testing](docs/testing.md), [operations](docs/operations.md), [decisions](docs/adr) |
 
----
+## Known limitations
 
-## 🚦 Observability & Monitoring
+- There is no deployment. The AppHost uses the Service Bus emulator and Keycloak in development mode.
+- The web app depends on Redis for sessions. Without Redis nobody can use it, while the API continues.
+- Rate limits count per API replica. Neither application reads forwarded headers, so behind a proxy all anonymous callers share one limit.
+- Adding, editing and reordering board columns, changing project details and adding or removing members raise no events. Others see those changes on the next load.
+- A feed connection tries to reconnect four times and then stays disconnected until the page is reloaded.
+- Dead lettered messages have to be [replayed by hand](docs/messaging.md#replay). There is no tool for it in the application.
+- Notifications appear in the application only. There is no email, and there are no attachments.
 
-### Distributed Tracing
-- OpenTelemetry integration across all services
-- Correlation IDs for request tracking
-- Custom activity sources for business operations
+## License
 
-### Logging
-- Structured logging with Serilog
-- Multiple sinks (Console, OpenTelemetry)
-- Sensitive data masking with Destructurama
-
-### Health Checks
-- Liveness and readiness probes
-- Database connectivity checks
-- External service dependency checks
-- Exposed at `/health` endpoint
-
-### Metrics
-- Service performance metrics
-- Infrastructure metrics (CPU, memory, network)
-- Custom business metrics
-- Available in Aspire Dashboard
-
----
-
-## 🏆 Architectural Highlights
-
-This project demonstrates several advanced patterns and practices:
-
-1. **Event-Driven Architecture**: Loose coupling between services via Azure Service Bus
-2. **Domain-Driven Design**: Rich domain models with encapsulation
-3. **Repository Pattern**: Abstracted data access with EF Core
-4. **Unit of Work**: Transactional consistency across operations
-5. **Specification Pattern**: Reusable query logic
-6. **Middleware Pipeline**: Cross-cutting concerns (logging, tracing, validation)
-7. **Dependency Injection**: Constructor injection throughout
-8. **API Versioning**: Supporting multiple API versions simultaneously
-9. **Output Caching**: Redis-based distributed caching
-10. **Background Processing**: Decoupled async operations with Hangfire
-
----
-
-## 📚 Learning Resources
-
-To understand the patterns and technologies used:
-
-- [.NET Aspire Documentation](https://learn.microsoft.com/dotnet/aspire)
-- [FastEndpoints Documentation](https://fast-endpoints.com/)
-- [Vertical Slice Architecture](https://www.jimmybogard.com/vertical-slice-architecture/)
-- [Outbox Pattern](https://microservices.io/patterns/data/transactional-outbox.html)
-- [CQRS Pattern](https://martinfowler.com/bliki/CQRS.html)
-
----
-
-## 🤝 Contributing
-
-Thank you for considering contributing to Skycamp! Contributions are welcome and appreciated. Please follow these steps:
-1. Fork the repository
-2. Create a new branch for your feature or bugfix
-3. Make your changes with clear commit messages
-4. Submit a pull request describing your changes
-
----
-
-## 📝 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-<div align="center">
-
-**⭐ If you find this project helpful, please consider giving it a star! ⭐**
-
-Built with ❤️ using .NET 9 and Aspire
-
-</div>
+[MIT](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
