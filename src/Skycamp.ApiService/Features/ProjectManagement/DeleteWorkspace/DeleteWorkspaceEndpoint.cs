@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.DeleteWorkspace;
 
@@ -27,8 +26,7 @@ public sealed class DeleteWorkspaceEndpoint : MessageEndpointWithoutResponse<Del
     {
         return new DeleteWorkspaceCommand
         {
-            Id = r.Id,
-            DeleteUserName = User.GetRequiredUserName()
+            Id = r.Id
         };
     }
 }

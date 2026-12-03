@@ -1,5 +1,4 @@
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.GetWorkspacesById;
 
@@ -31,7 +30,7 @@ public sealed class GetWorkspacesByIdEndpoint : MessageEndpointWithoutRequest<Ge
                 Id = w.Id,
                 Name = w.Name,
                 Description = w.Description,
-                RoleName = w.RoleName,
+                RoleName = w.RoleName.ToString(),
                 CreateUserId = w.CreateUserId,
                 CreateUserDisplayName = w.CreateUserDisplayName,
                 CreatedUtc = w.CreatedUtc,
@@ -43,10 +42,7 @@ public sealed class GetWorkspacesByIdEndpoint : MessageEndpointWithoutRequest<Ge
 
     public override GetWorkspacesByIdQuery MapToMessage()
     {
-        return new GetWorkspacesByIdQuery
-        {
-            UserName = User.GetRequiredUserName()
-        };
+        return new GetWorkspacesByIdQuery();
     }
 }
 

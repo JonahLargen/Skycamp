@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.TodoManagement.GetTodosByProject;
 
@@ -50,8 +49,7 @@ public sealed class GetTodosByProjectEndpoint : MessageEndpoint<GetTodosByProjec
     {
         return new GetTodosByProjectQuery
         {
-            ProjectId = r.ProjectId,
-            UserName = User.GetRequiredUserName()
+            ProjectId = r.ProjectId
         };
     }
 }

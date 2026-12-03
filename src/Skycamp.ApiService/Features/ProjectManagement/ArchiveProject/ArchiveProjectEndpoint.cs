@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.ArchiveProject;
 
@@ -36,8 +35,7 @@ public sealed class ArchiveProjectEndpoint : MessageEndpointWithoutRequest<Archi
         return new ArchiveProjectCommand
         {
             ProjectId = Route<Guid>("ProjectId"),
-            WorkspaceId = Route<Guid>("WorkspaceId"),
-            ArchiveUserName = User.GetRequiredUserName(),
+            WorkspaceId = Route<Guid>("WorkspaceId")
         };
     }
 }

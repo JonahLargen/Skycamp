@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.CreateWorkspace;
 
@@ -36,8 +35,7 @@ public sealed class CreateWorkspaceEndpoint : MessageEndpoint<CreateWorkspaceReq
         return new CreateWorkspaceCommand
         {
             Name = r.Name,
-            Description = r.Description,
-            CreateUserName = User.GetRequiredUserName()
+            Description = r.Description
         };
     }
 }

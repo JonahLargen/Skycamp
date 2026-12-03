@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.JoinAllAccessProject;
 
@@ -27,7 +26,6 @@ public sealed class JoinAllAccessProjectEndpoint : MessageEndpointWithoutRespons
     {
         return new JoinAllAccessProjectCommand()
         {
-            UserName = User.GetRequiredUserName(),
             WorkspaceId = Route<Guid>("WorkspaceId"),
             ProjectId = Route<Guid>("ProjectId")
         };

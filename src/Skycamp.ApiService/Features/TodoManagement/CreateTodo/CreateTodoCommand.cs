@@ -1,7 +1,8 @@
 using FluentValidation;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Common.Cqrs;
+using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Identity;
 using Skycamp.ApiService.Data.Messaging;
@@ -17,7 +18,6 @@ public sealed record CreateTodoCommand : ICommand<CreateTodoResult>
     public DateOnly? DueDate { get; set; }
     public string? PrimaryAssigneeId { get; set; }
     public string? Notes { get; set; }
-    public required string CreateUserName { get; set; }
 }
 
 public sealed class CreateTodoCommandValidator : AbstractValidator<CreateTodoCommand>
@@ -34,9 +34,6 @@ public sealed class CreateTodoCommandValidator : AbstractValidator<CreateTodoCom
         RuleFor(x => x.Notes)
             .MaximumLength(2000)
             .When(x => !string.IsNullOrEmpty(x.Notes));
-
-        RuleFor(x => x.CreateUserName)
-            .NotEmpty();
     }
 }
 
@@ -45,33 +42,12 @@ public sealed record CreateTodoResult
     public required Guid Id { get; set; }
 }
 
-public sealed class CreateTodoCommandHandler(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager, TimeProvider timeProvider) : FastEndpoints.CommandHandler<CreateTodoCommand, CreateTodoResult>, ICommandHandler<CreateTodoCommand, CreateTodoResult>
+public sealed class CreateTodoCommandHandler(ApplicationDbContext dbContext, AccessGuard access, TimeProvider timeProvider) : ICommandHandler<CreateTodoCommand, CreateTodoResult>
 {
-    public override async Task<CreateTodoResult> ExecuteAsync(CreateTodoCommand command, CancellationToken ct = default)
+    public async Task<CreateTodoResult> ExecuteAsync(CreateTodoCommand command, CancellationToken ct = default)
     {
-        var createUser = await userManager.FindByNameAsync(command.CreateUserName);
-
-        if (createUser == null)
-        {
-            ThrowError("User does not exist", statusCode: 500);
-        }
-
-        var project = await dbContext.Projects
-            .FirstOrDefaultAsync(p => p.Id == command.ProjectId, ct);
-
-        if (project == null)
-        {
-            ThrowError("Project does not exist", statusCode: 404);
-        }
-
-        var projectUser = await dbContext.ProjectUsers
-            .AsNoTracking()
-            .FirstOrDefaultAsync(pu => pu.ProjectId == project.Id && pu.UserId == createUser.Id, ct);
-
-        if (projectUser is not { RoleName: "Owner" or "Admin" or "Member" })
-        {
-            ThrowError("You do not have access to create todos in this project", statusCode: 403);
-        }
+        var (project, _, user) = await access.RequireProjectAsync(command.ProjectId, Permission.EditTodos, ct);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
 
         ApplicationUser? primaryAssignee = null;
 
@@ -80,49 +56,45 @@ public sealed class CreateTodoCommandHandler(ApplicationDbContext dbContext, Use
             primaryAssignee = await dbContext.ProjectUsers
                 .Where(pu => pu.ProjectId == project.Id && pu.UserId == command.PrimaryAssigneeId)
                 .Select(pu => pu.User)
-                .FirstOrDefaultAsync(ct);
-
-            if (primaryAssignee == null)
-            {
-                ThrowError("Assignee must be a member of the project", statusCode: 400);
-            }
+                .FirstOrDefaultAsync(ct)
+                ?? throw new DomainException(TodoErrors.AssigneeNotMember);
         }
 
-        var todoResult = await dbContext.Todos.AddAsync(new Todo
+        var todo = new Todo
         {
-            ProjectId = command.ProjectId,
+            ProjectId = project.Id,
             Text = command.Text.Trim(),
             DueDate = command.DueDate,
             PrimaryAssigneeId = primaryAssignee?.Id,
             Notes = command.Notes?.Trim(),
-            CreateUserId = createUser.Id,
-            CreatedUtc = timeProvider.GetUtcNow().UtcDateTime,
-            LastUpdatedUtc = timeProvider.GetUtcNow().UtcDateTime
-        }, ct);
+            CreateUserId = user.Id,
+            CreatedUtc = now,
+            LastUpdatedUtc = now
+        };
 
-        var outboxMessage = OutboxMessage.Create(new TodoCreatedEventV1()
+        dbContext.Todos.Add(todo);
+        dbContext.OutboxMessages.Add(OutboxMessage.Create(new TodoCreatedEventV1
         {
             EventId = Guid.CreateVersion7(),
-            OccurredUtc = todoResult.Entity.CreatedUtc,
+            OccurredUtc = now,
             WorkspaceId = project.WorkspaceId,
-            ProjectId = todoResult.Entity.ProjectId,
+            ProjectId = project.Id,
             ProjectName = project.Name,
-            ActorUserId = createUser.Id,
-            ActorDisplayName = createUser.DisplayName,
-            TodoId = todoResult.Entity.Id,
-            Text = todoResult.Entity.Text,
-            DueDate = todoResult.Entity.DueDate,
-            PrimaryAssigneeId = todoResult.Entity.PrimaryAssigneeId,
+            ActorUserId = user.Id,
+            ActorDisplayName = user.DisplayName,
+            TodoId = todo.Id,
+            Text = todo.Text,
+            DueDate = todo.DueDate,
+            PrimaryAssigneeId = todo.PrimaryAssigneeId,
             PrimaryAssigneeDisplayName = primaryAssignee?.DisplayName,
-            Notes = todoResult.Entity.Notes
-        });
+            Notes = todo.Notes
+        }));
 
-        await dbContext.OutboxMessages.AddAsync(outboxMessage, ct);
         await dbContext.SaveChangesAsync(ct);
 
         return new CreateTodoResult
         {
-            Id = todoResult.Entity.Id
+            Id = todo.Id
         };
     }
 }

@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.DeleteProject;
 
@@ -28,8 +27,7 @@ public sealed class DeleteProjectEndpoint : MessageEndpointWithoutResponse<Delet
         return new DeleteProjectCommand
         {
             ProjectId = r.ProjectId,
-            WorkspaceId = r.WorkspaceId,
-            DeleteUserName = User.GetRequiredUserName()
+            WorkspaceId = r.WorkspaceId
         };
     }
 }

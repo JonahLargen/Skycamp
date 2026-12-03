@@ -35,6 +35,9 @@ dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.underscore_camel.required_prefix = _
 dotnet_naming_style.underscore_camel.capitalization = camel_case
 
+# Type names ending in Permission are reserved for code access security, which .NET no longer has.
+dotnet_diagnostic.CA1711.severity = none
+
 [**/Migrations/*.cs]
 generated_code = true
 

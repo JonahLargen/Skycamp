@@ -84,18 +84,34 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
         }
     }
 
+    protected static async Task<JsonElement> AssertProblemAsync(HttpResponseMessage response, string? code = null)
+    {
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var actualCode = problem.GetProperty("code").GetString();
+
+        Assert.Equal((int)response.StatusCode, problem.GetProperty("status").GetInt32());
+        Assert.Equal($"urn:skycamp:error:{actualCode}", problem.GetProperty("type").GetString());
+        Assert.NotEmpty(problem.GetProperty("title").GetString()!);
+        Assert.NotEmpty(problem.GetProperty("traceId").GetString()!);
+        Assert.Equal(code ?? actualCode, actualCode);
+
+        return problem;
+    }
+
     protected async Task<Dictionary<string, string>> GetWorkspaceRolesAsync(Guid workspaceId)
     {
         await using var db = fixture.CreateDbContext();
 
-        return await db.WorkspaceUsers.Where(u => u.WorkspaceId == workspaceId).ToDictionaryAsync(u => u.UserId, u => u.RoleName, Ct);
+        return await db.WorkspaceUsers.Where(u => u.WorkspaceId == workspaceId).ToDictionaryAsync(u => u.UserId, u => u.RoleName.ToString(), Ct);
     }
 
     protected async Task<Dictionary<string, string>> GetProjectRolesAsync(Guid projectId)
     {
         await using var db = fixture.CreateDbContext();
 
-        return await db.ProjectUsers.Where(u => u.ProjectId == projectId).ToDictionaryAsync(u => u.UserId, u => u.RoleName, Ct);
+        return await db.ProjectUsers.Where(u => u.ProjectId == projectId).ToDictionaryAsync(u => u.UserId, u => u.RoleName.ToString(), Ct);
     }
 
     protected async Task<List<OutboxMessage>> GetOutboxAsync()

@@ -17,5 +17,8 @@ public enum Actor
     Outsider,
 
     // Holds the Admin role in the identity provider and belongs to no workspace.
-    Operator
+    Operator,
+
+    // Authenticated, but not synchronized into Skycamp.
+    Stranger
 }

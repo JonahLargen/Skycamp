@@ -1,8 +1,7 @@
 using FluentValidation;
-using Microsoft.AspNetCore.Identity;
 using Skycamp.ApiService.Common.Cqrs;
+using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
-using Skycamp.ApiService.Data.Identity;
 using Skycamp.ApiService.Data.ProjectManagement;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.CreateWorkspace;
@@ -11,7 +10,6 @@ public sealed record CreateWorkspaceCommand : ICommand<CreateWorkspaceResult>
 {
     public required string Name { get; set; }
     public string? Description { get; set; }
-    public required string CreateUserName { get; set; }
 }
 
 public sealed class CreateWorkspaceCommandValidator : AbstractValidator<CreateWorkspaceCommand>
@@ -33,39 +31,36 @@ public sealed record CreateWorkspaceResult
     public required Guid Id { get; set; }
 }
 
-public sealed class CreateWorkspaceCommandHandler(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager, TimeProvider timeProvider) : FastEndpoints.CommandHandler<CreateWorkspaceCommand, CreateWorkspaceResult>, ICommandHandler<CreateWorkspaceCommand, CreateWorkspaceResult>
+public sealed class CreateWorkspaceCommandHandler(ApplicationDbContext dbContext, ICurrentUser currentUser, TimeProvider timeProvider) : ICommandHandler<CreateWorkspaceCommand, CreateWorkspaceResult>
 {
-    public override async Task<CreateWorkspaceResult> ExecuteAsync(CreateWorkspaceCommand command, CancellationToken ct)
+    public async Task<CreateWorkspaceResult> ExecuteAsync(CreateWorkspaceCommand command, CancellationToken ct = default)
     {
-        var createUser = await userManager.FindByNameAsync(command.CreateUserName);
+        var user = await currentUser.GetAsync(ct);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
 
-        if (createUser == null)
-        {
-            ThrowError("User does not exist", statusCode: 500);
-        }
-
-        var result = await dbContext.Workspaces.AddAsync(new Workspace
+        var workspace = new Workspace
         {
             Name = command.Name.Trim(),
             Description = command.Description?.Trim(),
-            CreateUserId = createUser.Id,
-            CreatedUtc = timeProvider.GetUtcNow().UtcDateTime,
-            LastUpdatedUtc = timeProvider.GetUtcNow().UtcDateTime
-        }, ct);
+            CreateUserId = user.Id,
+            CreatedUtc = now,
+            LastUpdatedUtc = now
+        };
 
-        await dbContext.WorkspaceUsers.AddAsync(new WorkspaceUser
+        dbContext.Workspaces.Add(workspace);
+        dbContext.WorkspaceUsers.Add(new WorkspaceUser
         {
-            WorkspaceId = result.Entity.Id,
-            UserId = createUser.Id,
-            RoleName = "Owner",
-            JoinedUtc = timeProvider.GetUtcNow().UtcDateTime
-        }, ct);
+            WorkspaceId = workspace.Id,
+            UserId = user.Id,
+            RoleName = Role.Owner,
+            JoinedUtc = now
+        });
 
         await dbContext.SaveChangesAsync(ct);
 
         return new CreateWorkspaceResult
         {
-            Id = result.Entity.Id
+            Id = workspace.Id
         };
     }
 }

@@ -1,6 +1,5 @@
 using FastEndpoints;
 using FluentValidation;
-using System.Text.Json;
 
 namespace Skycamp.ApiService.Common.Cqrs;
 
@@ -11,19 +10,7 @@ public sealed class ValidationMiddleware<TMessage, TResult>(IEnumerable<IValidat
     {
         foreach (var validator in validators)
         {
-            var result = await validator.ValidateAsync(command, ct);
-
-            if (!result.IsValid)
-            {
-                // Messages use the property names of their requests, which clients know in camel case.
-                foreach (var failure in result.Errors)
-                {
-                    failure.PropertyName = JsonNamingPolicy.CamelCase.ConvertName(failure.PropertyName);
-                    ValidationContext.Instance.AddError(failure);
-                }
-
-                ValidationContext.Instance.ThrowIfAnyErrors();
-            }
+            await validator.ValidateAndThrowAsync(command, ct);
         }
 
         return await next();

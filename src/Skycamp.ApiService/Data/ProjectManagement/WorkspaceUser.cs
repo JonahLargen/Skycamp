@@ -12,7 +12,7 @@ public class WorkspaceUser
 
     public string UserId { get; set; } = null!;
 
-    public string RoleName { get; set; } = null!;
+    public Role RoleName { get; set; }
 
     public DateTime JoinedUtc { get; set; }
 
@@ -31,6 +31,9 @@ public class WorkspaceUserConfiguration : IEntityTypeConfiguration<WorkspaceUser
     public void Configure(EntityTypeBuilder<WorkspaceUser> builder)
     {
         builder.HasKey(wu => new { wu.WorkspaceId, wu.UserId });
+
+        builder.Property(wu => wu.RoleName)
+            .HasConversion<string>();
 
         builder.HasOne(wu => wu.User)
             .WithMany()

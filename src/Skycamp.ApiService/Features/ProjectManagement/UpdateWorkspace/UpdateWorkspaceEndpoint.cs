@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.UpdateWorkspace;
 
@@ -29,8 +28,7 @@ public sealed class UpdateWorkspaceEndpoint : MessageEndpointWithoutResponse<Upd
         {
             Id = r.Id,
             Name = r.Name,
-            Description = r.Description,
-            EditUserName = User.GetRequiredUserName()
+            Description = r.Description
         };
     }
 }

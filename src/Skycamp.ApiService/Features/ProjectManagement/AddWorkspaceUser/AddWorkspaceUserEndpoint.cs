@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.AddWorkspaceUser;
 
@@ -27,7 +26,6 @@ public sealed class AddWorkspaceUserEndpoint : MessageEndpointWithoutResponse<Ad
     {
         return new AddWorkspaceUserCommand()
         {
-            CurrentUserName = User.GetRequiredUserName(),
             WorkspaceId = r.WorkspaceId,
             UserId = r.UserId,
             RoleName = r.RoleName

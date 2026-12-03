@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.GetProjectById;
 
@@ -27,7 +26,6 @@ public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectByIdReque
     {
         return new GetProjectByIdQuery()
         {
-            UserName = User.GetRequiredUserName(),
             WorkspaceId = r.WorkspaceId,
             ProjectId = r.ProjectId
         };
@@ -40,7 +38,7 @@ public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectByIdReque
             Id = e.Id,
             Name = e.Name,
             Description = e.Description,
-            RoleName = e.RoleName,
+            RoleName = e.RoleName.ToString(),
             IsAllAccess = e.IsAllAccess,
             CreateUserId = e.CreateUserId,
             CreateUserDisplayName = e.CreateUserDisplayName,
@@ -55,7 +53,7 @@ public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectByIdReque
                 Id = u.Id,
                 UserName = u.UserName,
                 DisplayName = u.DisplayName,
-                RoleName = u.RoleName,
+                RoleName = u.RoleName.ToString(),
                 AvatarUrl = u.AvatarUrl
             }).ToList()
         };

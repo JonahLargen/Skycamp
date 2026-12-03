@@ -1,8 +1,8 @@
 using FluentValidation;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Common.Cqrs;
-using Skycamp.ApiService.Data.Identity;
+using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Data;
 
 namespace Skycamp.ApiService.Features.Users.GetUserById;
 
@@ -30,11 +30,11 @@ public sealed record GetUserByIdResult
     public DateTime CreatedUtc { get; init; }
 }
 
-public sealed class GetUserByIdQueryHandler(UserManager<ApplicationUser> userManager) : FastEndpoints.CommandHandler<GetUserByIdQuery, GetUserByIdResult>, IQueryHandler<GetUserByIdQuery, GetUserByIdResult>
+public sealed class GetUserByIdQueryHandler(ApplicationDbContext dbContext) : IQueryHandler<GetUserByIdQuery, GetUserByIdResult>
 {
-    public override async Task<GetUserByIdResult> ExecuteAsync(GetUserByIdQuery query, CancellationToken ct = default)
+    public async Task<GetUserByIdResult> ExecuteAsync(GetUserByIdQuery query, CancellationToken ct = default)
     {
-        var user = await userManager.Users
+        return await dbContext.Users
             .Where(u => u.Id == query.UserId)
             .Select(u => new GetUserByIdResult
             {
@@ -45,13 +45,7 @@ public sealed class GetUserByIdQueryHandler(UserManager<ApplicationUser> userMan
                 AvatarUrl = u.AvatarUrl,
                 CreatedUtc = u.CreatedUtc
             })
-            .FirstOrDefaultAsync(ct);
-
-        if (user == null)
-        {
-            ThrowError("User does not exist", statusCode: 404);
-        }
-
-        return user;
+            .FirstOrDefaultAsync(ct)
+            ?? throw new DomainException(UserErrors.NotFound);
     }
 }

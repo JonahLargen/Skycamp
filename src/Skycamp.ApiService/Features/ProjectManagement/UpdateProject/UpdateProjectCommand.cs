@@ -1,9 +1,8 @@
 using FluentValidation;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Common.Cqrs;
+using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
-using Skycamp.ApiService.Data.Identity;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.UpdateProject;
 
@@ -13,7 +12,6 @@ public sealed record UpdateProjectCommand : ICommand
     public required Guid WorkspaceId { get; set; }
     public required string Name { get; set; }
     public string? Description { get; set; }
-    public required string UpdateUserName { get; set; }
     public required bool IsAllAccess { get; set; }
 }
 
@@ -35,44 +33,20 @@ public sealed class UpdateProjectCommandValidator : AbstractValidator<UpdateProj
             .MaximumLength(500)
             .When(x => !string.IsNullOrEmpty(x.Description));
 
-        RuleFor(x => x.UpdateUserName)
-            .NotEmpty();
-
         RuleFor(x => x.IsAllAccess)
             .NotNull();
     }
 }
 
-public sealed class UpdateProjectCommandHandler(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager, TimeProvider timeProvider) : FastEndpoints.CommandHandler<UpdateProjectCommand>, ICommandHandler<UpdateProjectCommand>
+public sealed class UpdateProjectCommandHandler(ApplicationDbContext dbContext, AccessGuard access, TimeProvider timeProvider) : ICommandHandler<UpdateProjectCommand>
 {
-    public override async Task ExecuteAsync(UpdateProjectCommand command, CancellationToken ct = default)
+    public async Task ExecuteAsync(UpdateProjectCommand command, CancellationToken ct = default)
     {
-        var user = await userManager.FindByNameAsync(command.UpdateUserName);
-
-        if (user == null)
-        {
-            ThrowError("User does not exist", statusCode: 500);
-        }
-
-        var project = await dbContext.Projects
-            .FirstOrDefaultAsync(p => p.Id == command.ProjectId && p.WorkspaceId == command.WorkspaceId, ct);
-
-        if (project == null)
-        {
-            ThrowError("Project does not exist", statusCode: 404);
-        }
-
-        var projectUser = await dbContext.ProjectUsers
-            .FirstOrDefaultAsync(pu => pu.ProjectId == project.Id && pu.UserId == user.Id, ct);
-
-        if (projectUser is not { RoleName: "Owner" or "Admin" })
-        {
-            ThrowError("You do not have access to update this project", statusCode: 403);
-        }
+        var (project, _, _) = await access.RequireProjectAsync(command.WorkspaceId, command.ProjectId, Permission.EditProject, ct);
 
         if (project.ArchivedUtc != null)
         {
-            ThrowError("Project is archived", statusCode: 400);
+            throw new DomainException(ProjectErrors.Archived);
         }
 
         project.Name = command.Name.Trim();
@@ -80,15 +54,6 @@ public sealed class UpdateProjectCommandHandler(ApplicationDbContext dbContext, 
         project.IsAllAccess = command.IsAllAccess;
         project.LastUpdatedUtc = timeProvider.GetUtcNow().UtcDateTime;
 
-        dbContext.Projects.Update(project);
-
-        try
-        {
-            await dbContext.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            ThrowError("Project was updated by another process. Please retry.", statusCode: 409);
-        }
+        await dbContext.SaveChangesAsync(ct);
     }
 }
