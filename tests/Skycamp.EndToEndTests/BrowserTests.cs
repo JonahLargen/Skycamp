@@ -12,6 +12,8 @@ namespace Skycamp.EndToEndTests;
 [Trait("Category", "EndToEnd")]
 public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
 {
+    private const string ProductStudioId = "7f0d1c00-0000-4000-8000-000000000001";
+
     private IBrowserContext _context = null!;
     private IPage _page = null!;
 
@@ -119,28 +121,34 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Conflicting_project_edit_shows_both_versions_and_saves_the_chosen_one()
     {
-        const string Project = "Design System";
         var cancellationToken = TestContext.Current.CancellationToken;
+        var name = $"Project {Guid.NewGuid():N}";
         var saved = $"Saved {Guid.NewGuid():N}";
         var elsewhere = $"Elsewhere {Guid.NewGuid():N}";
         var mine = $"Mine {Guid.NewGuid():N}";
 
+        using var api = await CreateApiClientAsync("alice", cancellationToken);
+        var projectId = await CreateProjectAsync(api, name, cancellationToken);
+
         await SignInAsync("alice");
         await SelectWorkspaceAsync("Product Studio");
-        await _page.GotoAsync("/projects");
+        await _page.GotoAsync($"/projects?q={Uri.EscapeDataString(name)}");
 
-        await OpenEditDialogAsync(Project);
+        await OpenEditDialogAsync(name);
         await Description.FillAsync(saved);
         await SaveDialogAsync();
         await Expect(_page.GetByRole(AriaRole.Article).GetByText(saved)).ToBeVisibleAsync();
 
-        await OpenEditDialogAsync(Project);
+        await OpenEditDialogAsync(name);
 
-        using var api = await CreateApiClientAsync("alice", cancellationToken);
-        var (workspaceId, projectId, version) = await FindProjectAsync(api, Project, cancellationToken);
-        using var request = new HttpRequestMessage(HttpMethod.Put, $"/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/v1")
+        var projectUrl = $"/projectmanagement/workspaces/{ProductStudioId}/projects/{projectId}/v1";
+        var project = await api.GetFromJsonAsync<JsonObject>(projectUrl, cancellationToken);
+        var version = project!["version"]!.GetValue<string>();
+        Assert.Equal(name, project["name"]!.GetValue<string>());
+
+        using var request = new HttpRequestMessage(HttpMethod.Put, projectUrl)
         {
-            Content = JsonContent.Create(new { name = Project, description = elsewhere, isAllAccess = true })
+            Content = JsonContent.Create(new { name, description = elsewhere, isAllAccess = true })
         };
         request.Headers.IfMatch.Add(new EntityTagHeaderValue($"\"{version}\""));
         using var response = await api.SendAsync(request, cancellationToken);
@@ -256,6 +264,17 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
         return text;
     }
 
+    private static async Task<string> CreateProjectAsync(HttpClient api, string name, CancellationToken cancellationToken)
+    {
+        using var response = await api.PostAsJsonAsync(
+            $"/projectmanagement/workspaces/{ProductStudioId}/projects/v1",
+            new { name, isAllAccess = false },
+            cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        return (await response.Content.ReadFromJsonAsync<JsonObject>(cancellationToken))!["id"]!.GetValue<string>();
+    }
+
     private async Task<HttpClient> CreateApiClientAsync(string userName, CancellationToken cancellationToken)
     {
         var api = fixture.CreateApiClient();
@@ -286,7 +305,7 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
     {
         await _page.GetByRole(AriaRole.Button, new() { Name = $"Actions for {project}" }).ClickAsync();
         await _page.GetByRole(AriaRole.Menuitem, new() { Name = "Edit" }).ClickAsync();
-        await Expect(Description).ToBeVisibleAsync();
+        await Expect(_page.GetByLabel("Name", new() { Exact = true })).ToBeFocusedAsync();
     }
 
     private Task SaveDialogAsync() =>
