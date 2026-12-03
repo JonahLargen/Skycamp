@@ -4,6 +4,7 @@ using Skycamp.ApiService.Hubs;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.AddTrustedProxies();
 builder.AddPersistence();
 builder.AddCaching();
 builder.AddApiAuthentication();
@@ -17,6 +18,7 @@ builder.Services.AddApiEndpoints();
 
 var app = builder.Build();
 
+app.UseTrustedProxies();
 app.UseSecurityHeaders();
 app.UseResponseCompression();
 app.UseExceptionHandler();

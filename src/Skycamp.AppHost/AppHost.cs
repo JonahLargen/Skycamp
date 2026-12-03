@@ -24,6 +24,7 @@ var db = sql.AddDatabase("database");
 var serviceBus = builder.AddAzureServiceBus("messaging")
     .RunAsEmulator(config =>
     {
+        config.WithImageTag("2.0.1");
         config.WithConfiguration(node =>
         {
             var userConfig = node["UserConfig"]!;

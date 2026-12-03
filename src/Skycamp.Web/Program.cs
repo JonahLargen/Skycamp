@@ -17,6 +17,7 @@ builder.Services.AddScoped<FeedConnectionFactory>();
 builder.Services.AddScoped<NotificationCenter>();
 
 builder.AddServiceDefaults();
+builder.AddTrustedProxies();
 builder.AddRedisClient("cache");
 
 builder.Services.AddRazorComponents()
@@ -36,6 +37,7 @@ builder.Services.AddFluentUIComponents();
 
 var app = builder.Build();
 
+app.UseTrustedProxies();
 app.UseSecurityHeaders();
 
 if (!app.Environment.IsDevelopment())
