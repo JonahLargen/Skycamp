@@ -49,6 +49,20 @@ public sealed class RemoveWorkspaceUserCommandHandler(ApplicationDbContext dbCon
             throw new DomainException(WorkspaceErrors.LastOwner);
         }
 
+        await dbContext.LockMembersOfAllProjectsAsync(workspace.Id, ct);
+
+        var isSoleProjectOwner = await dbContext.ProjectUsers.AnyAsync(
+            pu => pu.Project.WorkspaceId == workspace.Id
+                && pu.UserId == command.UserId
+                && pu.RoleName == Role.Owner
+                && !pu.Project.Users.Any(u => u.UserId != command.UserId && u.RoleName == Role.Owner),
+            ct);
+
+        if (isSoleProjectOwner)
+        {
+            throw new DomainException(WorkspaceErrors.SoleProjectOwner);
+        }
+
         var projectUsers = await dbContext.ProjectUsers
             .Where(pu => pu.Project.WorkspaceId == workspace.Id && pu.UserId == command.UserId)
             .ToListAsync(ct);

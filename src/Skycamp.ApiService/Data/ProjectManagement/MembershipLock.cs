@@ -17,4 +17,12 @@ public static class MembershipLock
         return dbContext.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM projectmgmt.Projects WITH (UPDLOCK, ROWLOCK) WHERE Id = {projectId}", ct);
     }
+
+    // Reads a column outside the WorkspaceId index. Otherwise only the index entries would be locked, and
+    // LockProjectMembersAsync locks the rows.
+    public static Task LockMembersOfAllProjectsAsync(this ApplicationDbContext dbContext, Guid workspaceId, CancellationToken ct)
+    {
+        return dbContext.Database.ExecuteSqlAsync(
+            $"SELECT RowVersion FROM projectmgmt.Projects WITH (UPDLOCK, ROWLOCK) WHERE WorkspaceId = {workspaceId}", ct);
+    }
 }
