@@ -4,13 +4,13 @@
 @inject IToastService ToastService
 
 <section id="@ElementId" class="panel" role="dialog" aria-labelledby="notifications-title" popover="auto" data-panel @ontoggle="OnToggleAsync">
-    <header class="panel-header">
+    <div class="panel-header">
         <h2 id="notifications-title" tabindex="-1" autofocus>Notifications</h2>
         @if (Center.UnreadCount > 0)
         {
             <AppButton Ghost="true" OnClick="MarkAllReadAsync">Mark all as read</AppButton>
         }
-    </header>
+    </div>
 
     @if (Center.Items is { } items)
     {
