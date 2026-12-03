@@ -3,7 +3,7 @@ using Skycamp.ApiService.Common.Endpoints;
 
 namespace Skycamp.ApiService.Features.Users.GetUserById;
 
-public sealed class GetUserByIdEndpoint : MessageEndpoint<GetUserByIdRequest, GetUserByIdResponse, GetUserByIdQuery, GetUserByIdResult>
+public sealed class GetUserByIdEndpoint : ConditionalGetEndpoint<GetUserByIdRequest, GetUserByIdResponse, GetUserByIdQuery, GetUserByIdResult>
 {
     public override void Configure()
     {

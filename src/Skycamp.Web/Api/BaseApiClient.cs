@@ -1,3 +1,5 @@
+using System.Net;
+
 namespace Skycamp.Web.Api;
 
 public abstract class BaseApiClient
@@ -10,7 +12,7 @@ public abstract class BaseApiClient
         }
         else
         {
-            var errorMessage = await response.Content.ReadAsStringAsync();
+            var errorMessage = await ReadErrorAsync(response);
 
             return new ApiResult { IsSuccess = false, ErrorMessage = errorMessage ?? "An unknown error has occured." };
         }
@@ -31,9 +33,14 @@ public abstract class BaseApiClient
         }
         else
         {
-            var errorMessage = await response.Content.ReadAsStringAsync();
+            var errorMessage = await ReadErrorAsync(response);
 
             return new ApiDataResult<T> { IsSuccess = false, ErrorMessage = errorMessage ?? "An unknown error has occured." };
         }
     }
+
+    private static async Task<string> ReadErrorAsync(HttpResponseMessage response) =>
+        response.StatusCode == HttpStatusCode.PreconditionFailed
+            ? "It was changed by someone else. Reload and try again."
+            : await response.Content.ReadAsStringAsync();
 }

@@ -70,7 +70,7 @@
             }
             else
             {
-                var result =  await ApiClient.EditWorkspaceAsync(Content.Id.Value, new EditWorkspaceRequest
+                var result =  await ApiClient.EditWorkspaceAsync(Content.Id.Value, Content.Version!, new EditWorkspaceRequest
                 {
                     Name = Content.Name,
                     Description = Content.Description

@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Common.Cqrs;
 using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Http;
 using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Messaging;
@@ -11,6 +12,7 @@ namespace Skycamp.ApiService.Features.TodoManagement.UpdateTodo;
 
 public sealed record UpdateTodoCommand : ICommand<UpdateTodoResult>
 {
+    public required VersionPrecondition ExpectedVersion { get; init; }
     public required Guid TodoId { get; set; }
     public required string Text { get; set; }
     public DateOnly? DueDate { get; set; }
@@ -53,6 +55,8 @@ public sealed class UpdateTodoCommandHandler(ApplicationDbContext dbContext, Acc
 
         var todo = await dbContext.Todos.FirstOrDefaultAsync(t => t.Id == command.TodoId, ct)
             ?? throw new DomainException(TodoErrors.NotFound);
+
+        command.ExpectedVersion.Require(todo.RowVersion);
 
         var primaryAssigneeId = string.IsNullOrEmpty(command.PrimaryAssigneeId) ? null : command.PrimaryAssigneeId;
 

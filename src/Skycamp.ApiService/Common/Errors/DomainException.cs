@@ -5,7 +5,10 @@ public enum ErrorKind
     Invalid,
     Forbidden,
     NotFound,
-    Conflict
+    Conflict,
+    PreconditionFailed,
+    PreconditionRequired,
+    Unprocessable
 }
 
 // Clients rely on the code, so it must not change once released.

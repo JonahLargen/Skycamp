@@ -35,6 +35,7 @@ public sealed class GetProjectByIdQueryValidator : AbstractValidator<GetProjectB
 public sealed record GetProjectByIdResult
 {
     public required Guid Id { get; init; }
+    public required byte[] RowVersion { get; init; }
     public required string Name { get; init; }
     public string? Description { get; init; }
     public required Role RoleName { get; init; }
@@ -77,6 +78,7 @@ public sealed class GetProjectByIdQueryHandler(AccessGuard access, QueryCache ca
         return new GetProjectByIdResult
         {
             Id = project.Id,
+            RowVersion = project.RowVersion,
             Name = project.Name,
             Description = project.Description,
             RoleName = role,

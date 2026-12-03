@@ -1,5 +1,6 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Http;
 
 namespace Skycamp.ApiService.Features.TodoManagement.GetTodosByProject;
 
@@ -29,6 +30,7 @@ public sealed class GetTodosByProjectEndpoint : MessageEndpoint<GetTodosByProjec
             Todos = e.Todos.Select(t => new GetTodosByProjectResponseTodo
             {
                 Id = t.Id,
+                Version = EntityVersion.Format(t.RowVersion),
                 Text = t.Text,
                 DueDate = t.DueDate,
                 PrimaryAssigneeId = t.PrimaryAssigneeId,
@@ -67,6 +69,7 @@ public sealed record GetTodosByProjectResponse
 public sealed record GetTodosByProjectResponseTodo
 {
     public required Guid Id { get; set; }
+    public required string Version { get; init; }
     public required string Text { get; set; }
     public DateOnly? DueDate { get; set; }
     public string? PrimaryAssigneeId { get; set; }

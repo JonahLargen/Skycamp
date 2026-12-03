@@ -43,6 +43,11 @@ public static class BackgroundJobExtensions
             job => job.DeleteExpiredMessagesAsync(CancellationToken.None),
             Cron.Hourly());
 
+        jobs.AddOrUpdate<IdempotencyCleanupJob>(
+            "IdempotencyCleanupJob",
+            job => job.DeleteExpiredRequestsAsync(CancellationToken.None),
+            Cron.Hourly());
+
         return app;
     }
 }

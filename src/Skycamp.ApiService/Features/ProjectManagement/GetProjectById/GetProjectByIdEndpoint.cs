@@ -1,9 +1,10 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Http;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.GetProjectById;
 
-public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectByIdRequest, GetProjectByIdResponse, GetProjectByIdQuery, GetProjectByIdResult>
+public sealed class GetProjectByIdEndpoint : ConditionalGetEndpoint<GetProjectByIdRequest, GetProjectByIdResponse, GetProjectByIdQuery, GetProjectByIdResult>
 {
     public override void Configure()
     {
@@ -22,6 +23,8 @@ public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectByIdReque
         });
     }
 
+    protected override string VersionOf(GetProjectByIdResponse response) => response.Version;
+
     public override GetProjectByIdQuery MapToMessage(GetProjectByIdRequest r)
     {
         return new GetProjectByIdQuery()
@@ -36,6 +39,7 @@ public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectByIdReque
         return new GetProjectByIdResponse()
         {
             Id = e.Id,
+            Version = EntityVersion.Format(e.RowVersion),
             Name = e.Name,
             Description = e.Description,
             RoleName = e.RoleName.ToString(),
@@ -69,6 +73,7 @@ public sealed record GetProjectByIdRequest
 public sealed record GetProjectByIdResponse
 {
     public required Guid Id { get; init; }
+    public required string Version { get; init; }
     public required string Name { get; init; }
     public string? Description { get; init; }
     public required string RoleName { get; init; }

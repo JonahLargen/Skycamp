@@ -1,5 +1,7 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Http;
 
 namespace Skycamp.ApiService.Features.TodoManagement.DeleteTodo;
 
@@ -12,7 +14,9 @@ public sealed class DeleteTodoEndpoint : MessageEndpoint<DeleteTodoRequest, Dele
 
         Description(b =>
         {
-            b.WithName("DeleteTodoV1");
+            b.WithName("DeleteTodoV1")
+                .ProducesProblemDetails(StatusCodes.Status412PreconditionFailed, Problems.ContentType)
+                .ProducesProblemDetails(StatusCodes.Status428PreconditionRequired, Problems.ContentType);
         });
 
         Summary(s =>
@@ -34,6 +38,7 @@ public sealed class DeleteTodoEndpoint : MessageEndpoint<DeleteTodoRequest, Dele
     {
         return new DeleteTodoCommand
         {
+            ExpectedVersion = VersionPrecondition.FromIfMatch(r.IfMatch),
             TodoId = r.TodoId
         };
     }
@@ -41,6 +46,9 @@ public sealed class DeleteTodoEndpoint : MessageEndpoint<DeleteTodoRequest, Dele
 
 public sealed record DeleteTodoRequest
 {
+    [FromHeader("If-Match", IsRequired = false)]
+    public string? IfMatch { get; init; }
+
     public Guid TodoId { get; init; }
 }
 

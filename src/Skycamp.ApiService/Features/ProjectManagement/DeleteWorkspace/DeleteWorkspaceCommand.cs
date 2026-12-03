@@ -1,5 +1,6 @@
 using FluentValidation;
 using Skycamp.ApiService.Common.Cqrs;
+using Skycamp.ApiService.Common.Http;
 using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
 
@@ -7,6 +8,7 @@ namespace Skycamp.ApiService.Features.ProjectManagement.DeleteWorkspace;
 
 public sealed record DeleteWorkspaceCommand : ICommand
 {
+    public required VersionPrecondition ExpectedVersion { get; init; }
     public required Guid Id { get; set; }
 }
 
@@ -24,6 +26,8 @@ public sealed class DeleteWorkspaceCommandHandler(ApplicationDbContext dbContext
     public async Task ExecuteAsync(DeleteWorkspaceCommand command, CancellationToken ct = default)
     {
         var (workspace, _, _) = await access.RequireWorkspaceAsync(command.Id, Permission.DeleteWorkspace, ct);
+
+        command.ExpectedVersion.Require(workspace.RowVersion);
 
         var projects = dbContext.Projects.Where(p => p.WorkspaceId == workspace.Id);
         var projectIds = projects.Select(p => p.Id);

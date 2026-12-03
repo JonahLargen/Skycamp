@@ -41,6 +41,7 @@ public static class EndpointExtensions
             c.Register(typeof(ValidationMiddleware<,>));
             c.Register(typeof(ReadOnlyMiddleware<,>));
             c.Register(typeof(TransactionMiddleware<,>));
+            c.Register(typeof(IdempotencyMiddleware<,>));
         });
 
         return services;

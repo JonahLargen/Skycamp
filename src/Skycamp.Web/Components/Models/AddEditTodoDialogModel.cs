@@ -6,6 +6,8 @@ public class AddEditTodoDialogModel
 {
     public Guid? Id { get; set; }
 
+    public string? Version { get; set; }
+
     public Guid ProjectId { get; set; }
 
     public Guid WorkspaceId { get; set; }

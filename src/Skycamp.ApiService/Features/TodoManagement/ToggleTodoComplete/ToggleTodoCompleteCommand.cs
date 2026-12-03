@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Common.Cqrs;
 using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Http;
 using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Messaging;
@@ -11,6 +12,7 @@ namespace Skycamp.ApiService.Features.TodoManagement.ToggleTodoComplete;
 
 public sealed record ToggleTodoCompleteCommand : ICommand<ToggleTodoCompleteResult>
 {
+    public required VersionPrecondition ExpectedVersion { get; init; }
     public required Guid TodoId { get; set; }
 }
 
@@ -41,6 +43,8 @@ public sealed class ToggleTodoCompleteCommandHandler(ApplicationDbContext dbCont
 
         var todo = await dbContext.Todos.FirstOrDefaultAsync(t => t.Id == command.TodoId, ct)
             ?? throw new DomainException(TodoErrors.NotFound);
+
+        command.ExpectedVersion.Require(todo.RowVersion);
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
 

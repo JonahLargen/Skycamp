@@ -49,8 +49,10 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    // Paths are written without the version suffix that every endpoint shares.
-    protected async Task<HttpResponseMessage> SendAsync(Actor actor, HttpMethod method, string path, object? body = null)
+    // Paths are written without the version suffix that every endpoint shares. Writes accept any version of the
+    // resource unless the test names one.
+    protected async Task<HttpResponseMessage> SendAsync(
+        Actor actor, HttpMethod method, string path, object? body = null, params (string Name, string? Value)[] headers)
     {
         var parts = path.Split('?', 2);
         using var request = new HttpRequestMessage(method, $"{parts[0]}/v1{(parts.Length == 2 ? $"?{parts[1]}" : "")}");
@@ -63,6 +65,16 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
         if (actor == Actor.Operator)
         {
             request.Headers.Add(TestAuthHandler.RoleHeader, "Admin");
+        }
+
+        if (method != HttpMethod.Get && headers.All(h => h.Name != "If-Match"))
+        {
+            request.Headers.Add("If-Match", "*");
+        }
+
+        foreach (var (name, value) in headers.Where(h => h.Value is not null))
+        {
+            request.Headers.TryAddWithoutValidation(name, value);
         }
 
         if (body is not null)

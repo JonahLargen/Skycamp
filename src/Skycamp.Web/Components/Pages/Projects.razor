@@ -344,6 +344,7 @@ else
         var data = new AddEditProjectDialogModel()
         {
             Id = item.Id,
+            Version = item.Version,
             WorkspaceId = activeWorkspace.WorkspaceId,
             Description = item.Description,
             Name = item.Name,
@@ -370,6 +371,7 @@ else
         var data = new DeleteProjectDialogModel()
         {
             ProjectId = item.Id,
+            Version = item.Version,
             WorkspaceId = activeWorkspace.WorkspaceId
         };
 

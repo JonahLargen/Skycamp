@@ -46,7 +46,7 @@
         {
             saveLoading = true;
 
-            var result = await ApiClient.EditProjectProgressAsync(Content.WorkspaceId, Content.Id, new EditProjectProgressRequest
+            var result = await ApiClient.EditProjectProgressAsync(Content.WorkspaceId, Content.Id, Content.Version!, new EditProjectProgressRequest
             {
                 Progress = Content.Progress / 100m
             });

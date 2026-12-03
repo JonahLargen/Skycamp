@@ -1,5 +1,7 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Http;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.UpdateProject;
 
@@ -12,7 +14,9 @@ public sealed class UpdateProjectEndpoint : MessageEndpointWithoutResponse<Updat
 
         Description(b =>
         {
-            b.WithName("UpdateProjectV1");
+            b.WithName("UpdateProjectV1")
+                .ProducesProblemDetails(StatusCodes.Status412PreconditionFailed, Problems.ContentType)
+                .ProducesProblemDetails(StatusCodes.Status428PreconditionRequired, Problems.ContentType);
         });
 
         Summary(s =>
@@ -26,6 +30,7 @@ public sealed class UpdateProjectEndpoint : MessageEndpointWithoutResponse<Updat
     {
         return new UpdateProjectCommand
         {
+            ExpectedVersion = VersionPrecondition.FromIfMatch(r.IfMatch),
             ProjectId = r.ProjectId,
             WorkspaceId = r.WorkspaceId,
             Name = r.Name,
@@ -37,6 +42,9 @@ public sealed class UpdateProjectEndpoint : MessageEndpointWithoutResponse<Updat
 
 public sealed class UpdateProjectRequest
 {
+    [FromHeader("If-Match", IsRequired = false)]
+    public string? IfMatch { get; init; }
+
     public Guid ProjectId { get; set; }
     public Guid WorkspaceId { get; set; }
     public string Name { get; set; } = null!;

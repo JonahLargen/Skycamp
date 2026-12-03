@@ -1,5 +1,6 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Errors;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.CreateProject;
 
@@ -12,7 +13,9 @@ public sealed class CreateProjectEndpoint : MessageEndpoint<CreateProjectRequest
 
         Description(b =>
         {
-            b.WithName("CreateProjectV1");
+            b.WithName("CreateProjectV1")
+                .ProducesProblemDetails(StatusCodes.Status409Conflict, Problems.ContentType)
+                .ProducesProblemDetails(StatusCodes.Status422UnprocessableEntity, Problems.ContentType);
         });
 
         Summary(s =>
@@ -34,6 +37,7 @@ public sealed class CreateProjectEndpoint : MessageEndpoint<CreateProjectRequest
     {
         return new CreateProjectCommand
         {
+            IdempotencyKey = r.IdempotencyKey,
             WorkspaceId = r.WorkspaceId,
             Name = r.Name,
             Description = r.Description,
@@ -44,6 +48,9 @@ public sealed class CreateProjectEndpoint : MessageEndpoint<CreateProjectRequest
 
 public sealed class CreateProjectRequest
 {
+    [FromHeader("Idempotency-Key", IsRequired = false)]
+    public string? IdempotencyKey { get; init; }
+
     public Guid WorkspaceId { get; set; }
     public string Name { get; set; } = null!;
     public string? Description { get; set; }
