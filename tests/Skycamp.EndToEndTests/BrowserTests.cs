@@ -19,10 +19,18 @@ public sealed partial class BrowserTests(SkycampFixture fixture) : IAsyncLifetim
     public async ValueTask InitializeAsync()
     {
         _context = await fixture.NewBrowserContextAsync();
+        await _context.Tracing.StartAsync(new() { Screenshots = true, Snapshots = true });
         _page = await _context.NewPageAsync();
     }
 
-    public ValueTask DisposeAsync() => _context.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        var failed = TestContext.Current.TestState?.Result == TestResult.Failed;
+        var trace = Path.Combine(AppContext.BaseDirectory, "traces", $"{TestContext.Current.Test?.UniqueID}.zip");
+
+        await _context.Tracing.StopAsync(new() { Path = failed ? trace : null });
+        await _context.DisposeAsync();
+    }
 
     [Fact]
     public async Task Alice_signs_in_and_sees_the_seeded_projects()
@@ -159,24 +167,28 @@ public sealed partial class BrowserTests(SkycampFixture fixture) : IAsyncLifetim
 
     private async Task SelectWorkspaceAsync(string name)
     {
-        for (var attempt = 1; ; attempt++)
-        {
-            await _page.GotoAsync("/workspaces");
-            await _page.GetByRole(AriaRole.Row, new() { Name = name })
-                .GetByText("Actions")
-                .ClickAsync();
+        await _page.GotoAsync("/workspaces");
 
-            try
-            {
-                await _page.Locator("fluent-menu-item:visible", new() { HasTextRegex = SelectItem() }).ClickAsync(new() { Timeout = 5_000 });
-                await Expect(_page.GetByText($"Workspace: {name}")).ToBeVisibleAsync();
-                return;
-            }
-            catch (Exception exception) when (attempt < 4 && (exception is PlaywrightException or TimeoutException))
-            {
-                // The Fluent UI menu breaks the circuit when an item is clicked before its script module has loaded.
-            }
-        }
+        // FluentMenu 4.14.5 throws, which ends the circuit, when it is used before its script modules have loaded.
+        var actions = _page.GetByRole(AriaRole.Row, new() { Name = name }).GetByText("Actions");
+        await Expect(actions).ToBeVisibleAsync();
+        await WaitForModuleAsync("FluentMenu.razor.js");
+        await WaitForModuleAsync("FluentAnchoredRegion.razor.js");
+        await actions.ClickAsync();
+        await _page.Locator("fluent-menu-item:visible", new() { HasTextRegex = SelectItem() }).ClickAsync();
+
+        await Expect(_page.GetByText($"Workspace: {name}")).ToBeVisibleAsync();
+    }
+
+    // Importing a module that Blazor has already requested resolves after Blazor's own import.
+    private async Task WaitForModuleAsync(string fileName)
+    {
+        await _page.WaitForFunctionAsync(
+            "name => performance.getEntriesByType('resource').some(entry => entry.name.includes(name))",
+            fileName);
+        await _page.EvaluateAsync(
+            "async name => { await import(performance.getEntriesByType('resource').find(entry => entry.name.includes(name)).name); }",
+            fileName);
     }
 
     // Creates a todo as Bob in a project that Alice also belongs to.
