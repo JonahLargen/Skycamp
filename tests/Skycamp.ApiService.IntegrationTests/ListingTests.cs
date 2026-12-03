@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Skycamp.ApiService.Common.Boards;
 using Skycamp.ApiService.Data.ProjectManagement;
 using Skycamp.ApiService.IntegrationTests.Infrastructure;
 using System.Net;
@@ -263,9 +264,13 @@ public sealed class ListingTests(ApiFixture fixture) : ApiTest(fixture)
     {
         await using var db = Fixture.CreateDbContext();
 
+        var ranks = Rank.Spread(count, avoid: Rank.Between(null, null));
+
         db.AddRange(Enumerable.Range(0, count).Select(i => new Todo
         {
             ProjectId = World.ProjectId,
+            ColumnId = i % 2 == 0 ? World.DoneColumnId : World.ColumnId,
+            Rank = ranks[i],
             Text = $"todo {i % 3}",
             IsCompleted = i % 2 == 0,
             DueDate = i % 2 == 0 ? new DateOnly(2031, 1, 1 + (i % 5)) : null,

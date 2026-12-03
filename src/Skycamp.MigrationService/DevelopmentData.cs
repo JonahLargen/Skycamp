@@ -1,3 +1,4 @@
+using Skycamp.ApiService.Common.Boards;
 using Skycamp.ApiService.Data.Identity;
 using Skycamp.ApiService.Data.ProjectManagement;
 
@@ -128,7 +129,9 @@ public sealed class DevelopmentData
             project.Users.Add(new ProjectUser { UserId = user.Id, RoleName = role, JoinedUtc = createdUtc, IsFavorite = user == owner });
         }
 
+        var columns = BoardColumn.CreateDefaults(project);
         var entities = new List<Todo>();
+        string? rank = null;
         var activities = new List<ProjectActivity>();
 
         for (var i = 0; i < todos.Length; i++)
@@ -140,6 +143,8 @@ public sealed class DevelopmentData
             entities.Add(new Todo
             {
                 ProjectId = project.Id,
+                Column = columns.First(c => c.IsDone == completedUtc is not null),
+                Rank = rank = Rank.Between(rank, after: null)!,
                 Text = todo.Text,
                 Notes = todo.Notes,
                 DueDate = todo.DueInDays is { } dueInDays ? Day(dueInDays) : null,
@@ -159,7 +164,7 @@ public sealed class DevelopmentData
             }
         }
 
-        return new SeedProject(project, entities, activities);
+        return new SeedProject(project, columns, entities, activities);
     }
 
     private static ProjectActivity Activity(Project project, string type, string message, ApplicationUser user, DateTime occurredUtc) => new()

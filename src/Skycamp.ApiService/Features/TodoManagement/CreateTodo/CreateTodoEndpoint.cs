@@ -21,7 +21,7 @@ public sealed class CreateTodoEndpoint : MessageEndpoint<CreateTodoRequest, Crea
         Summary(s =>
         {
             s.Summary = "Create a new todo";
-            s.Description = "Creates a new todo item in the project.";
+            s.Description = "Creates a new todo item at the end of a column, which is the first open one unless the request names another.";
         });
     }
 
@@ -42,7 +42,8 @@ public sealed class CreateTodoEndpoint : MessageEndpoint<CreateTodoRequest, Crea
             Text = r.Text,
             DueDate = r.DueDate,
             PrimaryAssigneeId = r.PrimaryAssigneeId,
-            Notes = r.Notes
+            Notes = r.Notes,
+            ColumnId = r.ColumnId
         };
     }
 }
@@ -57,6 +58,7 @@ public sealed class CreateTodoRequest
     public DateOnly? DueDate { get; set; }
     public string? PrimaryAssigneeId { get; set; }
     public string? Notes { get; set; }
+    public Guid? ColumnId { get; init; }
 }
 
 public sealed class CreateTodoResponse

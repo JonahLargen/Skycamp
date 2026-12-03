@@ -24,6 +24,8 @@ public static class CacheTags
 
     public static string ProjectTodos(Guid projectId) => $"project-todos:{projectId:N}";
 
+    public static string ProjectBoard(Guid projectId) => $"project-board:{projectId:N}";
+
     // Covers tracked changes only. ExecuteUpdate and ExecuteDelete on these tables would need to invalidate explicitly.
     public static string? AffectedBy(EntityEntry entry)
     {
@@ -36,6 +38,7 @@ public static class CacheTags
         {
             WorkspaceUser member => WorkspaceMembers(member.WorkspaceId),
             ProjectUser member when HasChanged(entry, nameof(ProjectUser.RoleName)) => ProjectMembers(member.ProjectId),
+            BoardColumn column => ProjectBoard(column.ProjectId),
             Todo todo => ProjectTodos(todo.ProjectId),
             ApplicationUser when entry.State != EntityState.Added && _profileProperties.Any(p => HasChanged(entry, p)) => UserProfiles,
             _ => null

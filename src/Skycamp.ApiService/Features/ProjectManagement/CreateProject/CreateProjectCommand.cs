@@ -64,6 +64,7 @@ public sealed class CreateProjectCommandHandler(ApplicationDbContext dbContext, 
         };
 
         dbContext.Projects.Add(project);
+        dbContext.BoardColumns.AddRange(BoardColumn.CreateDefaults(project));
         dbContext.ProjectUsers.Add(new ProjectUser
         {
             ProjectId = project.Id,

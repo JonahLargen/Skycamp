@@ -18,6 +18,7 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
         { "CreateTodoV1", """{ "text": "Boil water" }""" },
         { "UpdateTodoV1", """{ "text": "Boil water", "dueDate": "2030-07-01" }""" },
         { "ToggleTodoCompleteV1", "null" },
+        { "MoveTodoV1", "null" },
         { "DeleteTodoV1", "null" }
     };
 
@@ -207,7 +208,7 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
     {
         var endpoint = EndpointCatalog.All[endpointName];
 
-        return SendAsync(Actor.Member, endpoint.Method, endpoint.Path(World.Own), JsonNode.Parse(body));
+        return SendAsync(Actor.Member, endpoint.Method, endpoint.Path(World.Own), JsonNode.Parse(body) ?? endpoint.Body?.Invoke(World.Own));
     }
 
     private async Task<TEvent> SingleEventAsync<TEvent>()

@@ -1,3 +1,4 @@
+using Skycamp.ApiService.Common.Boards;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Identity;
 using Skycamp.ApiService.Data.ProjectManagement;
@@ -15,6 +16,9 @@ public sealed class World
     public Guid WorkspaceId { get; private init; }
     public Guid ProjectId { get; private init; }
     public Guid ArchivedProjectId { get; private init; }
+    public Guid ColumnId { get; private init; }
+    public Guid OtherColumnId { get; private init; }
+    public Guid DoneColumnId { get; private init; }
     public Guid TodoId { get; private init; }
     public Guid ArchivedTodoId { get; private init; }
 
@@ -22,7 +26,7 @@ public sealed class World
     public Guid ForeignProjectId { get; private init; }
     public Guid ForeignTodoId { get; private init; }
 
-    public Ids Own => new(WorkspaceId, ProjectId, ArchivedProjectId, TodoId);
+    public Ids Own => new(WorkspaceId, ProjectId, ArchivedProjectId, TodoId, ColumnId, OtherColumnId, DoneColumnId);
 
     public static string UserId(Actor actor) => $"user-{actor}";
 
@@ -49,6 +53,7 @@ public sealed class World
         AddToWorkspace(workspace, Actor.Colleague, Role.Owner);
         AddToWorkspace(foreignWorkspace, Actor.Outsider, Role.Owner);
 
+        var columns = new Dictionary<Project, IReadOnlyList<BoardColumn>>();
         var project = AddProject(workspace, ProjectName, members);
         var archived = AddProject(workspace, "Last season", members);
         archived.ArchivedUtc = DateTime.UtcNow;
@@ -66,6 +71,9 @@ public sealed class World
         {
             WorkspaceId = workspace.Id,
             ProjectId = project.Id,
+            ColumnId = columns[project][0].Id,
+            OtherColumnId = columns[project][1].Id,
+            DoneColumnId = columns[project][2].Id,
             ArchivedProjectId = archived.Id,
             TodoId = todo.Id,
             ArchivedTodoId = archivedTodo.Id,
@@ -94,6 +102,8 @@ public sealed class World
                 CreateUserId = UserId(target == workspace ? Actor.Owner : Actor.Outsider)
             };
             db.Add(created);
+            columns[created] = BoardColumn.CreateDefaults(created);
+            db.AddRange(columns[created]);
 
             foreach (var actor in actors)
             {
@@ -108,6 +118,8 @@ public sealed class World
             var created = new Todo
             {
                 Project = target,
+                Column = columns[target][0],
+                Rank = Rank.Between(null, null)!,
                 Text = TodoText,
                 DueDate = TodoDueDate,
                 CreateUserId = UserId(creator),
@@ -141,5 +153,5 @@ public sealed class World
         };
     }
 
-    public sealed record Ids(Guid WorkspaceId, Guid ProjectId, Guid ArchivedProjectId, Guid TodoId);
+    public sealed record Ids(Guid WorkspaceId, Guid ProjectId, Guid ArchivedProjectId, Guid TodoId, Guid ColumnId, Guid OtherColumnId, Guid DoneColumnId);
 }

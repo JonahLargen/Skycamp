@@ -45,6 +45,37 @@
         ],
         "type": "object"
       },
+      "CreateBoardColumnRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotencyKey": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "wipLimit": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "CreateBoardColumnResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "guid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
       "CreateProjectRequest": {
         "additionalProperties": false,
         "properties": {
@@ -81,6 +112,11 @@
       "CreateTodoRequest": {
         "additionalProperties": false,
         "properties": {
+          "columnId": {
+            "format": "guid",
+            "nullable": true,
+            "type": "string"
+          },
           "dueDate": {
             "format": "date",
             "nullable": true,
@@ -148,6 +184,16 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "DeleteBoardColumnRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "ifMatch": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "DeleteProjectDatesRequest": {
@@ -249,6 +295,118 @@
         "required": [
           "id",
           "name"
+        ],
+        "type": "object"
+      },
+      "GetBoardRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "GetBoardResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/GetBoardResponseColumn"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "columns"
+        ],
+        "type": "object"
+      },
+      "GetBoardResponseCard": {
+        "additionalProperties": false,
+        "properties": {
+          "completedUtc": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "dueDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "guid",
+            "type": "string"
+          },
+          "isCompleted": {
+            "type": "boolean"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "primaryAssigneeAvatarUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "primaryAssigneeDisplayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "primaryAssigneeId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "text",
+          "isCompleted"
+        ],
+        "type": "object"
+      },
+      "GetBoardResponseColumn": {
+        "additionalProperties": false,
+        "properties": {
+          "cardCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/GetBoardResponseCard"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "guid",
+            "type": "string"
+          },
+          "isDone": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "wipLimit": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "name",
+          "isDone",
+          "cardCount",
+          "cards"
         ],
         "type": "object"
       },
@@ -777,6 +935,46 @@
         ],
         "type": "object"
       },
+      "MoveTodoRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "columnId": {
+            "format": "guid",
+            "type": "string"
+          },
+          "ifMatch": {
+            "nullable": true,
+            "type": "string"
+          },
+          "nextTodoId": {
+            "format": "guid",
+            "nullable": true,
+            "type": "string"
+          },
+          "previousTodoId": {
+            "format": "guid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MoveTodoResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "isCompleted": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "isCompleted"
+        ],
+        "type": "object"
+      },
       "ProblemDetails": {
         "additionalProperties": false,
         "description": "RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c =\u003E c.Errors.UseProblemDetails())",
@@ -895,6 +1093,19 @@
         "additionalProperties": false,
         "type": "object"
       },
+      "ReorderBoardColumnsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "columnIds": {
+            "items": {
+              "format": "guid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "SortOrder": {
         "description": "",
         "enum": [
@@ -981,6 +1192,24 @@
         "required": [
           "isArchived"
         ],
+        "type": "object"
+      },
+      "UpdateBoardColumnRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "ifMatch": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "wipLimit": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "UpdateProjectDatesRequest": {
@@ -2654,6 +2883,390 @@
         ]
       }
     },
+    "/todomanagement/projects/{projectId}/board/column-order/v1": {
+      "put": {
+        "description": "Sets the order of the columns. The request names every column of the board once.",
+        "operationId": "ReorderBoardColumnsV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderBoardColumnsRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "ReorderBoardColumnsRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Reorder the board columns",
+        "tags": [
+          "Todomanagement"
+        ]
+      }
+    },
+    "/todomanagement/projects/{projectId}/board/columns/v1": {
+      "post": {
+        "description": "Adds a column at the end of the board, or ahead of the done column when that is the last one.",
+        "operationId": "CreateBoardColumnV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-Key",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBoardColumnRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "CreateBoardColumnRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateBoardColumnResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Create a board column",
+        "tags": [
+          "Todomanagement"
+        ]
+      }
+    },
+    "/todomanagement/projects/{projectId}/board/columns/{columnId}/v1": {
+      "delete": {
+        "description": "Moves the todos of a column to the end of the target column and deletes it. Neither may be the done column.",
+        "operationId": "DeleteBoardColumnV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "columnId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "targetColumnId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-Match",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteBoardColumnRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "DeleteBoardColumnRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Delete a board column",
+        "tags": [
+          "Todomanagement"
+        ]
+      },
+      "put": {
+        "description": "Renames a column and sets or clears its work in progress limit.",
+        "operationId": "UpdateBoardColumnV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "columnId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-Match",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBoardColumnRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "UpdateBoardColumnRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Update a board column",
+        "tags": [
+          "Todomanagement"
+        ]
+      }
+    },
+    "/todomanagement/projects/{projectId}/board/v1": {
+      "get": {
+        "description": "Retrieves the columns of a project in order, each with its first cards and the number of all its cards.",
+        "operationId": "GetBoardV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cardsPerColumn",
+            "schema": {
+              "format": "int32",
+              "nullable": true,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetBoardResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Get the board of a project",
+        "tags": [
+          "Todomanagement"
+        ]
+      }
+    },
     "/todomanagement/projects/{projectId}/todos/v1": {
       "get": {
         "description": "Retrieves the todos of a project one page at a time. Undated todos sort after dated ones.",
@@ -2782,7 +3395,7 @@
         ]
       },
       "post": {
-        "description": "Creates a new todo item in the project.",
+        "description": "Creates a new todo item at the end of a column, which is the first open one unless the request names another.",
         "operationId": "CreateTodoV1",
         "parameters": [
           {
@@ -2862,9 +3475,101 @@
         ]
       }
     },
+    "/todomanagement/todos/{todoId}/move/v1": {
+      "post": {
+        "description": "Places a todo in a column after the previous or before the next todo given, or at the end when neither is. The done column completes it.",
+        "operationId": "MoveTodoV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "todoId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-Match",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveTodoRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "MoveTodoRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveTodoResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "412": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Move a todo on the board",
+        "tags": [
+          "Todomanagement"
+        ]
+      }
+    },
     "/todomanagement/todos/{todoId}/toggle-complete/v1": {
       "post": {
-        "description": "Toggles the completion status of a todo item.",
+        "description": "Moves a todo to the done column, or from there to the first open column.",
         "operationId": "ToggleTodoCompleteV1",
         "parameters": [
           {
@@ -2911,6 +3616,16 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
           },
           "412": {
             "content": {

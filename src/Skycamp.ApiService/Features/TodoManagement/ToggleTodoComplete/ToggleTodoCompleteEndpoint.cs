@@ -15,6 +15,7 @@ public sealed class ToggleTodoCompleteEndpoint : MessageEndpoint<ToggleTodoCompl
         Description(b =>
         {
             b.WithName("ToggleTodoCompleteV1")
+                .ProducesProblemDetails(StatusCodes.Status409Conflict, Problems.ContentType)
                 .ProducesProblemDetails(StatusCodes.Status412PreconditionFailed, Problems.ContentType)
                 .ProducesProblemDetails(StatusCodes.Status428PreconditionRequired, Problems.ContentType);
         });
@@ -22,7 +23,7 @@ public sealed class ToggleTodoCompleteEndpoint : MessageEndpoint<ToggleTodoCompl
         Summary(s =>
         {
             s.Summary = "Toggle todo completion";
-            s.Description = "Toggles the completion status of a todo item.";
+            s.Description = "Moves a todo to the done column, or from there to the first open column.";
         });
     }
 

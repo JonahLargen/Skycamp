@@ -34,6 +34,7 @@ public sealed class DeleteProjectCommandHandler(ApplicationDbContext dbContext, 
         command.ExpectedVersion.Require(project.RowVersion);
 
         dbContext.Todos.RemoveRange(dbContext.Todos.Where(t => t.ProjectId == project.Id));
+        dbContext.BoardColumns.RemoveRange(dbContext.BoardColumns.Where(c => c.ProjectId == project.Id));
         dbContext.ProjectActivities.RemoveRange(dbContext.ProjectActivities.Where(pa => pa.ProjectId == project.Id));
         dbContext.ProjectUsers.RemoveRange(dbContext.ProjectUsers.Where(pu => pu.ProjectId == project.Id));
         dbContext.Projects.Remove(project);

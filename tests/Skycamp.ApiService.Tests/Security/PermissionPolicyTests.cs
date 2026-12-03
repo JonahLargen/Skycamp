@@ -16,7 +16,8 @@ public sealed class PermissionPolicyTests
         [Permission.ManageWorkspaceMembers] = Role.Admin,
         [Permission.EditProject] = Role.Admin,
         [Permission.DeleteProject] = Role.Admin,
-        [Permission.ManageProjectMembers] = Role.Admin
+        [Permission.ManageProjectMembers] = Role.Admin,
+        [Permission.ManageBoard] = Role.Admin
     };
 
     public static TheoryData<Role, Permission, bool> Matrix()

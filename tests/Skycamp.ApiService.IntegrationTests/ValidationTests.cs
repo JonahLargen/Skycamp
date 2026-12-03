@@ -48,7 +48,14 @@ public sealed class ValidationTests(ApiFixture fixture) : ApiTest(fixture)
         { "CreateTodoV1", $$"""{ "text": "ok", "notes": "{{_text2001}}" }""", "notes" },
         { "UpdateTodoV1", """{ "text": "" }""", "text" },
         { "UpdateTodoV1", $$"""{ "text": "{{_text501}}" }""", "text" },
-        { "UpdateTodoV1", $$"""{ "text": "ok", "notes": "{{_text2001}}" }""", "notes" }
+        { "UpdateTodoV1", $$"""{ "text": "ok", "notes": "{{_text2001}}" }""", "notes" },
+        { "MoveTodoV1", """{ }""", "columnId" },
+        { "CreateBoardColumnV1", """{ "name": " " }""", "name" },
+        { "CreateBoardColumnV1", $$"""{ "name": "{{_text101}}" }""", "name" },
+        { "CreateBoardColumnV1", """{ "name": "ok", "wipLimit": 0 }""", "wipLimit" },
+        { "UpdateBoardColumnV1", """{ "name": "" }""", "name" },
+        { "UpdateBoardColumnV1", """{ "name": "ok", "wipLimit": 1001 }""", "wipLimit" },
+        { "ReorderBoardColumnsV1", """{ "columnIds": [] }""", "columnIds" }
     };
 
     public static TheoryData<string> EndpointsWithRouteIds() =>
@@ -74,7 +81,7 @@ public sealed class ValidationTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Empty_route_ids_are_rejected(string endpointName)
     {
         var endpoint = EndpointCatalog.All[endpointName];
-        var ids = new World.Ids(default, default, default, default);
+        var ids = new World.Ids(default, default, default, default, default, default, default);
 
         var response = await SendAsync(Actor.Owner, endpoint.Method, endpoint.Path(ids), endpoint.Body?.Invoke(ids));
 

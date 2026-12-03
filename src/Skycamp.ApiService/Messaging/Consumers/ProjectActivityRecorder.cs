@@ -34,13 +34,13 @@ public sealed partial class ProjectActivityRecorder(
         });
 
         // A project or user deleted between these reads and the save fails on the foreign key, and the retry sees the deletion.
-        if (await dbContext.Projects.AnyAsync(p => p.Id == integrationEvent.ProjectId, cancellationToken))
-        {
-            dbContext.ProjectActivities.Add(await CreateActivityAsync(integrationEvent, cancellationToken));
-        }
-        else
+        if (!await dbContext.Projects.AnyAsync(p => p.Id == integrationEvent.ProjectId, cancellationToken))
         {
             LogProjectDeleted(integrationEvent.EventId, integrationEvent.ProjectId);
+        }
+        else if (IsActivity(integrationEvent))
+        {
+            dbContext.ProjectActivities.Add(await CreateActivityAsync(integrationEvent, cancellationToken));
         }
 
         try
@@ -86,6 +86,10 @@ public sealed partial class ProjectActivityRecorder(
         };
     }
 
+    // Reordering a column is not worth recording, and a move that completes or reopens a todo comes with an event for that.
+    private static bool IsActivity(ProjectEvent integrationEvent) =>
+        integrationEvent is not TodoMovedEventV1 e || (e.FromColumnId != e.ToColumnId && !e.ChangedCompletion);
+
     private static (string ActivityType, string Text) Describe(ProjectEvent integrationEvent) => integrationEvent switch
     {
         ProjectCreatedEventV1 e => ("ProjectCreated", e.ProjectName),
@@ -94,6 +98,7 @@ public sealed partial class ProjectActivityRecorder(
         TodoUncompletedEventV1 e => ("TodoUncompleted", e.Text),
         TodoTextEditedEventV1 e => ("TodoTextEdited", e.NewText),
         TodoDueDateChangedEventV1 e => ("TodoDueDateChanged", e.Text),
+        TodoMovedEventV1 e => ("TodoMoved", $"{e.Text} ({e.ToColumnName})"),
         TodoDeletedEventV1 e => ("TodoDeleted", e.Text),
         _ => throw new UnreachableException($"No activity is defined for {integrationEvent.GetType().Name}.")
     };
