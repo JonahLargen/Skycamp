@@ -1,6 +1,7 @@
 using Bunit;
 using Skycamp.Web.Api.Projects;
 using Skycamp.Web.Components.Projects;
+using Skycamp.Web.Services;
 using Skycamp.Web.Tests.Support;
 using System.Net;
 using System.Text.Json.Nodes;
@@ -77,6 +78,24 @@ public sealed class ProjectBoardTests : ComponentTest
     }
 
     [Fact]
+    public async Task Board_is_loaded_again_when_the_feed_returns()
+    {
+        await using var server = new FeedServer();
+        await using var feed = server.CreateConnection();
+        await server.StartAsync();
+        await feed.StartAsync(FeedScope.Project(_projectId), Xunit.TestContext.Current.CancellationToken);
+        OnBoard();
+        var board = RenderBoard(feed: feed);
+        Assert.Single(Api.Requests, r => r.Path == BoardPath);
+
+        await server.StopAsync();
+        OnBoard(firstText: "Changed meanwhile");
+        await server.StartAsync();
+
+        board.WaitForAssertion(() => Assert.Equal(["Changed meanwhile", "Second"], Cards(board, 0)), TimeSpan.FromSeconds(30));
+    }
+
+    [Fact]
     public void Full_columns_are_not_offered()
     {
         OnBoard(doneLimit: 0);
@@ -112,7 +131,7 @@ public sealed class ProjectBoardTests : ComponentTest
     private static AngleSharp.Dom.IElement MenuItem(IRenderedComponent<ProjectBoard> board, string text) =>
         board.Find($"[data-card-id='{_cardId}']").QuerySelectorAll("[role=menuitem]").Single(item => item.TextContent.Trim() == text);
 
-    private void OnBoard(int? doneLimit = null) => Api.On(HttpMethod.Get, BoardPath, new
+    private void OnBoard(int? doneLimit = null, string firstText = "First") => Api.On(HttpMethod.Get, BoardPath, new
     {
         columns = new object[]
         {
@@ -124,7 +143,7 @@ public sealed class ProjectBoardTests : ComponentTest
                 cardCount = 2,
                 cards = new[]
                 {
-                    new { id = _cardId, version = "AAAB", text = "First" },
+                    new { id = _cardId, version = "AAAB", text = firstText },
                     new { id = _otherCardId, version = "AAAB", text = "Second" }
                 }
             },
@@ -132,7 +151,7 @@ public sealed class ProjectBoardTests : ComponentTest
         }
     });
 
-    private IRenderedComponent<ProjectBoard> RenderBoard(string role = "Owner") => Render<ProjectBoard>(p => p.Add(b => b.Project, new ProjectDetails
+    private IRenderedComponent<ProjectBoard> RenderBoard(string role = "Owner", FeedConnection? feed = null) => Render<ProjectBoard>(p => p.Add(b => b.Feed, feed).Add(b => b.Project, new ProjectDetails
     {
         Id = _projectId,
         Version = "AAAB",

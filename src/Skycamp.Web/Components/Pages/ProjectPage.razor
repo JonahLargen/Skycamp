@@ -16,6 +16,10 @@
         {
             <HealthChip Project="project" />
         }
+        @if (_feedStatus == FeedStatus.Reconnecting)
+        {
+            <span role="status"><Chip>Reconnecting</Chip></span>
+        }
     </Badge>
     <Actions>
         @if (_state.Data is { ArchivedUtc: null } project && Roles.CanManage(project.RoleName))

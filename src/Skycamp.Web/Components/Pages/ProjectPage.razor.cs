@@ -88,6 +88,7 @@ public sealed partial class ProjectPage(
             _feedStatus = status;
             StateHasChanged();
         });
+        _feed.Resumed += () => InvokeAsync(LoadMissedAsync);
         StateHasChanged();
 
         await _feed.StartAsync(FeedScope.Project(_feedProjectId), Disposed);
@@ -101,6 +102,25 @@ public sealed partial class ProjectPage(
             navigation.NavigateTo("/projects");
         }
     });
+
+    // The project may have been changed or deleted while the hub was away.
+    private async Task LoadMissedAsync()
+    {
+        var result = await projectsClient.GetAsync(_workspaceId, ProjectId, Disposed);
+
+        if (result.IsSuccess)
+        {
+            _state = LoadState.Ready(result.Data);
+        }
+        else if (result.Error.Kind == ApiErrorKind.NotFound)
+        {
+            toasts.ShowInfo($"{_state.Data?.Name} no longer exists, or you no longer have access to it.");
+            navigation.NavigateTo("/projects");
+            return;
+        }
+
+        StateHasChanged();
+    }
 
     private async Task LoadAsync()
     {

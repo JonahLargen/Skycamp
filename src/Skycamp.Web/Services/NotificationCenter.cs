@@ -17,6 +17,8 @@ public sealed class NotificationCenter(NotificationsApiClient apiClient, FeedCon
     // Raised for what arrives while the page is open.
     public event Func<NotificationItem, Task>? Arrived;
 
+    public bool IsReconnecting { get; private set; }
+
     public int UnreadCount { get; private set; }
 
     // Newest first. Null until the first load.
@@ -35,9 +37,15 @@ public sealed class NotificationCenter(NotificationsApiClient apiClient, FeedCon
 
         _connection = connections.Create();
         _connection.NotificationReceived += ReceiveAsync;
-        // Pushes are best effort, so the count is read again whenever the connection was away.
-        _connection.StatusChanged += status => status is FeedStatus.Live or FeedStatus.Disconnected ? RefreshCountAsync() : Task.CompletedTask;
+        // Pushes are best effort, so what was missed is read again whenever the connection was away.
+        _connection.Resumed += () => Items is null ? RefreshCountAsync() : LoadAsync();
+        _connection.StatusChanged += status =>
+        {
+            IsReconnecting = status == FeedStatus.Reconnecting;
+            return NotifyAsync();
+        };
 
+        await RefreshCountAsync();
         await _connection.StartAsync(FeedScope.Notifications, _disposed.Token);
     }
 

@@ -17,6 +17,10 @@
     background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
+.waiting {
+    opacity: 0.6;
+}
+
 .bell-count {
     position: absolute;
     top: 0;

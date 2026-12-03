@@ -104,11 +104,13 @@ public sealed partial class ProjectBoard(
         if (_listeningTo is not null)
         {
             _listeningTo.Received -= OnEventAsync;
+            _listeningTo.Resumed -= RefreshAsync;
         }
 
         if (feed is not null)
         {
             feed.Received += OnEventAsync;
+            feed.Resumed += RefreshAsync;
         }
 
         _listeningTo = feed;
@@ -282,7 +284,9 @@ public sealed partial class ProjectBoard(
         await LoadAsync();
     }
 
-    private Task OnEventAsync(ProjectEvent projectEvent) => InvokeAsync(async () =>
+    private Task OnEventAsync(ProjectEvent projectEvent) => RefreshAsync();
+
+    private Task RefreshAsync() => InvokeAsync(async () =>
     {
         var version = ++_refreshVersion;
 
