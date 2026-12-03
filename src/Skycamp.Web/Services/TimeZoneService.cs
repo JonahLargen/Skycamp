@@ -1,5 +1,3 @@
-using TimeZoneConverter;
-
 namespace Skycamp.Web.Services;
 
 public sealed class TimeZoneService(BrowserState browser, TimeProvider timeProvider)
@@ -18,7 +16,7 @@ public sealed class TimeZoneService(BrowserState browser, TimeProvider timeProvi
             if (_timeZone is null || _timeZoneId != browser.TimeZoneId)
             {
                 _timeZoneId = browser.TimeZoneId;
-                _timeZone = _timeZoneId is not null && TZConvert.TryGetTimeZoneInfo(_timeZoneId, out var found) ? found : TimeZoneInfo.Utc;
+                _timeZone = _timeZoneId is not null && TimeZoneInfo.TryFindSystemTimeZoneById(_timeZoneId, out var found) ? found : TimeZoneInfo.Utc;
             }
 
             return _timeZone;
