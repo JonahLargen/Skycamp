@@ -10,29 +10,8 @@ namespace Skycamp.EndToEndTests;
 // One collection, because tests change settings of the shared realm.
 [Collection("Skycamp")]
 [Trait("Category", "EndToEnd")]
-public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
+public sealed class BrowserTests(SkycampFixture fixture) : BrowserTest(fixture)
 {
-    private const string ProductStudioId = "7f0d1c00-0000-4000-8000-000000000001";
-
-    private IBrowserContext _context = null!;
-    private IPage _page = null!;
-
-    public async ValueTask InitializeAsync()
-    {
-        _context = await fixture.NewBrowserContextAsync();
-        await _context.Tracing.StartAsync(new() { Screenshots = true, Snapshots = true });
-        _page = await _context.NewPageAsync();
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        var failed = TestContext.Current.TestState?.Result == TestResult.Failed;
-        var trace = Path.Combine(AppContext.BaseDirectory, "traces", $"{TestContext.Current.Test?.UniqueID}.zip");
-
-        await _context.Tracing.StopAsync(new() { Path = failed ? trace : null });
-        await _context.DisposeAsync();
-    }
-
     [Fact]
     public async Task Alice_signs_in_and_sees_the_seeded_projects()
     {
@@ -40,17 +19,17 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
 
         await SelectWorkspaceAsync("Product Studio");
 
-        await _page.GotoAsync("/projects");
+        await Page.GotoAsync("/projects");
 
-        await Expect(_page.GetByRole(AriaRole.Link, new() { Name = "Website Redesign" })).ToBeVisibleAsync();
-        await Expect(_page.GetByRole(AriaRole.Link, new() { Name = "Mobile App Beta" })).ToBeVisibleAsync();
-        await Expect(_page.GetByText("Office Move")).ToHaveCountAsync(0);
+        await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "Website Redesign" })).ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "Mobile App Beta" })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Office Move")).ToHaveCountAsync(0);
 
-        await _page.GetByRole(AriaRole.Link, new() { Name = "Website Redesign" }).ClickAsync();
-        await Expect(_page.GetByRole(AriaRole.Heading, new() { Name = "Website Redesign", Level = 1 })).ToBeVisibleAsync();
+        await Page.GetByRole(AriaRole.Link, new() { Name = "Website Redesign" }).ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Website Redesign", Level = 1 })).ToBeVisibleAsync();
 
-        await _page.GetByRole(AriaRole.Link, new() { Name = "Todos", Exact = true }).ClickAsync();
-        await Expect(_page.GetByRole(AriaRole.Checkbox, new() { Name = "Build landing page template" })).ToBeVisibleAsync();
+        await Page.GetByRole(AriaRole.Link, new() { Name = "Todos", Exact = true }).ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Checkbox, new() { Name = "Build landing page template" })).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -59,17 +38,17 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
         const int TokenLifespanSeconds = 20;
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        await fixture.Keycloak.SetAccessTokenLifespanAsync(TokenLifespanSeconds, cancellationToken);
+        await Fixture.Keycloak.SetAccessTokenLifespanAsync(TokenLifespanSeconds, cancellationToken);
 
         try
         {
             await SignInAsync("alice");
             await SelectWorkspaceAsync("Product Studio");
-            await _page.GotoAsync("/feed");
-            await Expect(_page.GetByText("Live", new() { Exact = true }).And(_page.Locator("[role=status] *"))).ToBeVisibleAsync();
+            await Page.GotoAsync("/feed");
+            await Expect(Page.GetByText("Live", new() { Exact = true }).And(Page.Locator("[role=status] *"))).ToBeVisibleAsync();
 
             var elapsed = Stopwatch.StartNew();
-            await Expect(_page.GetByText(await CreateTodoAsync(cancellationToken))).ToBeVisibleAsync(new() { Timeout = 30_000 });
+            await Expect(Page.GetByText(await CreateTodoAsync(cancellationToken))).ToBeVisibleAsync(new() { Timeout = 30_000 });
 
             // The hub closes connections with expired tokens. Events published while the page reconnects are lost, so
             // this keeps publishing until one from after the expiry arrives.
@@ -80,7 +59,7 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
 
                 try
                 {
-                    await Expect(_page.GetByText(text)).ToBeVisibleAsync(new() { Timeout = 10_000 });
+                    await Expect(Page.GetByText(text)).ToBeVisibleAsync(new() { Timeout = 10_000 });
 
                     if (expired)
                     {
@@ -94,7 +73,7 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
         }
         finally
         {
-            await fixture.Keycloak.SetAccessTokenLifespanAsync(300, CancellationToken.None);
+            await Fixture.Keycloak.SetAccessTokenLifespanAsync(300, CancellationToken.None);
         }
     }
 
@@ -106,16 +85,16 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
 
         await SignInAsync("alice");
         await SelectWorkspaceAsync("Product Studio");
-        await _page.GotoAsync("/projects");
-        await _page.GetByRole(AriaRole.Button, new() { Name = "New project" }).ClickAsync();
-        await _page.GetByLabel("Name", new() { Exact = true }).FillAsync(name);
-        await _page.GetByRole(AriaRole.Button, new() { Name = "Create project" }).ClickAsync();
+        await Page.GotoAsync("/projects");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "New project" }).ClickAsync();
+        await Page.GetByLabel("Name", new() { Exact = true }).FillAsync(name);
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Create project" }).ClickAsync();
 
-        await Expect(_page.GetByRole(AriaRole.Link, new() { Name = name })).ToHaveCountAsync(1);
+        await Expect(Page.GetByRole(AriaRole.Link, new() { Name = name })).ToHaveCountAsync(1);
 
         using var api = await CreateApiClientAsync("alice", cancellationToken);
         var (_, projectId, _) = await FindProjectAsync(api, name, cancellationToken);
-        Assert.Equal(1, await fixture.CountIdempotentRequestsAsync(projectId, cancellationToken));
+        Assert.Equal(1, await Fixture.CountIdempotentRequestsAsync(projectId, cancellationToken));
     }
 
     [Fact]
@@ -132,12 +111,12 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
 
         await SignInAsync("alice");
         await SelectWorkspaceAsync("Product Studio");
-        await _page.GotoAsync($"/projects?q={Uri.EscapeDataString(name)}");
+        await Page.GotoAsync($"/projects?q={Uri.EscapeDataString(name)}");
 
         await OpenEditDialogAsync(name);
         await Description.FillAsync(saved);
         await SaveDialogAsync();
-        await Expect(_page.GetByRole(AriaRole.Article).GetByText(saved)).ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Article).GetByText(saved)).ToBeVisibleAsync();
 
         await OpenEditDialogAsync(name);
 
@@ -157,19 +136,19 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
         await Description.FillAsync(mine);
         await SaveDialogAsync();
 
-        var theirs = _page.GetByRole(AriaRole.Cell, new() { Name = elsewhere });
+        var theirs = Page.GetByRole(AriaRole.Cell, new() { Name = elsewhere });
         await Expect(theirs).ToBeVisibleAsync();
-        await Expect(_page.GetByRole(AriaRole.Cell, new() { Name = mine })).ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Cell, new() { Name = mine })).ToBeVisibleAsync();
 
-        await _page.GetByRole(AriaRole.Button, new() { Name = "Keep editing" }).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Keep editing" }).ClickAsync();
         await Expect(Description).ToHaveValueAsync(mine);
         await SaveDialogAsync();
-        await _page.GetByRole(AriaRole.Button, new() { Name = "Use theirs" }).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Use theirs" }).ClickAsync();
         await Expect(Description).ToHaveValueAsync(elsewhere);
 
         await Description.FillAsync(mine);
         await SaveDialogAsync();
-        await Expect(_page.GetByRole(AriaRole.Article).GetByText(mine)).ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Article).GetByText(mine)).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -177,36 +156,36 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
     {
         await SignInAsync("bob");
 
-        await _page.GetByRole(AriaRole.Button, new() { Name = "Account of" }).ClickAsync();
-        await _page.GetByRole(AriaRole.Menuitem, new() { Name = "Sign out" }).ClickAsync();
-        await Expect(_page.GetByRole(AriaRole.Link, new() { Name = "Sign in to Skycamp" })).ToBeVisibleAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Account of" }).ClickAsync();
+        await Page.GetByRole(AriaRole.Menuitem, new() { Name = "Sign out" }).ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "Sign in to Skycamp" })).ToBeVisibleAsync();
 
-        await _page.GotoAsync("/profile");
+        await Page.GotoAsync("/profile");
 
-        await Expect(_page.Locator("#username")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#username")).ToBeVisibleAsync();
     }
 
     [Fact]
     public async Task Concurrent_requests_survive_refresh_token_rotation()
     {
         // Shorter than the refresh margin, so every request refreshes. The realm revokes the session on refresh token reuse.
-        await fixture.Keycloak.SetAccessTokenLifespanAsync(30, TestContext.Current.CancellationToken);
+        await Fixture.Keycloak.SetAccessTokenLifespanAsync(30, TestContext.Current.CancellationToken);
 
         try
         {
             await SignInAsync("carol");
 
             var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ =>
-                _context.APIRequest.GetAsync("/profile", new() { MaxRedirects = 0 })));
+                Context.APIRequest.GetAsync("/profile", new() { MaxRedirects = 0 })));
 
             Assert.All(responses, response => Assert.Equal(200, response.Status));
 
-            await _page.ReloadAsync();
-            await Expect(_page.GetByText("carol@skycamp.example").First).ToBeVisibleAsync();
+            await Page.ReloadAsync();
+            await Expect(Page.GetByText("carol@skycamp.example").First).ToBeVisibleAsync();
         }
         finally
         {
-            await fixture.Keycloak.SetAccessTokenLifespanAsync(300, CancellationToken.None);
+            await Fixture.Keycloak.SetAccessTokenLifespanAsync(300, CancellationToken.None);
         }
     }
 
@@ -218,7 +197,7 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
     {
         await SignInAsync("alice");
 
-        var response = await _context.APIRequest.GetAsync(
+        var response = await Context.APIRequest.GetAsync(
             $"/login?redirectUri={Uri.EscapeDataString(redirectUri)}",
             new() { MaxRedirects = 0 });
 
@@ -231,24 +210,13 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
     {
         await SignInAsync("bob");
 
-        var post = await _context.APIRequest.PostAsync("/logout", new() { MaxRedirects = 0 });
-        var get = await _context.APIRequest.GetAsync("/logout", new() { MaxRedirects = 0 });
-        var profile = await _context.APIRequest.GetAsync("/profile", new() { MaxRedirects = 0 });
+        var post = await Context.APIRequest.PostAsync("/logout", new() { MaxRedirects = 0 });
+        var get = await Context.APIRequest.GetAsync("/logout", new() { MaxRedirects = 0 });
+        var profile = await Context.APIRequest.GetAsync("/profile", new() { MaxRedirects = 0 });
 
         Assert.Equal(400, post.Status);
         Assert.Equal("/", get.Headers["location"]);
         Assert.Equal(200, profile.Status);
-    }
-
-    private async Task SelectWorkspaceAsync(string name)
-    {
-        await _page.GotoAsync("/preferences");
-
-        var switcher = _page.GetByRole(AriaRole.Button, new() { Name = "Switch workspace" });
-        await switcher.ClickAsync();
-        await _page.GetByRole(AriaRole.Menuitemradio, new() { Name = name }).ClickAsync();
-
-        await Expect(switcher).ToContainTextAsync(name);
     }
 
     // Creates a todo as Bob in a project that Alice also belongs to.
@@ -262,27 +230,6 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
         response.EnsureSuccessStatusCode();
 
         return text;
-    }
-
-    private static async Task<string> CreateProjectAsync(HttpClient api, string name, CancellationToken cancellationToken)
-    {
-        using var response = await api.PostAsJsonAsync(
-            $"/projectmanagement/workspaces/{ProductStudioId}/projects/v1",
-            new { name, isAllAccess = false },
-            cancellationToken);
-        response.EnsureSuccessStatusCode();
-
-        return (await response.Content.ReadFromJsonAsync<JsonObject>(cancellationToken))!["id"]!.GetValue<string>();
-    }
-
-    private async Task<HttpClient> CreateApiClientAsync(string userName, CancellationToken cancellationToken)
-    {
-        var api = fixture.CreateApiClient();
-        api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer",
-            await fixture.Keycloak.GetUserTokenAsync(userName, cancellationToken));
-
-        return api;
     }
 
     private static async Task<(string WorkspaceId, string ProjectId, string Version)> FindProjectAsync(
@@ -299,25 +246,15 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
         return (workspaceId, project["id"]!.GetValue<string>(), project["version"]!.GetValue<string>());
     }
 
-    private ILocator Description => _page.GetByLabel("Description");
+    private ILocator Description => Page.GetByLabel("Description");
 
     private async Task OpenEditDialogAsync(string project)
     {
-        await _page.GetByRole(AriaRole.Button, new() { Name = $"Actions for {project}" }).ClickAsync();
-        await _page.GetByRole(AriaRole.Menuitem, new() { Name = "Edit" }).ClickAsync();
-        await Expect(_page.GetByLabel("Name", new() { Exact = true })).ToBeFocusedAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = $"Actions for {project}" }).ClickAsync();
+        await Page.GetByRole(AriaRole.Menuitem, new() { Name = "Edit" }).ClickAsync();
+        await Expect(Page.GetByLabel("Name", new() { Exact = true })).ToBeFocusedAsync();
     }
 
     private Task SaveDialogAsync() =>
-        _page.Locator("fluent-dialog").GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
-
-    private async Task SignInAsync(string userName)
-    {
-        await _page.GotoAsync("/login?redirectUri=/profile");
-        await _page.Locator("#username").FillAsync(userName);
-        await _page.Locator("#password").FillAsync($"{userName}-dev-password");
-        await _page.Locator("#kc-login").ClickAsync();
-
-        await Expect(_page.GetByText($"{userName}@skycamp.example").First).ToBeVisibleAsync();
-    }
+        Page.Locator("fluent-dialog").GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
 }

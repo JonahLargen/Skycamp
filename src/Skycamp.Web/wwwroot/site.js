@@ -17,6 +17,11 @@
                 document.querySelector('fluent-dialog:last-of-type [autofocus]')?.focus();
             }
         }),
+        focusHeading: () => {
+            const heading = document.querySelector('h1');
+            heading?.setAttribute('tabindex', '-1');
+            heading?.focus();
+        },
         focusInvalid: () => document.querySelector('[aria-invalid="true"]')?.focus(),
         copy: async text => {
             try {

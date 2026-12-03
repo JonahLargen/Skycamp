@@ -28,9 +28,13 @@ public sealed class ProjectTodosTests : ComponentTest
     [Fact]
     public void Completing_shows_at_once_and_continues_from_the_new_version()
     {
-        var answer = new TaskCompletionSource<HttpResponseMessage>();
+        var answer = new TaskCompletionSource();
         OnList(Todo());
-        Api.On(HttpMethod.Post, TogglePath, _ => answer.Task);
+        Api.On(HttpMethod.Post, TogglePath, async _ =>
+        {
+            await answer.Task;
+            return FakeApi.Json(new { isCompleted = true });
+        });
         var todos = RenderTodos();
 
         todos.Find("ul input[type=checkbox]").Change(true);
@@ -38,12 +42,13 @@ public sealed class ProjectTodosTests : ComponentTest
         Assert.True(todos.Find("ul input[type=checkbox]").HasAttribute("disabled"));
 
         OnList(Todo(version: "AAAC", isCompleted: true));
-        answer.SetResult(FakeApi.Json(new { isCompleted = true }));
+        answer.SetResult();
         todos.WaitForAssertion(() => Assert.False(todos.Find("ul input[type=checkbox]").HasAttribute("disabled")));
         Assert.Contains("Book the van completed.", todos.Find("[role=status]").TextContent);
 
         todos.Find("ul input[type=checkbox]").Change(false);
-        Assert.Equal("\"AAAC\"", Assert.Single(Api.Requests.Last(r => r.Method == HttpMethod.Post).Headers.IfMatch).Tag);
+        todos.WaitForAssertion(() =>
+            Assert.Equal("\"AAAC\"", Assert.Single(Api.Requests.Last(r => r.Method == HttpMethod.Post).Headers.IfMatch).Tag));
     }
 
     [Fact]

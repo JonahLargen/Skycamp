@@ -1,4 +1,5 @@
-<span class="avatar @SizeClass tone-@Tone" role="img" aria-label="@Name" title="@Name">
+<span class="avatar @SizeClass tone-@Tone" role="@(Decorative ? null : "img")" aria-label="@(Decorative ? null : Name)"
+      aria-hidden="@(Decorative ? "true" : null)" title="@Name">
     @if (!string.IsNullOrEmpty(ImageUrl))
     {
         <img src="@ImageUrl" alt="" loading="lazy" />
@@ -20,6 +21,10 @@
 
     [Parameter]
     public AvatarSize Size { get; set; } = AvatarSize.Medium;
+
+    // For avatars next to the name they stand for.
+    [Parameter]
+    public bool Decorative { get; set; }
 
     private string SizeClass => Size switch
     {

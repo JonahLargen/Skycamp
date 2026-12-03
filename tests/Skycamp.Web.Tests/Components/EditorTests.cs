@@ -155,7 +155,7 @@ public sealed class EditorTests : ComponentTest
     {
         var dialogs = Services.GetRequiredService<IDialogService>();
 
-        await _dialogs.InvokeAsync(() => _closed = dialogs.ShowAsync<ProjectEditor>(content, "Project"));
+        await _dialogs.InvokeAsync(() => { _closed = dialogs.ShowAsync<ProjectEditor>(content, "Project"); });
         _dialogs.WaitForElement("form");
     }
 

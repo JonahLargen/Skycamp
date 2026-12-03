@@ -50,7 +50,7 @@
             @foreach (var person in Project.Users.Take(5))
             {
                 <li @key="person.Id">
-                    <Avatar Name="@person.Name" ImageUrl="@person.AvatarUrl" />
+                    <Avatar Decorative="true" Name="@person.Name" ImageUrl="@person.AvatarUrl" />
                     <span class="person-name">@person.Name</span>
                     <span class="muted">@person.RoleName</span>
                 </li>

@@ -1,8 +1,9 @@
 <div>
     <AuthorizeView>
-        <Menu TriggerClass="user-trigger" Label="@($"Account of {context.User.Identity?.Name}")">
+        <Menu TriggerClass="user-trigger">
             <Trigger>
-                <Avatar Name="@(context.User.Identity?.Name ?? "User")" ImageUrl="@context.User.FindFirst("picture")?.Value" />
+                <span class="visually-hidden">Account of</span>
+                <Avatar Decorative="true" Name="@(context.User.Identity?.Name ?? "User")" ImageUrl="@context.User.FindFirst("picture")?.Value" />
                 <span class="user-text">
                     <span class="user-name">@context.User.Identity?.Name</span>
                     <span class="user-email">@context.User.FindFirst("email")?.Value</span>
