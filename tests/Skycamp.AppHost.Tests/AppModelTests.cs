@@ -111,6 +111,8 @@ public sealed class AppModelTests(AppHostFixture fixture)
         var images = fixture.Resources.SelectMany(r => r.Annotations.OfType<ContainerImageAnnotation>()).ToList();
 
         Assert.Equal(6, images.Count);
+        // The messaging tests run against the same version.
+        Assert.Equal("2.0.1", Assert.Single(images, i => i.Image == "azure-messaging/servicebus-emulator").Tag);
         Assert.All(images, image => Assert.Matches(@"^(\d+\.\d+\.\d+|\d{4}-CU\d+-ubuntu-\d+\.\d+)$", $"{image.Tag}"));
     }
 
