@@ -201,6 +201,43 @@ public sealed class ProjectTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Contains(World.UserId(Actor.Member), await GetWorkspaceRolesAsync(World.WorkspaceId));
     }
 
+    [Fact]
+    public async Task Last_owner_cannot_be_demoted_or_removed()
+    {
+        var before = await GetDatabaseStateAsync();
+
+        await AssertStatusAsync(HttpStatusCode.Conflict, await ChangeRoleAsync(Actor.Owner, Actor.Owner, "Admin"));
+        await AssertStatusAsync(HttpStatusCode.Conflict, await RemoveAsync(Actor.Owner, Actor.Owner));
+        await AssertStatusAsync(HttpStatusCode.OK, await ChangeRoleAsync(Actor.Owner, Actor.Owner, "Owner"));
+
+        Assert.Equal(before, await GetDatabaseStateAsync());
+    }
+
+    [Fact]
+    public async Task Owner_can_leave_once_there_is_another()
+    {
+        await AssertStatusAsync(HttpStatusCode.OK, await ChangeRoleAsync(Actor.Owner, Actor.Admin, "Owner"));
+        await AssertStatusAsync(HttpStatusCode.OK, await RemoveAsync(Actor.Owner, Actor.Owner));
+
+        await AssertStatusAsync(HttpStatusCode.Conflict, await RemoveAsync(Actor.Admin, Actor.Admin));
+    }
+
+    [Fact]
+    public async Task Owners_leaving_at_the_same_time_leave_one_behind()
+    {
+        for (var i = 0; i < 10; i++)
+        {
+            await ExecuteSqlAsync($"UPDATE projectmgmt.ProjectUsers SET RoleName = 'Owner' WHERE UserId IN ('{World.UserId(Actor.Owner)}', '{World.UserId(Actor.Admin)}')");
+
+            var responses = await Task.WhenAll(
+                ChangeRoleAsync(Actor.Owner, Actor.Owner, "Viewer"),
+                ChangeRoleAsync(Actor.Admin, Actor.Admin, "Viewer"));
+
+            Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], responses.Select(r => r.StatusCode).Order());
+            Assert.Contains("Owner", (await GetProjectRolesAsync(World.ProjectId)).Values);
+        }
+    }
+
     private async Task SendOkAsync(Actor actor, HttpMethod method, string path, object? body = null) =>
         await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(actor, method, path, body));
 

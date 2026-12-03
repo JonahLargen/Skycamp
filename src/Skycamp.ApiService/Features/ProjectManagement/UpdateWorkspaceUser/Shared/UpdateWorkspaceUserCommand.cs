@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Identity;
+using Skycamp.ApiService.Data.ProjectManagement;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.UpdateWorkspaceUser.Shared;
 
@@ -28,6 +29,10 @@ public class UpdateWorkspaceUserCommandHandler : CommandHandler<UpdateWorkspaceU
         {
             ThrowError("Current user does not exist", statusCode: 500);
         }
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(ct);
+
+        await _dbContext.LockWorkspaceMembersAsync(command.WorkspaceId, ct);
 
         // Check if current user has permission (Owner or Admin)
         var currentUserWorkspace = await _dbContext.WorkspaceUsers
@@ -67,9 +72,22 @@ public class UpdateWorkspaceUserCommandHandler : CommandHandler<UpdateWorkspaceU
             ThrowError("Invalid role name", statusCode: 400);
         }
 
+        // The last Owner has to stay
+        if (workspaceUser.RoleName == "Owner" && command.RoleName != "Owner")
+        {
+            var hasOtherOwner = await _dbContext.WorkspaceUsers
+                .AnyAsync(u => u.WorkspaceId == command.WorkspaceId && u.UserId != workspaceUser.UserId && u.RoleName == "Owner", ct);
+
+            if (!hasOtherOwner)
+            {
+                ThrowError("A workspace must have at least one Owner", statusCode: 409);
+            }
+        }
+
         workspaceUser.RoleName = command.RoleName;
 
         await _dbContext.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 }
 

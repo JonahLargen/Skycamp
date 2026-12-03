@@ -148,6 +148,43 @@ public sealed class WorkspaceTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal("Owner", (await GetWorkspaceRolesAsync(World.WorkspaceId))[World.UserId(Actor.Viewer)]);
     }
 
+    [Fact]
+    public async Task Last_owner_cannot_be_demoted_or_removed()
+    {
+        await AssertStatusAsync(HttpStatusCode.OK, await RemoveAsync(Actor.Owner, Actor.Colleague));
+        var before = await GetDatabaseStateAsync();
+
+        await AssertStatusAsync(HttpStatusCode.Conflict, await ChangeRoleAsync(Actor.Owner, Actor.Owner, "Admin"));
+        await AssertStatusAsync(HttpStatusCode.Conflict, await RemoveAsync(Actor.Owner, Actor.Owner));
+        await AssertStatusAsync(HttpStatusCode.OK, await ChangeRoleAsync(Actor.Owner, Actor.Owner, "Owner"));
+
+        Assert.Equal(before, await GetDatabaseStateAsync());
+    }
+
+    [Fact]
+    public async Task Owner_can_leave_while_there_is_another()
+    {
+        await AssertStatusAsync(HttpStatusCode.OK, await RemoveAsync(Actor.Owner, Actor.Owner));
+
+        await AssertStatusAsync(HttpStatusCode.Conflict, await RemoveAsync(Actor.Colleague, Actor.Colleague));
+    }
+
+    [Fact]
+    public async Task Owners_leaving_at_the_same_time_leave_one_behind()
+    {
+        for (var i = 0; i < 10; i++)
+        {
+            await ExecuteSqlAsync($"UPDATE projectmgmt.WorkspaceUsers SET RoleName = 'Owner' WHERE UserId IN ('{World.UserId(Actor.Owner)}', '{World.UserId(Actor.Colleague)}')");
+
+            var responses = await Task.WhenAll(
+                ChangeRoleAsync(Actor.Owner, Actor.Owner, "Viewer"),
+                ChangeRoleAsync(Actor.Colleague, Actor.Colleague, "Viewer"));
+
+            Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], responses.Select(r => r.StatusCode).Order());
+            Assert.Contains("Owner", (await GetWorkspaceRolesAsync(World.WorkspaceId)).Values);
+        }
+    }
+
     private Task<HttpResponseMessage> AddAsync(Actor actor, Actor target, string role) =>
         SendAsync(actor, HttpMethod.Post, $"{WorkspaceUrl}/users", new { userId = World.UserId(target), roleName = role });
 
