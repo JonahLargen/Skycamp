@@ -6,13 +6,13 @@
   </PropertyGroup>
 
   <ItemGroup Label="Aspire">
-    <PackageVersion Include="Aspire.Azure.Messaging.ServiceBus" Version="13.6.5" />
-    <PackageVersion Include="Aspire.Hosting.Azure.ServiceBus" Version="13.6.5" />
-    <PackageVersion Include="Aspire.Hosting.Redis" Version="13.6.5" />
-    <PackageVersion Include="Aspire.Hosting.SqlServer" Version="13.6.5" />
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="13.6.5" />
-    <PackageVersion Include="Aspire.StackExchange.Redis.DistributedCaching" Version="13.6.5" />
-    <PackageVersion Include="Aspire.StackExchange.Redis" Version="13.6.5" />
+    <PackageVersion Include="Aspire.Azure.Messaging.ServiceBus" Version="17.0.0" />
+    <PackageVersion Include="Aspire.Hosting.Azure.ServiceBus" Version="17.0.0" />
+    <PackageVersion Include="Aspire.Hosting.Redis" Version="17.0.0" />
+    <PackageVersion Include="Aspire.Hosting.SqlServer" Version="17.0.0" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.0" />
+    <PackageVersion Include="Aspire.StackExchange.Redis.DistributedCaching" Version="17.0.0" />
+    <PackageVersion Include="Aspire.StackExchange.Redis" Version="17.0.0" />
   </ItemGroup>
 
   <ItemGroup Label="ASP.NET Core and EF Core">
