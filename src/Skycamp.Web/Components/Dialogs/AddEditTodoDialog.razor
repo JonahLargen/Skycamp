@@ -87,7 +87,7 @@
             }
             else
             {
-                var result = await ApiClient.UpdateTodoAsync(Content.Id.Value, new UpdateTodoRequest
+                var result = await ApiClient.UpdateTodoAsync(Content.Id.Value, Content.Version!, new UpdateTodoRequest
                 {
                     Text = Content.Text,
                     DueDate = Content.DueDate.HasValue ? DateOnly.FromDateTime(Content.DueDate.Value) : null,

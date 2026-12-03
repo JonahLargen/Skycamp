@@ -51,7 +51,7 @@
         {
             saveLoading = true;
 
-            var result = await ApiClient.EditProjectDatesAsync(Content.WorkspaceId, Content.Id, new EditProjectDatesRequest
+            var result = await ApiClient.EditProjectDatesAsync(Content.WorkspaceId, Content.Id, Content.Version!, new EditProjectDatesRequest
             {
                 StartDate = Content.StartDate.HasValue ? DateOnly.FromDateTime(Content.StartDate.Value.Date) : null,
                 EndDate = Content.EndDate.HasValue ? DateOnly.FromDateTime(Content.EndDate.Value.Date) : null

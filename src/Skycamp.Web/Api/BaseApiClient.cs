@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
@@ -34,6 +35,11 @@ public abstract class BaseApiClient
 
     private static async Task<string> ReadErrorAsync(HttpResponseMessage response)
     {
+        if (response.StatusCode == HttpStatusCode.PreconditionFailed)
+        {
+            return "It was changed by someone else. Reload and try again.";
+        }
+
         var fallback = response.ReasonPhrase is { Length: > 0 } reason ? reason : $"The request failed with status {(int)response.StatusCode}.";
 
         if (!IsProblem(response.Content.Headers.ContentType))

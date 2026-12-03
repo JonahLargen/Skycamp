@@ -6,6 +6,8 @@ public class AddEditProjectDialogModel
 {
     public Guid? Id { get; set; }
 
+    public string? Version { get; set; }
+
     public Guid WorkspaceId { get; set; }
 
     [Required]

@@ -1,5 +1,7 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Http;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.DeleteWorkspace;
 
@@ -12,7 +14,9 @@ public sealed class DeleteWorkspaceEndpoint : MessageEndpointWithoutResponse<Del
 
         Description(b =>
         {
-            b.WithName("DeleteWorkspaceV1");
+            b.WithName("DeleteWorkspaceV1")
+                .ProducesProblemDetails(StatusCodes.Status412PreconditionFailed, Problems.ContentType)
+                .ProducesProblemDetails(StatusCodes.Status428PreconditionRequired, Problems.ContentType);
         });
 
         Summary(s =>
@@ -26,6 +30,7 @@ public sealed class DeleteWorkspaceEndpoint : MessageEndpointWithoutResponse<Del
     {
         return new DeleteWorkspaceCommand
         {
+            ExpectedVersion = VersionPrecondition.FromIfMatch(r.IfMatch),
             Id = r.Id
         };
     }
@@ -33,5 +38,8 @@ public sealed class DeleteWorkspaceEndpoint : MessageEndpointWithoutResponse<Del
 
 public sealed record DeleteWorkspaceRequest
 {
+    [FromHeader("If-Match", IsRequired = false)]
+    public string? IfMatch { get; init; }
+
     public Guid Id { get; set; }
 }

@@ -96,6 +96,66 @@ public sealed partial class BrowserTests(SkycampFixture fixture) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task Project_created_in_the_browser_is_recorded_under_its_idempotency_key()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var name = $"Project {Guid.NewGuid():N}";
+
+        await SignInAsync("alice");
+        await SelectWorkspaceAsync("Product Studio");
+        await _page.GotoAsync("/projects");
+        await _page.GetByRole(AriaRole.Button, new() { Name = "Add Project" }).ClickAsync();
+        await Expect(_page.Locator("fluent-dialog").GetByText("Add New Project")).ToBeVisibleAsync();
+        await FillDialogAsync(0, name);
+        await SaveDialogAsync();
+
+        await Expect(_page.Locator("fluent-card", new() { HasText = name })).ToHaveCountAsync(1);
+
+        using var api = await CreateApiClientAsync("alice", cancellationToken);
+        var (_, projectId, _) = await FindProjectAsync(api, name, cancellationToken);
+        Assert.Equal(1, await fixture.CountIdempotentRequestsAsync(projectId, cancellationToken));
+    }
+
+    [Fact]
+    public async Task Project_edit_is_saved_unless_someone_else_changed_it_meanwhile()
+    {
+        const string Project = "Design System";
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var saved = $"Saved {Guid.NewGuid():N}";
+        var elsewhere = $"Elsewhere {Guid.NewGuid():N}";
+        var stale = $"Stale {Guid.NewGuid():N}";
+
+        await SignInAsync("alice");
+        await SelectWorkspaceAsync("Product Studio");
+        await _page.GotoAsync("/projects");
+
+        await OpenEditDialogAsync(Project);
+        await FillDialogAsync(1, saved);
+        await SaveDialogAsync();
+        await Expect(_page.Locator("fluent-card").GetByText(saved)).ToBeVisibleAsync();
+
+        await OpenEditDialogAsync(Project);
+
+        using var api = await CreateApiClientAsync("alice", cancellationToken);
+        var (workspaceId, projectId, version) = await FindProjectAsync(api, Project, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/v1")
+        {
+            Content = JsonContent.Create(new { name = Project, description = elsewhere, isAllAccess = true })
+        };
+        request.Headers.IfMatch.Add(new EntityTagHeaderValue($"\"{version}\""));
+        using var response = await api.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        await FillDialogAsync(1, stale);
+        await SaveDialogAsync();
+        await Expect(_page.GetByText("It was changed by someone else").First).ToBeVisibleAsync();
+
+        await _page.ReloadAsync();
+        await Expect(_page.Locator("fluent-card").GetByText(elsewhere)).ToBeVisibleAsync();
+        await Expect(_page.GetByText(stale)).ToHaveCountAsync(0);
+    }
+
+    [Fact]
     public async Task Signing_out_also_ends_the_identity_provider_session()
     {
         await SignInAsync("bob");
@@ -194,16 +254,8 @@ public sealed partial class BrowserTests(SkycampFixture fixture) : IAsyncLifetim
     // Creates a todo as Bob in a project that Alice also belongs to.
     private async Task<string> CreateTodoAsync(CancellationToken cancellationToken)
     {
-        using var api = fixture.CreateApiClient();
-        api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer",
-            await fixture.Keycloak.GetUserTokenAsync("bob", cancellationToken));
-
-        var workspaces = await api.GetFromJsonAsync<JsonObject>("/projectmanagement/workspaces/v1", cancellationToken);
-        var workspaceId = workspaces!["workspaces"]!.AsArray().Single()!["id"]!.GetValue<string>();
-        var projects = await api.GetFromJsonAsync<JsonObject>($"/projectmanagement/workspaces/{workspaceId}/projects/v1", cancellationToken);
-        var projectId = projects!["projects"]!.AsArray()
-            .Single(p => p!["name"]!.GetValue<string>() == "Website Redesign")!["id"]!.GetValue<string>();
+        using var api = await CreateApiClientAsync("bob", cancellationToken);
+        var (_, projectId, _) = await FindProjectAsync(api, "Website Redesign", cancellationToken);
 
         var text = $"Todo {Guid.NewGuid():N}";
         using var response = await api.PostAsJsonAsync($"/todomanagement/projects/{projectId}/todos/v1", new { text }, cancellationToken);
@@ -211,6 +263,47 @@ public sealed partial class BrowserTests(SkycampFixture fixture) : IAsyncLifetim
 
         return text;
     }
+
+    private async Task<HttpClient> CreateApiClientAsync(string userName, CancellationToken cancellationToken)
+    {
+        var api = fixture.CreateApiClient();
+        api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            await fixture.Keycloak.GetUserTokenAsync(userName, cancellationToken));
+
+        return api;
+    }
+
+    private static async Task<(string WorkspaceId, string ProjectId, string Version)> FindProjectAsync(
+        HttpClient api,
+        string name,
+        CancellationToken cancellationToken)
+    {
+        var workspaces = await api.GetFromJsonAsync<JsonObject>("/projectmanagement/workspaces/v1", cancellationToken);
+        var workspaceId = workspaces!["workspaces"]!.AsArray()
+            .Single(w => w!["name"]!.GetValue<string>() == "Product Studio")!["id"]!.GetValue<string>();
+        var projects = await api.GetFromJsonAsync<JsonObject>($"/projectmanagement/workspaces/{workspaceId}/projects/v1", cancellationToken);
+        var project = projects!["projects"]!.AsArray().Single(p => p!["name"]!.GetValue<string>() == name)!;
+
+        return (workspaceId, project["id"]!.GetValue<string>(), project["version"]!.GetValue<string>());
+    }
+
+    private async Task OpenEditDialogAsync(string project)
+    {
+        await _page.Locator("fluent-card", new() { HasText = project }).GetByTitle("Edit").ClickAsync();
+        await Expect(_page.Locator("fluent-dialog").GetByText("Edit Project")).ToBeVisibleAsync();
+    }
+
+    private async Task FillDialogAsync(int field, string value)
+    {
+        var input = _page.Locator("fluent-dialog fluent-text-field input").Nth(field);
+
+        await input.FillAsync(value);
+        await input.PressAsync("Tab");
+    }
+
+    private Task SaveDialogAsync() =>
+        _page.Locator("fluent-dialog").GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
 
     private async Task SignInAsync(string userName)
     {

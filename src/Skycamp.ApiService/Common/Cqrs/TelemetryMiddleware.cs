@@ -27,6 +27,7 @@ public sealed partial class TelemetryMiddleware<TMessage, TResult>(ILogger<Telem
         {
             var result = await next();
 
+            Record(started, "handled");
             LogHandled(_kind, _name, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
 
             return result;
@@ -34,7 +35,10 @@ public sealed partial class TelemetryMiddleware<TMessage, TResult>(ILogger<Telem
         catch (Exception exception) when (exception is ValidationException or DomainException)
         {
             activity?.SetStatus(ActivityStatusCode.Error);
-            LogRejected(_kind, _name, (exception as DomainException)?.Error.Code ?? "validation-failed");
+            var code = (exception as DomainException)?.Error.Code ?? "validation-failed";
+
+            Record(started, code);
+            LogRejected(_kind, _name, code);
 
             throw;
         }
@@ -42,11 +46,17 @@ public sealed partial class TelemetryMiddleware<TMessage, TResult>(ILogger<Telem
         {
             activity?.AddException(exception);
             activity?.SetStatus(ActivityStatusCode.Error);
+            Record(started, "failed");
             LogFailed(_kind, _name, exception.GetType().Name);
 
             throw;
         }
     }
+
+    // Error codes are a fixed set, so they are safe as a tag.
+    private static void Record(long started, string outcome) => TelemetryConstants.MessageDuration.Record(
+        Stopwatch.GetElapsedTime(started).TotalSeconds,
+        new TagList { { "kind", _kind }, { "name", _name }, { "outcome", outcome } });
 
     private void LogPayload(TMessage message)
     {

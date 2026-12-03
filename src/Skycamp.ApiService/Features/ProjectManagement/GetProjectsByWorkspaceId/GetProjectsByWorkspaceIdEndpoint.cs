@@ -1,5 +1,6 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Http;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.GetProjectsByWorkspaceId;
 
@@ -26,7 +27,12 @@ public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectsByWorksp
     {
         return new GetProjectsByWorkspaceIdQuery()
         {
-            WorkspaceId = r.WorkspaceId
+            WorkspaceId = r.WorkspaceId,
+            Status = r.Status ?? ProjectStatus.All,
+            IsFavorite = r.IsFavorite,
+            Search = string.IsNullOrWhiteSpace(r.Search) ? null : r.Search.Trim(),
+            Sort = r.Sort ?? ProjectSort.Default,
+            IsDescending = r.Order == ProjectSortOrder.Desc
         };
     }
 
@@ -37,6 +43,7 @@ public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectsByWorksp
             Projects = e.Projects.Select(w => new GetProjectsByWorkspaceIdResponseItem
             {
                 Id = w.Id,
+                Version = EntityVersion.Format(w.RowVersion),
                 Name = w.Name,
                 Description = w.Description,
                 RoleName = w.RoleName.ToString(),
@@ -66,6 +73,11 @@ public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectsByWorksp
 public sealed record GetProjectsByWorkspaceIdRequest
 {
     public Guid WorkspaceId { get; init; }
+    public ProjectStatus? Status { get; init; }
+    public bool? IsFavorite { get; init; }
+    public string? Search { get; init; }
+    public ProjectSort? Sort { get; init; }
+    public ProjectSortOrder? Order { get; init; }
 }
 
 public sealed record GetProjectsByWorkspaceIdResponse
@@ -76,6 +88,7 @@ public sealed record GetProjectsByWorkspaceIdResponse
 public sealed record GetProjectsByWorkspaceIdResponseItem
 {
     public required Guid Id { get; init; }
+    public required string Version { get; init; }
     public required string Name { get; init; }
     public string? Description { get; init; }
     public required string RoleName { get; init; }
@@ -99,4 +112,10 @@ public sealed record GetProjectsByWorkspaceIdResponseUser
     public string? DisplayName { get; init; }
     public required string RoleName { get; init; }
     public string? AvatarUrl { get; init; }
+}
+
+public enum ProjectSortOrder
+{
+    Asc,
+    Desc
 }

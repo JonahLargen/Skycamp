@@ -16,7 +16,7 @@ using System.Reflection;
 
 namespace Skycamp.ApiService.IntegrationTests.Infrastructure;
 
-public sealed class ApiFactory(string connectionString) : WebApplicationFactory<Program>
+public sealed class ApiFactory(string connectionString, string redis, Action<IServiceCollection>? configure = null, Dictionary<string, string>? settings = null) : WebApplicationFactory<Program>
 {
     public FakeServiceBusClient ServiceBus { get; } = new();
 
@@ -35,6 +35,15 @@ public sealed class ApiFactory(string connectionString) : WebApplicationFactory<
         });
 
         builder.UseSetting("ConnectionStrings:sqldb", connectionString);
+        builder.UseSetting("ConnectionStrings:cache", redis);
+        // The tests send far more than one user would.
+        builder.UseSetting("Operations:RateLimitBurst", "1000000");
+
+        foreach (var (key, value) in settings ?? [])
+        {
+            builder.UseSetting(key, value);
+        }
+
         builder.UseSetting("ConnectionStrings:sbemulatorns", "Endpoint=sb://localhost;SharedAccessKeyName=test;SharedAccessKey=test");
         builder.UseSetting("Authentication:Authority", "https://identity.example.test");
         builder.UseSetting("Authentication:Audience", "skycamp-api");
@@ -61,6 +70,8 @@ public sealed class ApiFactory(string connectionString) : WebApplicationFactory<
                 .MinimumLevel.Is(LogEventLevel.Error)
                 .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture)
                 .CreateLogger());
+
+            configure?.Invoke(services);
         });
     }
 

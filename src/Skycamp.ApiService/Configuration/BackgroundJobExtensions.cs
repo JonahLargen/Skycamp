@@ -6,6 +6,8 @@ namespace Skycamp.ApiService.Configuration;
 
 public static class BackgroundJobExtensions
 {
+    private const string DashboardPolicy = "HangfireDashboard";
+
     public static IHostApplicationBuilder AddBackgroundJobs(this IHostApplicationBuilder builder)
     {
         builder.Services.AddHangfire(configuration => configuration
@@ -14,6 +16,8 @@ public static class BackgroundJobExtensions
             .UseRecommendedSerializerSettings()
             .UseSqlServerStorage(builder.Configuration.GetConnectionString("sqldb")));
         builder.Services.AddHangfireServer();
+        builder.Services.AddAuthorizationBuilder()
+            .AddPolicy(DashboardPolicy, policy => policy.RequireRole("Admin"));
 
         return builder;
     }
@@ -29,7 +33,8 @@ public static class BackgroundJobExtensions
 
     public static WebApplication UseBackgroundJobs(this WebApplication app)
     {
-        app.UseHangfireDashboard();
+        app.MapHangfireDashboardWithAuthorizationPolicy(DashboardPolicy)
+            .DisableRequestTimeout();
 
         var jobs = app.Services.GetRequiredService<IRecurringJobManager>();
 
@@ -41,6 +46,11 @@ public static class BackgroundJobExtensions
         jobs.AddOrUpdate<OutboxCleanupJob>(
             "OutboxCleanupJob",
             job => job.DeleteExpiredMessagesAsync(CancellationToken.None),
+            Cron.Hourly());
+
+        jobs.AddOrUpdate<IdempotencyCleanupJob>(
+            "IdempotencyCleanupJob",
+            job => job.DeleteExpiredRequestsAsync(CancellationToken.None),
             Cron.Hourly());
 
         return app;

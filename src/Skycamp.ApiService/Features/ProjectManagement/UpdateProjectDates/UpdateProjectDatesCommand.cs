@@ -1,6 +1,7 @@
 using FluentValidation;
 using Skycamp.ApiService.Common.Cqrs;
 using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Http;
 using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
 
@@ -8,6 +9,7 @@ namespace Skycamp.ApiService.Features.ProjectManagement.UpdateProjectDates;
 
 public sealed record UpdateProjectDatesCommand : ICommand
 {
+    public required VersionPrecondition ExpectedVersion { get; init; }
     public required Guid ProjectId { get; set; }
     public required Guid WorkspaceId { get; set; }
     public DateOnly? StartDate { get; set; }
@@ -46,6 +48,8 @@ public sealed class UpdateProjectDatesCommandHandler(ApplicationDbContext dbCont
         {
             throw new DomainException(ProjectErrors.Archived);
         }
+
+        command.ExpectedVersion.Require(project.RowVersion);
 
         project.StartDate = command.StartDate;
         project.EndDate = command.EndDate;

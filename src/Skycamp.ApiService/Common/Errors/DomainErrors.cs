@@ -36,3 +36,22 @@ public static class TodoErrors
     public static readonly DomainError NotFound = new("todo-not-found", ErrorKind.NotFound, "Todo does not exist.");
     public static readonly DomainError AssigneeNotMember = new("todo-assignee-not-member", ErrorKind.Invalid, "Assignee must be a member of the project.");
 }
+
+public static class VersionErrors
+{
+    public static readonly DomainError Required = new("version-required", ErrorKind.PreconditionRequired, "Send the version the change is based on in If-Match.");
+    public static readonly DomainError Malformed = new("version-malformed", ErrorKind.Invalid, "If-Match must contain entity tags or an asterisk.");
+    public static readonly DomainError Mismatch = new("version-mismatch", ErrorKind.PreconditionFailed, "The data was changed by someone else. Reload and try again.");
+}
+
+public static class IdempotencyErrors
+{
+    public static readonly DomainError InvalidKey = new("idempotency-key-invalid", ErrorKind.Invalid, "Idempotency-Key must be 1 to 128 visible ASCII characters.");
+    public static readonly DomainError KeyReused = new("idempotency-key-reused", ErrorKind.Unprocessable, "Idempotency-Key was already used for a different request.");
+    public static readonly DomainError InProgress = new("idempotency-in-progress", ErrorKind.Conflict, "A request with this Idempotency-Key is still in progress.");
+}
+
+public static class PagingErrors
+{
+    public static readonly DomainError InvalidCursor = new("cursor-invalid", ErrorKind.Invalid, "The cursor is invalid or belongs to a different list or filter.");
+}

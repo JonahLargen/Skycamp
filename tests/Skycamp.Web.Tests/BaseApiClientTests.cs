@@ -20,7 +20,7 @@ public sealed class BaseApiClientTests
         using var handler = new StubHandler(body, contentType);
         using var http = new HttpClient(handler) { BaseAddress = new Uri("http://api.example.test") };
 
-        var result = await new ApplicationApiClient(http).DeleteWorkspaceAsync(Guid.Empty, TestContext.Current.CancellationToken);
+        var result = await new ApplicationApiClient(http).ArchiveProjectAsync(Guid.Empty, Guid.Empty, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(expected, result.ErrorMessage);

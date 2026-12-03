@@ -228,6 +228,7 @@
         var data = new AddEditTodoDialogModel()
         {
             Id = todo.Id,
+            Version = todo.Version,
             ProjectId = projectId!.Value,
             WorkspaceId = workspaceId.Value,
             Text = todo.Text,
@@ -253,7 +254,7 @@
     {
         try
         {
-            var result = await ApplicationApiClient.ToggleTodoCompleteAsync(todo.Id);
+            var result = await ApplicationApiClient.ToggleTodoCompleteAsync(todo.Id, todo.Version);
 
             if (result.IsSuccess)
             {
@@ -262,6 +263,7 @@
             else
             {
                 ToastService.ShowError("Failed to toggle todo completion");
+                await LoadTodos();
             }
         }
         catch (Exception ex)
@@ -275,7 +277,7 @@
     {
         try
         {
-            var result = await ApplicationApiClient.DeleteTodoAsync(todo.Id);
+            var result = await ApplicationApiClient.DeleteTodoAsync(todo.Id, todo.Version);
 
             if (result.IsSuccess)
             {
@@ -285,6 +287,7 @@
             else
             {
                 ToastService.ShowError("Failed to delete todo");
+                await LoadTodos();
             }
         }
         catch (Exception ex)

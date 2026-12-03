@@ -256,6 +256,7 @@
                     project = new ProjectDetails
                     {
                         Id = projectData.Id,
+                        Version = projectData.Version,
                         Title = projectData.Name,
                         Description = projectData.Description ?? "No Description",
                         Progress = projectData.Progress,
@@ -315,6 +316,7 @@
         {
             WorkspaceId = workspace.WorkspaceId,
             Id = project.Id,
+            Version = project.Version,
             Progress = Convert.ToInt32(project.Progress * 100m)
         };
         var dialog = await DialogService.ShowDialogAsync<EditProjectProgressDialog>(data, parameters);
@@ -325,6 +327,7 @@
             var newProgress = (int)result.Data!;
 
             project.Progress = newProgress / 100m;
+            await RefreshVersionAsync(project, workspace.WorkspaceId);
         }
     }
 
@@ -346,6 +349,7 @@
         {
             WorkspaceId = workspace.WorkspaceId,
             Id = project.Id,
+            Version = project.Version,
             StartDate = project.StartDate.ToDateTimeNullable(),
             EndDate = project.EndDate.ToDateTimeNullable(),
         };
@@ -356,6 +360,21 @@
         {
             project.StartDate = data.StartDate == null ? null : DateOnly.FromDateTime(data.StartDate.Value);
             project.EndDate = data.EndDate == null ? null : DateOnly.FromDateTime(data.EndDate.Value);
+            await RefreshVersionAsync(project, workspace.WorkspaceId);
+        }
+    }
+
+    // The next edit on this page builds on the one just saved.
+    private async Task RefreshVersionAsync(ProjectDetails project, Guid workspaceId)
+    {
+        var result = await ApplicationApiClient.GetProjectByIdAsync(workspaceId, project.Id);
+
+        if (result.IsSuccess)
+        {
+            project.Version = result.Data.Version;
+            project.Progress = result.Data.Progress;
+            project.StartDate = result.Data.StartDate;
+            project.EndDate = result.Data.EndDate;
         }
     }
 
@@ -386,6 +405,7 @@
     public class ProjectDetails
     {
         public Guid Id { get; set; }
+        public string Version { get; set; } = string.Empty;
         public string Title { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public decimal Progress { get; set; }

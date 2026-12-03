@@ -16,6 +16,7 @@ public sealed record GetWorkspacesByIdResult
 public sealed record GetWorkspacesByIdResultItem
 {
     public required Guid Id { get; init; }
+    public required byte[] RowVersion { get; init; }
     public required string Name { get; init; }
     public string? Description { get; init; }
     public required Role RoleName { get; init; }
@@ -38,6 +39,7 @@ public sealed class GetWorkspacesByIdQueryHandler(ApplicationDbContext dbContext
             .Select(wu => new GetWorkspacesByIdResultItem
             {
                 Id = wu.Workspace.Id,
+                RowVersion = wu.Workspace.RowVersion,
                 Name = wu.Workspace.Name,
                 Description = wu.Workspace.Description,
                 RoleName = wu.RoleName,

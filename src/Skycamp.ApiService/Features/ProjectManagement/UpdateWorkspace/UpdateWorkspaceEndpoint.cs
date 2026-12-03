@@ -1,5 +1,7 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Http;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.UpdateWorkspace;
 
@@ -12,7 +14,9 @@ public sealed class UpdateWorkspaceEndpoint : MessageEndpointWithoutResponse<Upd
 
         Description(b =>
         {
-            b.WithName("UpdateWorkspaceV1");
+            b.WithName("UpdateWorkspaceV1")
+                .ProducesProblemDetails(StatusCodes.Status412PreconditionFailed, Problems.ContentType)
+                .ProducesProblemDetails(StatusCodes.Status428PreconditionRequired, Problems.ContentType);
         });
 
         Summary(s =>
@@ -26,6 +30,7 @@ public sealed class UpdateWorkspaceEndpoint : MessageEndpointWithoutResponse<Upd
     {
         return new UpdateWorkspaceCommand
         {
+            ExpectedVersion = VersionPrecondition.FromIfMatch(r.IfMatch),
             Id = r.Id,
             Name = r.Name,
             Description = r.Description
@@ -35,6 +40,9 @@ public sealed class UpdateWorkspaceEndpoint : MessageEndpointWithoutResponse<Upd
 
 public sealed record UpdateWorkspaceRequest
 {
+    [FromHeader("If-Match", IsRequired = false)]
+    public string? IfMatch { get; init; }
+
     public Guid Id { get; set; }
     public string Name { get; set; } = null!;
     public string? Description { get; set; }

@@ -1,5 +1,6 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Errors;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.CreateWorkspace;
 
@@ -12,7 +13,9 @@ public sealed class CreateWorkspaceEndpoint : MessageEndpoint<CreateWorkspaceReq
 
         Description(b =>
         {
-            b.WithName("CreateWorkspaceV1");
+            b.WithName("CreateWorkspaceV1")
+                .ProducesProblemDetails(StatusCodes.Status409Conflict, Problems.ContentType)
+                .ProducesProblemDetails(StatusCodes.Status422UnprocessableEntity, Problems.ContentType);
         });
 
         Summary(s =>
@@ -34,6 +37,7 @@ public sealed class CreateWorkspaceEndpoint : MessageEndpoint<CreateWorkspaceReq
     {
         return new CreateWorkspaceCommand
         {
+            IdempotencyKey = r.IdempotencyKey,
             Name = r.Name,
             Description = r.Description
         };
@@ -42,6 +46,9 @@ public sealed class CreateWorkspaceEndpoint : MessageEndpoint<CreateWorkspaceReq
 
 public sealed record CreateWorkspaceRequest
 {
+    [FromHeader("Idempotency-Key", IsRequired = false)]
+    public string? IdempotencyKey { get; init; }
+
     public required string Name { get; set; }
     public string? Description { get; set; }
 }

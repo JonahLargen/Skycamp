@@ -22,6 +22,25 @@ namespace Skycamp.ApiService.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FriendlyName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Xml")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DataProtectionKeys");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -232,6 +251,41 @@ namespace Skycamp.ApiService.Migrations
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("Skycamp.ApiService.Data.Messaging.IdempotentRequest", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(128)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateTime>("ExpiresUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varbinary(32)");
+
+                    b.Property<string>("Response")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("UserId", "Key");
+
+                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("UserId", "Key"), false);
+
+                    b.HasIndex("ExpiresUtc");
+
+                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("ExpiresUtc"));
+
+                    b.ToTable("IdempotentRequests", "messaging");
                 });
 
             modelBuilder.Entity("Skycamp.ApiService.Data.Messaging.InboxMessage", b =>
@@ -521,6 +575,11 @@ namespace Skycamp.ApiService.Migrations
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");
 
+                    b.Property<DateOnly>("DueDateSortKey")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("date")
+                        .HasComputedColumnSql("ISNULL([DueDate], DATEFROMPARTS(9999, 12, 31))", true);
+
                     b.Property<bool>("IsCompleted")
                         .HasColumnType("bit");
 
@@ -554,7 +613,13 @@ namespace Skycamp.ApiService.Migrations
 
                     b.HasIndex("PrimaryAssigneeId");
 
-                    b.HasIndex("ProjectId");
+                    b.HasIndex("ProjectId", "CreatedUtc");
+
+                    b.HasIndex("ProjectId", "DueDateSortKey");
+
+                    b.HasIndex("ProjectId", "Text");
+
+                    b.HasIndex("ProjectId", "IsCompleted", "Text");
 
                     b.ToTable("Todos", "projectmgmt");
                 });
@@ -582,6 +647,12 @@ namespace Skycamp.ApiService.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.HasKey("Id");
 

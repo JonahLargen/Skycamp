@@ -1,6 +1,7 @@
 using FluentValidation;
 using Skycamp.ApiService.Common.Cqrs;
 using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Http;
 using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
 
@@ -8,6 +9,7 @@ namespace Skycamp.ApiService.Features.ProjectManagement.UpdateProject;
 
 public sealed record UpdateProjectCommand : ICommand
 {
+    public required VersionPrecondition ExpectedVersion { get; init; }
     public required Guid ProjectId { get; set; }
     public required Guid WorkspaceId { get; set; }
     public required string Name { get; set; }
@@ -48,6 +50,8 @@ public sealed class UpdateProjectCommandHandler(ApplicationDbContext dbContext, 
         {
             throw new DomainException(ProjectErrors.Archived);
         }
+
+        command.ExpectedVersion.Require(project.RowVersion);
 
         project.Name = command.Name.Trim();
         project.Description = command.Description?.Trim();

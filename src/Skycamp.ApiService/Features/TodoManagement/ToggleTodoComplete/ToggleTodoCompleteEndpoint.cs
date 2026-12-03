@@ -1,9 +1,11 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Http;
 
 namespace Skycamp.ApiService.Features.TodoManagement.ToggleTodoComplete;
 
-public sealed class ToggleTodoCompleteEndpoint : MessageEndpointWithoutRequest<ToggleTodoCompleteResponse, ToggleTodoCompleteCommand, ToggleTodoCompleteResult>
+public sealed class ToggleTodoCompleteEndpoint : MessageEndpoint<ToggleTodoCompleteRequest, ToggleTodoCompleteResponse, ToggleTodoCompleteCommand, ToggleTodoCompleteResult>
 {
     public override void Configure()
     {
@@ -12,7 +14,9 @@ public sealed class ToggleTodoCompleteEndpoint : MessageEndpointWithoutRequest<T
 
         Description(b =>
         {
-            b.WithName("ToggleTodoCompleteV1");
+            b.WithName("ToggleTodoCompleteV1")
+                .ProducesProblemDetails(StatusCodes.Status412PreconditionFailed, Problems.ContentType)
+                .ProducesProblemDetails(StatusCodes.Status428PreconditionRequired, Problems.ContentType);
         });
 
         Summary(s =>
@@ -30,13 +34,22 @@ public sealed class ToggleTodoCompleteEndpoint : MessageEndpointWithoutRequest<T
         };
     }
 
-    public override ToggleTodoCompleteCommand MapToMessage()
+    public override ToggleTodoCompleteCommand MapToMessage(ToggleTodoCompleteRequest r)
     {
         return new ToggleTodoCompleteCommand
         {
-            TodoId = Route<Guid>("TodoId")
+            ExpectedVersion = VersionPrecondition.FromIfMatch(r.IfMatch),
+            TodoId = r.TodoId
         };
     }
+}
+
+public sealed record ToggleTodoCompleteRequest
+{
+    [FromHeader("If-Match", IsRequired = false)]
+    public string? IfMatch { get; init; }
+
+    public Guid TodoId { get; init; }
 }
 
 public sealed class ToggleTodoCompleteResponse

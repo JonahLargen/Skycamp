@@ -1,5 +1,7 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Http;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.DeleteProjectDates;
 
@@ -12,7 +14,9 @@ public sealed class DeleteProjectDatesEndpoint : MessageEndpointWithoutResponse<
 
         Description(b =>
         {
-            b.WithName("DeleteProjectDatesV1");
+            b.WithName("DeleteProjectDatesV1")
+                .ProducesProblemDetails(StatusCodes.Status412PreconditionFailed, Problems.ContentType)
+                .ProducesProblemDetails(StatusCodes.Status428PreconditionRequired, Problems.ContentType);
         });
 
         Summary(s =>
@@ -26,6 +30,7 @@ public sealed class DeleteProjectDatesEndpoint : MessageEndpointWithoutResponse<
     {
         return new DeleteProjectDatesCommand
         {
+            ExpectedVersion = VersionPrecondition.FromIfMatch(r.IfMatch),
             ProjectId = r.ProjectId,
             WorkspaceId = r.WorkspaceId
         };
@@ -34,6 +39,9 @@ public sealed class DeleteProjectDatesEndpoint : MessageEndpointWithoutResponse<
 
 public sealed class DeleteProjectDatesRequest
 {
+    [FromHeader("If-Match", IsRequired = false)]
+    public string? IfMatch { get; init; }
+
     public Guid ProjectId { get; set; }
     public Guid WorkspaceId { get; set; }
 }

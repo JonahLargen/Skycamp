@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Playwright;
@@ -62,6 +63,18 @@ public sealed class SkycampFixture : IAsyncLifetime
     }
 
     public HttpClient CreateApiClient() => _app.CreateHttpClient("apiservice", "http");
+
+    public async Task<int> CountIdempotentRequestsAsync(string responseContains, CancellationToken cancellationToken)
+    {
+        await using var connection = new SqlConnection(await _app.GetConnectionStringAsync("database", cancellationToken));
+        await connection.OpenAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM messaging.IdempotentRequests WHERE CHARINDEX(@text, Response) > 0";
+        command.Parameters.AddWithValue("@text", responseContains);
+
+        return (int)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
 
     public async Task<IBrowserContext> NewBrowserContextAsync()
     {

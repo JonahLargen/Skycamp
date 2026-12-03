@@ -2,6 +2,7 @@ using FluentValidation;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 using NetArchTest.Rules;
+using Skycamp.ApiService.Common.Caching;
 using Skycamp.ApiService.Common.Cqrs;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -88,6 +89,22 @@ public sealed class FeatureSliceTests
             .Select(i => i.GetGenericArguments()[0]);
 
         Assert.All(validated, t => Assert.True(IsMessage(t), t.Name));
+    }
+
+    // A payload is shared between callers, so nothing that loads one may depend on who asks.
+    [Fact]
+    public void Cached_payload_does_not_depend_on_the_caller()
+    {
+        var loaders = Types.InAssembly(_api).That().ImplementInterface(typeof(ICachedQueryLoader<,>)).GetTypes().Select(t => t.FullName);
+
+        Assert.NotEmpty(loaders);
+
+        var result = Types.InAssembly(_api)
+            .That().ImplementInterface(typeof(ICachedQueryLoader<,>))
+            .ShouldNot().HaveDependencyOnAny("Skycamp.ApiService.Common.Security", "Microsoft.AspNetCore.Http")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
     }
 
     [Fact]

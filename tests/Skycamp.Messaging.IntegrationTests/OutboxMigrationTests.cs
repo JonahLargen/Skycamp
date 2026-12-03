@@ -18,17 +18,16 @@ public sealed class OutboxMigrationTests(ContainersFixture containers) : Databas
     public async Task Pending_rows_are_converted_to_the_versioned_contracts()
     {
         var user = await AddUserAsync("ada");
-        var workspace = await AddWorkspaceAsync(user);
-        var project = await AddProjectAsync(workspace, user);
+        var (workspaceId, projectId) = await AddLegacyProjectAsync(user.Id);
         var todoId = Guid.NewGuid();
         var deletedProjectId = Guid.NewGuid();
         var textEdited = await AddLegacyRowAsync(
             "TodoTextEditedEventV1",
-            $$"""{"id":"{{todoId}}","projectId":"{{project.Id}}","projectName":"Apollo","oldText":"a","newText":"b","updateUserId":"u","updateUserDisplayName":"Ada","updatedUtc":"2026-01-02T03:04:05Z"}""",
+            $$"""{"id":"{{todoId}}","projectId":"{{projectId}}","projectName":"Apollo","oldText":"a","newText":"b","updateUserId":"u","updateUserDisplayName":"Ada","updatedUtc":"2026-01-02T03:04:05Z"}""",
             second: 2);
         var projectCreated = await AddLegacyRowAsync(
             "ProjectCreatedEventV1",
-            $$"""{"id":"{{project.Id}}","workspaceId":"{{workspace.Id}}","name":"Apollo","description":null,"createUserId":"u","createUserDisplayName":null,"isAllAccess":true}""",
+            $$"""{"id":"{{projectId}}","workspaceId":"{{workspaceId}}","name":"Apollo","description":null,"createUserId":"u","createUserDisplayName":null,"isAllAccess":true}""",
             second: 1);
         var orphan = await AddLegacyRowAsync("TodoDeletedEventV1", $$"""{"id":"{{todoId}}","projectId":"{{deletedProjectId}}"}""", second: 3);
 
@@ -40,7 +39,7 @@ public sealed class OutboxMigrationTests(ContainersFixture containers) : Databas
         Assert.NotNull(rows[2].DeadLetteredOnUtc);
 
         var created = Assert.IsType<ProjectCreatedEventV1>(Deserialize(rows[0].Type, rows[0].Payload));
-        Assert.Equal((projectCreated, project.Id, workspace.Id, "Apollo", true), (created.EventId, created.ProjectId, created.WorkspaceId, created.ProjectName, created.IsAllAccess));
+        Assert.Equal((projectCreated, projectId, workspaceId, "Apollo", true), (created.EventId, created.ProjectId, created.WorkspaceId, created.ProjectName, created.IsAllAccess));
         Assert.Equal(("u", null), (created.ActorUserId, created.ActorDisplayName));
 
         var edited = Assert.IsType<TodoTextEditedEventV1>(Deserialize(rows[1].Type, rows[1].Payload));
@@ -52,6 +51,26 @@ public sealed class OutboxMigrationTests(ContainersFixture containers) : Databas
     private static IIntegrationEvent Deserialize(string type, string payload)
     {
         return IntegrationEventSerializer.Deserialize(type, Encoding.UTF8.GetBytes(payload));
+    }
+
+    // The model is ahead of the schema at this point.
+    private async Task<(Guid WorkspaceId, Guid ProjectId)> AddLegacyProjectAsync(string userId)
+    {
+        var workspaceId = Guid.NewGuid();
+        var projectId = Guid.NewGuid();
+        var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        await using var dbContext = CreateDbContext();
+        await dbContext.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO projectmgmt.Workspaces (Id, Name, CreateUserId, CreatedUtc, LastUpdatedUtc)
+            VALUES ({workspaceId}, 'Workspace', {userId}, {now}, {now});
+            INSERT INTO projectmgmt.Projects (Id, WorkspaceId, Name, IsAllAccess, CreateUserId, CreatedUtc, LastUpdatedUtc, Progress)
+            VALUES ({projectId}, {workspaceId}, 'Apollo', 0, {userId}, {now}, {now}, 0);
+            """,
+            Cancellation);
+
+        return (workspaceId, projectId);
     }
 
     private async Task<Guid> AddLegacyRowAsync(string typeName, string payload, int second)

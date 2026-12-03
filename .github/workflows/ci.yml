@@ -102,7 +102,7 @@ jobs:
           dotnet test --project tests/Skycamp.EndToEndTests --no-build --configuration Release
           --results-directory artifacts/test-results
           --report-trx
-          --minimum-expected-tests 12
+          --minimum-expected-tests 14
 
       - name: Upload test results
         if: ${{ !cancelled() }}

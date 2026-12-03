@@ -262,6 +262,7 @@ else
         var data = new AddEditWorkspaceDialogModel()
         {
             Id = item.Id,
+            Version = item.Version,
             Name = item.Name,
             Description = item.Description
         };
@@ -285,7 +286,8 @@ else
         };
         var data = new DeleteWorkspaceDialogModel()
         {
-            WorkspaceId = item.Id
+            WorkspaceId = item.Id,
+            Version = item.Version
         };
 
         var dialog = await DialogService.ShowDialogAsync<DeleteWorkspaceDialog>(data, parameters);

@@ -15,7 +15,7 @@ public sealed partial class GlobalExceptionHandler(
 
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        var problem = ToProblem(exception);
+        var problem = ToProblem(httpContext, exception);
 
         if (problem.Status == StatusCodes.Status500InternalServerError)
         {
@@ -31,10 +31,12 @@ public sealed partial class GlobalExceptionHandler(
         });
     }
 
-    private static ProblemDetails ToProblem(Exception exception) => exception switch
+    private static ProblemDetails ToProblem(HttpContext httpContext, Exception exception) => exception switch
     {
         DomainException { Error: var error } => Problems.Create(StatusFor(error.Kind), error.Code, error.Detail),
         ValidationException validation => Problems.Validation(validation.Errors),
+        DbUpdateConcurrencyException when HasPrecondition(httpContext) => Problems.Create(
+            StatusFor(VersionErrors.Mismatch.Kind), VersionErrors.Mismatch.Code, VersionErrors.Mismatch.Detail),
         DbUpdateConcurrencyException => Problems.Create(
             StatusCodes.Status409Conflict, "concurrency-conflict", "The data was changed by someone else. Reload and try again."),
         DbUpdateException { InnerException: SqlException { Number: UniqueConstraintViolation or UniqueIndexViolation } } => Problems.Create(
@@ -43,12 +45,19 @@ public sealed partial class GlobalExceptionHandler(
         _ => Problems.Create(StatusCodes.Status500InternalServerError, "internal-server-error")
     };
 
+    // Another request got in between reading the entity and saving it.
+    private static bool HasPrecondition(HttpContext httpContext) =>
+        httpContext.Request.Headers.IfMatch is { Count: > 0 } header && header != "*";
+
     private static int StatusFor(ErrorKind kind) => kind switch
     {
         ErrorKind.Invalid => StatusCodes.Status400BadRequest,
         ErrorKind.Forbidden => StatusCodes.Status403Forbidden,
         ErrorKind.NotFound => StatusCodes.Status404NotFound,
         ErrorKind.Conflict => StatusCodes.Status409Conflict,
+        ErrorKind.PreconditionFailed => StatusCodes.Status412PreconditionFailed,
+        ErrorKind.PreconditionRequired => StatusCodes.Status428PreconditionRequired,
+        ErrorKind.Unprocessable => StatusCodes.Status422UnprocessableEntity,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
     };
 

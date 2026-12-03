@@ -25,6 +25,9 @@ public class Workspace
 
     public DateTime LastUpdatedUtc { get; set; }
 
+    [Timestamp]
+    public byte[] RowVersion { get; set; } = null!;
+
     [ForeignKey(nameof(CreateUserId))]
     public ApplicationUser CreateUser { get; set; } = null!;
 }
