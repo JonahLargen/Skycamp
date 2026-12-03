@@ -11,7 +11,7 @@ public sealed partial class UserTokenService(
     ILogger<UserTokenService> logger)
 {
     private const string ExpiresAtTokenName = "expires_at";
-    private static readonly TimeSpan RefreshMargin = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan _refreshMargin = TimeSpan.FromMinutes(1);
 
     // Returns null when the session has ended.
     public async Task<string?> GetAccessTokenAsync(string sessionKey, CancellationToken cancellationToken)
@@ -37,7 +37,7 @@ public sealed partial class UserTokenService(
     }
 
     public bool NeedsRefresh(AuthenticationProperties properties) =>
-        GetExpiry(properties) - RefreshMargin <= timeProvider.GetUtcNow();
+        GetExpiry(properties) - _refreshMargin <= timeProvider.GetUtcNow();
 
     private async Task<string?> RefreshAsync(string sessionKey, AuthenticationTicket ticket, CancellationToken cancellationToken)
     {

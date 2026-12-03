@@ -8,7 +8,7 @@ namespace Skycamp.Contracts.Serialization;
 
 public static class IntegrationEventSerializer
 {
-    private static readonly FrozenDictionary<string, JsonTypeInfo> TypesByName = new JsonTypeInfo[]
+    private static readonly FrozenDictionary<string, JsonTypeInfo> _typesByName = new JsonTypeInfo[]
     {
         IntegrationEventJsonContext.Default.ProjectCreatedEventV1,
         IntegrationEventJsonContext.Default.TodoCreatedEventV1,
@@ -30,12 +30,12 @@ public static class IntegrationEventSerializer
             ?? throw new InvalidOperationException($"{typeInfo.Type.Name} has no {nameof(EventTypeAttribute)}."),
         StringComparer.Ordinal);
 
-    private static readonly FrozenDictionary<Type, string> NamesByType =
-        TypesByName.ToFrozenDictionary(entry => entry.Value.Type, entry => entry.Key);
+    private static readonly FrozenDictionary<Type, string> _namesByType =
+        _typesByName.ToFrozenDictionary(entry => entry.Value.Type, entry => entry.Key);
 
-    public static IReadOnlyCollection<string> TypeNames => TypesByName.Keys;
+    public static IReadOnlyCollection<string> TypeNames => _typesByName.Keys;
 
-    public static string GetTypeName(Type eventType) => NamesByType.TryGetValue(eventType, out var name)
+    public static string GetTypeName(Type eventType) => _namesByType.TryGetValue(eventType, out var name)
         ? name
         : throw new ArgumentException($"{eventType.Name} is not a registered integration event.", nameof(eventType));
 
@@ -49,15 +49,15 @@ public static class IntegrationEventSerializer
             throw new ArgumentException("OccurredUtc must have DateTimeKind.Utc.", nameof(integrationEvent));
         }
 
-        return JsonSerializer.Serialize(integrationEvent, TypesByName[GetTypeName(integrationEvent.GetType())]);
+        return JsonSerializer.Serialize(integrationEvent, _typesByName[GetTypeName(integrationEvent.GetType())]);
     }
 
-    public static bool IsKnownType(string typeName) => TypesByName.ContainsKey(typeName);
+    public static bool IsKnownType(string typeName) => _typesByName.ContainsKey(typeName);
 
     // Throws JsonException when the payload does not match the contract for a known type.
     public static IIntegrationEvent Deserialize(string typeName, ReadOnlySpan<byte> payload)
     {
-        if (!TypesByName.TryGetValue(typeName, out var typeInfo))
+        if (!_typesByName.TryGetValue(typeName, out var typeInfo))
         {
             throw new ArgumentException($"'{typeName}' is not a registered integration event.", nameof(typeName));
         }

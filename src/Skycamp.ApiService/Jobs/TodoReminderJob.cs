@@ -116,9 +116,10 @@ public sealed partial class TodoReminderJob(
 
     private async Task<List<Notification>> AddMissingAsync(List<DueTodo> batch, CancellationToken cancellationToken)
     {
+        var userIds = batch.Select(t => t.AssigneeId).Distinct().ToList();
         var sources = batch.Select(SourceOf).ToList();
         var sent = await dbContext.Notifications
-            .Where(n => sources.Contains(n.Source))
+            .Where(n => userIds.Contains(n.UserId) && sources.Contains(n.Source))
             .Select(n => new { n.UserId, n.Source })
             .ToHashSetAsync(cancellationToken);
         var now = timeProvider.GetUtcNow().UtcDateTime;

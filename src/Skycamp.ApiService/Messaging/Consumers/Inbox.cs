@@ -1,4 +1,3 @@
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Messaging;
@@ -7,9 +6,6 @@ namespace Skycamp.ApiService.Messaging;
 
 public static class Inbox
 {
-    private const int UniqueConstraintViolation = 2627;
-    private const int UniqueIndexViolation = 2601;
-
     public static Task<bool> IsAppliedAsync(this ApplicationDbContext dbContext, Guid eventId, string consumer, CancellationToken cancellationToken)
     {
         return dbContext.InboxMessages.AsNoTracking()
@@ -28,7 +24,7 @@ public static class Inbox
 
             return true;
         }
-        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
         {
             // Any other unique violation is a real failure.
             if (!await dbContext.IsAppliedAsync(eventId, consumer, cancellationToken))
@@ -39,7 +35,4 @@ public static class Inbox
             return false;
         }
     }
-
-    private static bool IsUniqueViolation(DbUpdateException exception) =>
-        exception.InnerException is SqlException { Number: UniqueConstraintViolation or UniqueIndexViolation };
 }

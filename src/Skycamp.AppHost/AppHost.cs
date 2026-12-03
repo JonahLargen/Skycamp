@@ -1,9 +1,7 @@
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
 using Skycamp.AppHost;
 
 var builder = DistributedApplication.CreateBuilder(args);
-var isDevelopment = builder.Environment.IsDevelopment();
 
 // Containers live as long as the AppHost and data lives in volumes. Persistent containers are not proxied, so on hosts
 // that drop connections to [::1] every client that resolves localhost stalls on them.
@@ -23,7 +21,7 @@ if (persistData)
 
 var db = sql.AddDatabase("database");
 
-var serviceBus = builder.AddAzureServiceBus(isDevelopment ? "sbemulatorns" : "messaging")
+var serviceBus = builder.AddAzureServiceBus("messaging")
     .RunAsEmulator(config =>
     {
         config.WithConfiguration(node =>
