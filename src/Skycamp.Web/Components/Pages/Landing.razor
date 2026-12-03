@@ -1,0 +1,48 @@
+<PageTitle>Skycamp · Project management for small teams</PageTitle>
+
+<div class="landing">
+    <section class="hero">
+        <div class="hero-text">
+            <h1>Everyone knows what is next.</h1>
+            <p class="hero-lead">
+                Skycamp keeps projects, todos and the people behind them in one place, and shows changes as they happen.
+            </p>
+            <a class="btn btn-primary hero-action" href="/login">Sign in to Skycamp</a>
+        </div>
+
+        <div class="preview" aria-hidden="true">
+            <div class="preview-card">
+                <div class="preview-head">
+                    <strong>Website Redesign</strong>
+                    <span class="preview-chip">On track</span>
+                </div>
+                <div class="preview-bar"><span></span></div>
+                <div class="preview-todo done"><i></i>Draft new navigation</div>
+                <div class="preview-todo"><i></i>Build landing page template</div>
+                <div class="preview-todo"><i></i>Accessibility review</div>
+            </div>
+            <div class="preview-card preview-feed">
+                <Avatar Name="Bob Bennett" Size="AvatarSize.Small" />
+                <span><strong>Bob</strong> completed Audit existing pages</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="features" aria-label="What you can do">
+        <article>
+            <FluentIcon Value="@(new Icons.Regular.Size24.Folder())" Color="Color.Custom" CustomColor="currentColor" />
+            <h2>Projects with dates and progress</h2>
+            <p>See which projects are on track and which are running late, grouped by workspace.</p>
+        </article>
+        <article>
+            <FluentIcon Value="@(new Icons.Regular.Size24.TaskListSquareLtr())" Color="Color.Custom" CustomColor="currentColor" />
+            <h2>Todos with owners</h2>
+            <p>Assign work, set due dates and tick things off. Overdue items come first.</p>
+        </article>
+        <article>
+            <FluentIcon Value="@(new Icons.Regular.Size24.Pulse())" Color="Color.Custom" CustomColor="currentColor" />
+            <h2>A live feed</h2>
+            <p>Changes made by your team appear without reloading the page.</p>
+        </article>
+    </section>
+</div>

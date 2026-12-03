@@ -1,16 +1,15 @@
 @page "/projects/{projectId:guid}"
-@rendermode InteractiveServer
+@attribute [Authorize]
 
 @inject NavigationManager NavigationManager
 @inject HttpClient HttpClient
-@inject IJSRuntime JSRuntime;
 @inject ApplicationApiClient ApplicationApiClient
 @inject WorkspaceStateService WorkspaceStateService
 @inject TimeZoneService TimeZoneService
 @inject IToastService ToastService
 @inject IDialogService DialogService
 
-<PageTitle>Project</PageTitle>
+<PageTitle>@(project?.Title ?? "Project")</PageTitle>
 
 <FluentStack Orientation="Orientation.Vertical" VerticalGap="24" Style="padding: 2rem; max-width: 1400px; margin: 0 auto;">
     @if (project == null)
@@ -231,8 +230,6 @@
     {
         if (firstRender)
         {
-            await TimeZoneService.InitializeAsync();
-
             if (projectId != null)
             {
                 try
@@ -288,7 +285,6 @@
                     }
 
                     await InvokeAsync(StateHasChanged);
-                    await JSRuntime.InvokeVoidAsync("setDocumentTitle", project.Title);
                 }
                 catch (Exception ex)
                 {

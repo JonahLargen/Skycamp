@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.FluentUI.AspNetCore.Components;
+using Microsoft.Net.Http.Headers;
 using Skycamp.Web.Api;
 using Skycamp.Web.Authentication;
 using Skycamp.Web.Components;
@@ -6,8 +8,9 @@ using Skycamp.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-//General services
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<BrowserState>();
+builder.Services.AddScoped<WorkspaceContext>();
 builder.Services.AddScoped<WorkspaceStateService>();
 builder.Services.AddScoped<TimeZoneService>();
 builder.Services.AddScoped<FeedConnectionFactory>();
@@ -16,9 +19,12 @@ builder.Services.AddScoped<FeedConnectionFactory>();
 builder.AddServiceDefaults();
 builder.AddRedisOutputCache("cache");
 
-// Add services to the container.
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+    .AddInteractiveServerComponents()
+    // The state of the prerendered page reaches the circuit in a single message.
+    .AddHubOptions(options => options.MaximumReceiveMessageSize = 256 * 1024)
+    .RegisterPersistentService<BrowserState>(RenderMode.InteractiveServer)
+    .RegisterPersistentService<WorkspaceContext>(RenderMode.InteractiveServer);
 builder.Services.AddRazorPages();
 
 builder.AddSkycampAuthentication();
@@ -37,7 +43,14 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Only for page loads. A missing script or a rejected form post needs no page.
+app.UseWhen(
+    context => HttpMethods.IsGet(context.Request.Method) && AcceptsHtml(context.Request),
+    pages => pages.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
+
 app.UseHttpsRedirection();
+
+app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -55,3 +68,6 @@ app.MapRazorPages();
 app.MapDefaultEndpoints();
 
 app.Run();
+
+static bool AcceptsHtml(HttpRequest request) =>
+    request.GetTypedHeaders().Accept.Any(accept => accept.MediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase));

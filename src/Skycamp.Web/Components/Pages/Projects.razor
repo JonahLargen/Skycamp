@@ -1,5 +1,4 @@
 @page "/projects"
-@rendermode InteractiveServer
 @attribute [Authorize]
 
 @inject ApplicationApiClient ApiClient
@@ -194,8 +193,6 @@ else
             }
 
             activeWorkspace = selectedWorkspace;
-
-            await TimeZoneService.InitializeAsync();
 
             var response = await ApiClient.GetProjectsByWorkspaceIdAsync(activeWorkspace.WorkspaceId);
 

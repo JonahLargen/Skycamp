@@ -1,0 +1,5 @@
+.trace {
+    color: var(--sc-text-muted);
+    font-size: var(--sc-size-sm);
+    text-align: center;
+}

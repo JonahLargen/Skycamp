@@ -1,0 +1,21 @@
+@* Blazor toggles the classes and dispatches the events that ReconnectDialog.razor.js handles. *@
+<script type="module" src="@Assets["Components/Shell/ReconnectDialog.razor.js"]"></script>
+
+<dialog id="components-reconnect-modal" class="reconnect" aria-labelledby="reconnect-title" data-nosnippet>
+    <div class="reconnect-pulse" aria-hidden="true"></div>
+    <div role="status">
+        <p id="reconnect-title" class="reconnect-title">
+            <span class="when-retrying">Reconnecting</span>
+            <span class="when-failed">Connection lost</span>
+            <span class="when-rejected">Your session has ended</span>
+            <span class="when-paused">Paused</span>
+        </p>
+        <p class="when-retrying muted">The connection to Skycamp was interrupted. Trying again.</p>
+        <p class="when-failed muted">Skycamp could not be reached. Check your network.</p>
+        <p class="when-rejected muted">Reload the page to continue.</p>
+        <p class="when-paused muted">The page was paused while it was in the background.</p>
+    </div>
+    <button type="button" class="btn btn-primary when-failed" data-reconnect="retry">Try again</button>
+    <button type="button" class="btn btn-primary when-rejected" data-reconnect="reload">Reload</button>
+    <button type="button" class="btn btn-primary when-paused" data-reconnect="resume">Resume</button>
+</dialog>

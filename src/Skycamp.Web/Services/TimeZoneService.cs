@@ -1,63 +1,30 @@
-using Microsoft.JSInterop;
 using TimeZoneConverter;
 
 namespace Skycamp.Web.Services;
 
-public sealed class TimeZoneService : IDisposable
+public sealed class TimeZoneService(BrowserState browser, TimeProvider timeProvider)
 {
-    private readonly IJSRuntime _jsRuntime;
-    private TimeZoneInfo? _cachedTimeZone;
-    private readonly SemaphoreSlim _initializationLock = new(1, 1);
+    private TimeZoneInfo? _timeZone;
+    private string? _timeZoneId;
 
-    public TimeZoneService(IJSRuntime jsRuntime)
+    public DateOnly Today => DateOnly.FromDateTime(ConvertFromUtc(timeProvider.GetUtcNow().UtcDateTime));
+
+    public string DisplayName => Current.DisplayName;
+
+    private TimeZoneInfo Current
     {
-        _jsRuntime = jsRuntime;
-    }
-
-    public async Task InitializeAsync()
-    {
-        // If already initialized, return immediately
-        if (_cachedTimeZone != null)
-            return;
-
-        // Wait for the lock - only one caller proceeds at a time
-        await _initializationLock.WaitAsync();
-        try
+        get
         {
-            // Double-check after acquiring lock (another thread may have initialized)
-            if (_cachedTimeZone != null)
-                return;
+            if (_timeZone is null || _timeZoneId != browser.TimeZoneId)
+            {
+                _timeZoneId = browser.TimeZoneId;
+                _timeZone = _timeZoneId is not null && TZConvert.TryGetTimeZoneInfo(_timeZoneId, out var found) ? found : TimeZoneInfo.Utc;
+            }
 
-            try
-            {
-                var tzId = await _jsRuntime.InvokeAsync<string>(
-                    "eval",
-                    "Intl.DateTimeFormat().resolvedOptions().timeZone"
-                );
-                _cachedTimeZone = TZConvert.GetTimeZoneInfo(tzId);
-            }
-            catch
-            {
-                _cachedTimeZone = TimeZoneInfo.Utc;
-            }
-        }
-        finally
-        {
-            _initializationLock.Release();
+            return _timeZone;
         }
     }
 
-
-    public DateTime ConvertFromUtc(DateTime utcDateTime)
-    {
-        if (_cachedTimeZone == null)
-            return utcDateTime; // Fallback if not initialized
-
-        return TimeZoneInfo.ConvertTimeFromUtc(utcDateTime, _cachedTimeZone);
-    }
-
-    public void Dispose()
-    {
-        _initializationLock.Dispose();
-    }
+    public DateTime ConvertFromUtc(DateTime utcDateTime) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utcDateTime, DateTimeKind.Utc), Current);
 }
