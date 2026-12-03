@@ -1,6 +1,7 @@
 using Destructurama;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
@@ -25,7 +26,9 @@ public static class Extensions
         var loggerConfiguration = new LoggerConfiguration()
             .Enrich.FromLogContext()
             .Destructure.UsingAttributes()
-            .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture);
+            .WriteTo.Console(
+                outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj} {TraceId}{NewLine}{Exception}",
+                formatProvider: CultureInfo.InvariantCulture);
 
         var otlpEndpoint = builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"];
 
@@ -79,7 +82,9 @@ public static class Extensions
             })
             .WithTracing(tracing =>
             {
-                tracing.AddSource(builder.Environment.ApplicationName)
+                // A caller's decision wins, so that a trace is either complete or absent.
+                tracing.SetSampler(new ParentBasedSampler(new TraceIdRatioBasedSampler(GetSampleRatio(builder))))
+                    .AddSource(builder.Environment.ApplicationName)
                     .AddAspNetCoreInstrumentation(tracing =>
                         // Exclude health check requests from tracing
                         tracing.Filter = context =>
@@ -88,12 +93,23 @@ public static class Extensions
                     )
                     // Uncomment the following line to enable gRPC instrumentation (requires the OpenTelemetry.Instrumentation.GrpcNetClient package)
                     //.AddGrpcClientInstrumentation()
-                    .AddHttpClientInstrumentation();
+                    .AddHttpClientInstrumentation()
+                    // Covers EF Core as well.
+                    .AddSqlClientInstrumentation();
             });
 
         builder.AddOpenTelemetryExporters();
 
         return builder;
+    }
+
+    private static double GetSampleRatio(IHostApplicationBuilder builder)
+    {
+        var ratio = builder.Configuration.GetValue("Telemetry:TraceSampleRatio", 1.0);
+
+        return ratio is >= 0 and <= 1
+            ? ratio
+            : throw new InvalidOperationException("Telemetry:TraceSampleRatio must be between 0 and 1.");
     }
 
     private static TBuilder AddOpenTelemetryExporters<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
@@ -126,19 +142,15 @@ public static class Extensions
 
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
-        // Adding health checks endpoints to applications in non-development environments has security implications.
-        // See https://aka.ms/dotnet/aspire/healthchecks for details before enabling these endpoints in non-development environments.
-        if (app.Environment.IsDevelopment())
-        {
-            // All health checks must pass for app to be considered ready to accept traffic after starting
-            app.MapHealthChecks(HealthEndpointPath);
+        // Orchestrators probe these in every environment. The response is the overall status and nothing else.
+        // Readiness: all checks, so that traffic stays away while a dependency the service cannot do without is down.
+        app.MapHealthChecks(HealthEndpointPath).AllowAnonymous();
 
-            // Only health checks tagged with the "live" tag must pass for app to be considered alive
-            app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
-            {
-                Predicate = r => r.Tags.Contains("live")
-            });
-        }
+        // Liveness: the process itself only. Restarting it does not bring back a dependency.
+        app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
+        {
+            Predicate = r => r.Tags.Contains("live")
+        }).AllowAnonymous();
 
         return app;
     }

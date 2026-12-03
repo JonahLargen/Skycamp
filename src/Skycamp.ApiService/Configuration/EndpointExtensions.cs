@@ -5,6 +5,7 @@ using Skycamp.ApiService.Common.Cqrs;
 using Skycamp.ApiService.Common.Errors;
 using Skycamp.ApiService.Common.Paging;
 using Skycamp.ApiService.Common.Security;
+using Skycamp.ApiService.Common.Tracing;
 
 namespace Skycamp.ApiService.Configuration;
 
@@ -36,6 +37,8 @@ public static class EndpointExtensions
             });
 
         services.AddValidatorsFromAssemblyContaining<Program>(ServiceLifetime.Singleton);
+
+        services.AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(TelemetryConstants.MeterName));
 
         services.AddCommandMiddleware(c =>
         {

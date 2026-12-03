@@ -29,6 +29,9 @@ public sealed class JoinAllAccessProjectCommandHandler(ApplicationDbContext dbCo
 {
     public async Task ExecuteAsync(JoinAllAccessProjectCommand command, CancellationToken ct = default)
     {
+        // Keeps the member from being removed from the workspace until this is committed.
+        await dbContext.LockWorkspaceMembersAsync(command.WorkspaceId, ct);
+
         // A project that the caller can see without being a member is an all-access project of their workspace.
         var (project, role, user) = await access.RequireVisibleProjectAsync(command.WorkspaceId, command.ProjectId, ct);
 

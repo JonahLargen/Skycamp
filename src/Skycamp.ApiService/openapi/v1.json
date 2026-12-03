@@ -1,0 +1,3156 @@
+{
+  "components": {
+    "schemas": {
+      "AddProjectUserRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "roleName": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "roleName"
+        ],
+        "type": "object"
+      },
+      "AddWorkspaceUserRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "roleName": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "roleName"
+        ],
+        "type": "object"
+      },
+      "ArchiveProjectResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "isArchived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isArchived"
+        ],
+        "type": "object"
+      },
+      "CreateProjectRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "nullable": true,
+            "type": "string"
+          },
+          "isAllAccess": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CreateProjectResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "guid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "CreateTodoRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dueDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "nullable": true,
+            "type": "string"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "primaryAssigneeId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CreateTodoResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "guid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "CreateWorkspaceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "CreateWorkspaceResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "guid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "DeleteProjectDatesRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "ifMatch": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DeleteProjectRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "ifMatch": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DeleteTodoRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "ifMatch": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DeleteTodoResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success"
+        ],
+        "type": "object"
+      },
+      "DeleteWorkspaceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "ifMatch": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GetAllAccessProjectsRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "GetAllAccessProjectsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/GetAllAccessProjectsResponseProject"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "GetAllAccessProjectsResponseProject": {
+        "additionalProperties": false,
+        "properties": {
+          "archivedUtc": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "createdUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "guid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "progress": {
+            "format": "decimal",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "GetProjectActivitiesRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "GetProjectActivitiesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/GetProjectActivitiesResponseActivity"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GetProjectActivitiesResponseActivity": {
+        "additionalProperties": false,
+        "properties": {
+          "activityType": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "format": "guid",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "userAvatar": {
+            "nullable": true,
+            "type": "string"
+          },
+          "userName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "userName",
+          "description",
+          "activityType"
+        ],
+        "type": "object"
+      },
+      "GetProjectByIdRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "GetProjectByIdResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "archivedUtc": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "createUserDisplayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createUserId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "endDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "guid",
+            "type": "string"
+          },
+          "isAllAccess": {
+            "type": "boolean"
+          },
+          "lastUpdatedUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "progress": {
+            "format": "decimal",
+            "type": "number"
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "startDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/GetProjectByIdResponseUser"
+            },
+            "type": "array"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "name",
+          "roleName",
+          "isAllAccess",
+          "progress"
+        ],
+        "type": "object"
+      },
+      "GetProjectByIdResponseUser": {
+        "additionalProperties": false,
+        "properties": {
+          "avatarUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "userName": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "roleName"
+        ],
+        "type": "object"
+      },
+      "GetProjectsByWorkspaceIdRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "GetProjectsByWorkspaceIdResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/GetProjectsByWorkspaceIdResponseItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "projects"
+        ],
+        "type": "object"
+      },
+      "GetProjectsByWorkspaceIdResponseItem": {
+        "additionalProperties": false,
+        "properties": {
+          "archivedUtc": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "createUserDisplayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createUserId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "endDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "guid",
+            "type": "string"
+          },
+          "isAllAccess": {
+            "type": "boolean"
+          },
+          "isFavorite": {
+            "type": "boolean"
+          },
+          "lastUpdatedUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "progress": {
+            "format": "decimal",
+            "type": "number"
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "startDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/GetProjectsByWorkspaceIdResponseUser"
+            },
+            "type": "array"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "name",
+          "roleName",
+          "isAllAccess",
+          "progress",
+          "users"
+        ],
+        "type": "object"
+      },
+      "GetProjectsByWorkspaceIdResponseUser": {
+        "additionalProperties": false,
+        "properties": {
+          "avatarUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "userName": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "roleName"
+        ],
+        "type": "object"
+      },
+      "GetTodosByProjectRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "GetTodosByProjectResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          },
+          "todos": {
+            "items": {
+              "$ref": "#/components/schemas/GetTodosByProjectResponseTodo"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "GetTodosByProjectResponseTodo": {
+        "additionalProperties": false,
+        "properties": {
+          "completedUtc": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "createUserDisplayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createUserId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dueDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "guid",
+            "type": "string"
+          },
+          "isCompleted": {
+            "type": "boolean"
+          },
+          "lastUpdatedUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "primaryAssigneeAvatarUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "primaryAssigneeDisplayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "primaryAssigneeId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "text",
+          "isCompleted"
+        ],
+        "type": "object"
+      },
+      "GetUserByIdRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "GetUserByIdResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "avatarUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "userName": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "GetWorkspaceUsersRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "GetWorkspaceUsersResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/GetWorkspaceUsersResponseUser"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "GetWorkspaceUsersResponseUser": {
+        "additionalProperties": false,
+        "properties": {
+          "avatarUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "joinedUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "userName": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "roleName"
+        ],
+        "type": "object"
+      },
+      "GetWorkspacesByIdResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "workspaces": {
+            "items": {
+              "$ref": "#/components/schemas/GetWorkspacesByIdResponseItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "workspaces"
+        ],
+        "type": "object"
+      },
+      "GetWorkspacesByIdResponseItem": {
+        "additionalProperties": false,
+        "properties": {
+          "createUserDisplayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createUserId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "guid",
+            "type": "string"
+          },
+          "lastUpdatedUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "memberCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "name",
+          "roleName"
+        ],
+        "type": "object"
+      },
+      "ProblemDetails": {
+        "additionalProperties": false,
+        "description": "RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\napp.UseFastEndpoints(c =\u003E c.Errors.UseProblemDetails())",
+        "properties": {
+          "detail": {
+            "description": "the details of the error",
+            "nullable": true,
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemDetails_Error"
+            },
+            "type": "array"
+          },
+          "instance": {
+            "default": "/api/route",
+            "type": "string"
+          },
+          "status": {
+            "default": 400,
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "default": "One or more validation errors occurred.",
+            "type": "string"
+          },
+          "traceId": {
+            "default": "0HMPNHL0JHL76:00000001",
+            "type": "string"
+          },
+          "type": {
+            "default": "https://www.rfc-editor.org/rfc/rfc7231#section-6.5.1",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProblemDetails_Error": {
+        "additionalProperties": false,
+        "description": "the error details object",
+        "properties": {
+          "code": {
+            "description": "the code of the error",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "default": "Error or field name",
+            "description": "the name of the error or property of the dto that caused the error",
+            "type": "string"
+          },
+          "reason": {
+            "default": "Error reason",
+            "description": "the reason for the error",
+            "type": "string"
+          },
+          "severity": {
+            "description": "the severity of the error",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProjectSort": {
+        "description": "",
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "type": "integer",
+        "x-enumNames": [
+          "Default",
+          "Name",
+          "Created",
+          "LastUpdated",
+          "EndDate"
+        ]
+      },
+      "ProjectSortOrder": {
+        "description": "",
+        "enum": [
+          0,
+          1
+        ],
+        "type": "integer",
+        "x-enumNames": [
+          "Asc",
+          "Desc"
+        ]
+      },
+      "ProjectStatus": {
+        "description": "",
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "x-enumNames": [
+          "All",
+          "Active",
+          "Archived"
+        ]
+      },
+      "RemoveProjectUserRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "RemoveWorkspaceUserRequest": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "SortOrder": {
+        "description": "",
+        "enum": [
+          0,
+          1
+        ],
+        "type": "integer",
+        "x-enumNames": [
+          "Asc",
+          "Desc"
+        ]
+      },
+      "TodoSort": {
+        "description": "",
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "type": "integer",
+        "x-enumNames": [
+          "Status",
+          "Text",
+          "DueDate",
+          "Created"
+        ]
+      },
+      "TodoStatus": {
+        "description": "",
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "x-enumNames": [
+          "All",
+          "Open",
+          "Completed"
+        ]
+      },
+      "ToggleProjectFavoriteResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "isFavorite": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isFavorite"
+        ],
+        "type": "object"
+      },
+      "ToggleTodoCompleteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "ifMatch": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ToggleTodoCompleteResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "isCompleted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isCompleted"
+        ],
+        "type": "object"
+      },
+      "UnarchiveProjectResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "isArchived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isArchived"
+        ],
+        "type": "object"
+      },
+      "UpdateProjectDatesRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "endDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "ifMatch": {
+            "nullable": true,
+            "type": "string"
+          },
+          "startDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateProjectProgressRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "ifMatch": {
+            "nullable": true,
+            "type": "string"
+          },
+          "progress": {
+            "format": "decimal",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateProjectRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "ifMatch": {
+            "nullable": true,
+            "type": "string"
+          },
+          "isAllAccess": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateProjectUserRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "roleName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "roleName"
+        ],
+        "type": "object"
+      },
+      "UpdateTodoRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dueDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "ifMatch": {
+            "nullable": true,
+            "type": "string"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "primaryAssigneeId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateTodoResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success"
+        ],
+        "type": "object"
+      },
+      "UpdateWorkspaceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "ifMatch": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateWorkspaceUserRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "roleName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "roleName"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "JWTBearerAuth": {
+        "bearerFormat": "JWT",
+        "description": "Enter a JWT token to authorize the requests...",
+        "scheme": "Bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "Skycamp API v1",
+    "version": "v1"
+  },
+  "openapi": "3.0.0",
+  "paths": {
+    "/projectmanagement/projects/{projectId}/activities/v1": {
+      "get": {
+        "description": "Retrieves the activities of a project, latest first, one page at a time.",
+        "operationId": "GetProjectActivitiesV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "format": "int32",
+              "nullable": true,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetProjectActivitiesResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Get project activities",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/v1": {
+      "get": {
+        "description": "Retrieves all workspaces accessible to the user.",
+        "operationId": "GetWorkspacesV1",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWorkspacesByIdResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Get all workspaces",
+        "tags": [
+          "Projectmanagement"
+        ]
+      },
+      "post": {
+        "description": "Creates a new workspace in the system.",
+        "operationId": "CreateWorkspaceV1",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-Key",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWorkspaceRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "CreateWorkspaceRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateWorkspaceResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Create a new workspace",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/{WorkspaceId}/projects/{ProjectId}/archive/v1": {
+      "post": {
+        "description": "Archives an existing project in the system.",
+        "operationId": "ArchiveProjectV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchiveProjectResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Archive a project",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/{WorkspaceId}/projects/{ProjectId}/join/v1": {
+      "post": {
+        "description": "Adds the current user to an all-access project as a Viewer. User must be a workspace member.",
+        "operationId": "JoinAllAccessProjectV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Joins an all-access project.",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/{WorkspaceId}/projects/{ProjectId}/toggle-favorite/v1": {
+      "post": {
+        "description": "Toggles a project as favorite or unfavorite for the current user.",
+        "operationId": "ToggleProjectFavoriteV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToggleProjectFavoriteResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Toggles a project as favorite.",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/{WorkspaceId}/projects/{ProjectId}/unarchive/v1": {
+      "post": {
+        "description": "Unarchives an existing project in the system.",
+        "operationId": "UnarchiveProjectV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnarchiveProjectResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Unarchives a project.",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/{id}/v1": {
+      "delete": {
+        "description": "Deletes an existing workspace in the system.",
+        "operationId": "DeleteWorkspaceV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-Match",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteWorkspaceRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "DeleteWorkspaceRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "412": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Delete an existing workspace",
+        "tags": [
+          "Projectmanagement"
+        ]
+      },
+      "put": {
+        "description": "Edits an existing workspace in the system.",
+        "operationId": "UpdateWorkspaceV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-Match",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkspaceRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "UpdateWorkspaceRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "412": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Edit an existing workspace",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/{workspaceId}/all-access-projects/v1": {
+      "get": {
+        "description": "Retrieves all projects marked as all-access in the workspace that the user is not already a member of.",
+        "operationId": "GetAllAccessProjectsV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetAllAccessProjectsResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Gets all-access projects in a workspace that the user can join.",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/{workspaceId}/projects/v1": {
+      "get": {
+        "description": "Retrieves all projects within a specific workspace.",
+        "operationId": "GetProjectsByWorkspaceIdV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProjectStatus"
+                }
+              ],
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "isFavorite",
+            "schema": {
+              "nullable": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProjectSort"
+                }
+              ],
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ProjectSortOrder"
+                }
+              ],
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetProjectsByWorkspaceIdResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Get all projects by workspace ID",
+        "tags": [
+          "Projectmanagement"
+        ]
+      },
+      "post": {
+        "description": "Creates a new project in the system.",
+        "operationId": "CreateProjectV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-Key",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProjectRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "CreateProjectRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateProjectResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Create a new project",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/deletedates/v1": {
+      "post": {
+        "description": "Deletes the dates of a project in a specific workspace.",
+        "operationId": "DeleteProjectDatesV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-Match",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteProjectDatesRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "DeleteProjectDatesRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "412": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Deletes the dates of a project.",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/updatedates/v1": {
+      "post": {
+        "description": "Updates the dates of a project in a specific workspace.",
+        "operationId": "UpdateProjectDatesV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-Match",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectDatesRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "UpdateProjectDatesRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "412": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Updates the dates of a project.",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/updateprogress/v1": {
+      "post": {
+        "description": "Updates the progress of a project in a specific workspace.",
+        "operationId": "UpdateProjectProgressV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-Match",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectProgressRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "UpdateProjectProgressRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "412": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Updates the progres of a project.",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/users/v1": {
+      "post": {
+        "description": "Adds a workspace user to a project with the specified role. Requires Owner or Admin role on the project.",
+        "operationId": "AddProjectUserV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddProjectUserRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "AddProjectUserRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Adds a user to a project.",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/v1": {
+      "delete": {
+        "description": "Removes a user from a project. Requires Owner or Admin role. Admins cannot remove Owners.",
+        "operationId": "RemoveProjectUserV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Removes a user from a project.",
+        "tags": [
+          "Projectmanagement"
+        ]
+      },
+      "put": {
+        "description": "Updates a project user\u0027s role. Requires Owner or Admin role. Admins cannot modify Owners.",
+        "operationId": "UpdateProjectUserV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectUserRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "UpdateProjectUserRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Updates a user\u0027s role in a project.",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/v1": {
+      "delete": {
+        "description": "Deletes an existing project in the system.",
+        "operationId": "DeleteProjectV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-Match",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteProjectRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "DeleteProjectRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "412": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Delete an existing project",
+        "tags": [
+          "Projectmanagement"
+        ]
+      },
+      "get": {
+        "description": "Retrieves the details of a specific project within a workspace using the project ID.",
+        "operationId": "GetProjectByIdV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetProjectByIdResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Gets a project by project ID.",
+        "tags": [
+          "Projectmanagement"
+        ]
+      },
+      "put": {
+        "description": "Updates an existing project in the system.",
+        "operationId": "UpdateProjectV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-Match",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "UpdateProjectRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "412": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Update an existing project",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/{workspaceId}/users/v1": {
+      "get": {
+        "description": "Retrieves the list of all users and their roles within a workspace.",
+        "operationId": "GetWorkspaceUsersV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWorkspaceUsersResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Gets all users in a workspace.",
+        "tags": [
+          "Projectmanagement"
+        ]
+      },
+      "post": {
+        "description": "Adds a user to a workspace with the specified role. Requires Owner or Admin role.",
+        "operationId": "AddWorkspaceUserV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddWorkspaceUserRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "AddWorkspaceUserRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Adds a user to a workspace.",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/projectmanagement/workspaces/{workspaceId}/users/{userId}/v1": {
+      "delete": {
+        "description": "Removes a user from a workspace and all associated projects. Requires Owner or Admin role. Admins cannot remove Owners.",
+        "operationId": "RemoveWorkspaceUserV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Removes a user from a workspace.",
+        "tags": [
+          "Projectmanagement"
+        ]
+      },
+      "put": {
+        "description": "Updates a workspace user\u0027s role. Requires Owner or Admin role. Admins cannot modify Owners.",
+        "operationId": "UpdateWorkspaceUserV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkspaceUserRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "UpdateWorkspaceUserRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Updates a user\u0027s role in a workspace.",
+        "tags": [
+          "Projectmanagement"
+        ]
+      }
+    },
+    "/todomanagement/projects/{projectId}/todos/v1": {
+      "get": {
+        "description": "Retrieves the todos of a project one page at a time. Undated todos sort after dated ones.",
+        "operationId": "GetTodosByProjectV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TodoStatus"
+                }
+              ],
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "assigneeId",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dueFrom",
+            "schema": {
+              "format": "date",
+              "nullable": true,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dueTo",
+            "schema": {
+              "format": "date",
+              "nullable": true,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TodoSort"
+                }
+              ],
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SortOrder"
+                }
+              ],
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "format": "int32",
+              "nullable": true,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetTodosByProjectResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Get todos by project",
+        "tags": [
+          "Todomanagement"
+        ]
+      },
+      "post": {
+        "description": "Creates a new todo item in the project.",
+        "operationId": "CreateTodoV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-Key",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTodoRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "CreateTodoRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateTodoResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Create a new todo",
+        "tags": [
+          "Todomanagement"
+        ]
+      }
+    },
+    "/todomanagement/todos/{todoId}/toggle-complete/v1": {
+      "post": {
+        "description": "Toggles the completion status of a todo item.",
+        "operationId": "ToggleTodoCompleteV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "todoId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-Match",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/ToggleTodoCompleteRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "ToggleTodoCompleteRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToggleTodoCompleteResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "412": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Toggle todo completion",
+        "tags": [
+          "Todomanagement"
+        ]
+      }
+    },
+    "/todomanagement/todos/{todoId}/v1": {
+      "delete": {
+        "description": "Deletes an existing todo item.",
+        "operationId": "DeleteTodoV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "todoId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-Match",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteTodoRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "DeleteTodoRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteTodoResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "412": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Delete a todo",
+        "tags": [
+          "Todomanagement"
+        ]
+      },
+      "put": {
+        "description": "Updates an existing todo item.",
+        "operationId": "UpdateTodoV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "todoId",
+            "required": true,
+            "schema": {
+              "format": "guid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-Match",
+            "schema": {
+              "nullable": true,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTodoRequest"
+              }
+            }
+          },
+          "description": "",
+          "required": true,
+          "x-name": "UpdateTodoRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateTodoResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "412": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          },
+          "428": {
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ],
+        "summary": "Update a todo",
+        "tags": [
+          "Todomanagement"
+        ]
+      }
+    },
+    "/users/{userId}/v1": {
+      "get": {
+        "description": "Retrieves the details of a specific user using their user ID.",
+        "operationId": "GetUserByIdV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetUserByIdResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": [
+              "Admin"
+            ]
+          }
+        ],
+        "summary": "Gets a user by user ID.",
+        "tags": [
+          "Users"
+        ]
+      }
+    }
+  },
+  "x-generator": "NSwag v14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))"
+}

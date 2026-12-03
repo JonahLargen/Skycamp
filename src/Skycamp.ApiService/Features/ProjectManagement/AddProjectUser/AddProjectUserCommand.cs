@@ -39,6 +39,9 @@ public sealed class AddProjectUserCommandHandler(ApplicationDbContext dbContext,
 {
     public async Task ExecuteAsync(AddProjectUserCommand command, CancellationToken ct = default)
     {
+        // Keeps the member from being removed from the workspace until this is committed.
+        await dbContext.LockWorkspaceMembersAsync(command.WorkspaceId, ct);
+
         var (project, role, _) = await access.RequireProjectAsync(command.WorkspaceId, command.ProjectId, Permission.ManageProjectMembers, ct);
         var newRole = Enum.Parse<Role>(command.RoleName);
 

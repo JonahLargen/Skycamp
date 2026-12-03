@@ -20,6 +20,7 @@
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
     <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="Testcontainers.Redis" />
     <PackageReference Include="Testcontainers.ServiceBus" />
     <PackageReference Include="xunit.v3.mtp-v2" />
   </ItemGroup>

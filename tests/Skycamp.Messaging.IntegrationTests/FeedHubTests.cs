@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Skycamp.ApiService.Configuration;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Identity;
 using Skycamp.ApiService.Hubs;
@@ -24,25 +25,34 @@ namespace Skycamp.Messaging.IntegrationTests;
 public sealed class FeedHubTests(ContainersFixture containers) : DatabaseTest(containers)
 {
     private WebApplication _app = null!;
+    private WebApplication _replica = null!;
 
     public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
 
+        _app = await StartAsync();
+        _replica = await StartAsync();
+    }
+
+    private async Task<WebApplication> StartAsync()
+    {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(ConnectionString));
-        builder.Services.AddSignalR();
+        builder.Services.AddFeedHub(Containers.RedisConnectionString);
         builder.Services.AddAuthorization();
         builder.Services.AddAuthentication("test").AddScheme<AuthenticationSchemeOptions, BearerIsUserName>("test", null);
         builder.Services.AddScoped<FeedBroadcaster>();
 
-        _app = builder.Build();
-        _app.UseAuthentication();
-        _app.UseAuthorization();
-        _app.MapHub<FeedHub>("/hubs/feed");
-        await _app.StartAsync(Cancellation);
+        var app = builder.Build();
+        app.UseAuthentication();
+        app.UseAuthorization();
+        app.MapHub<FeedHub>("/hubs/feed");
+        await app.StartAsync(Cancellation);
+
+        return app;
     }
 
     [Fact]
@@ -145,8 +155,25 @@ public sealed class FeedHubTests(ContainersFixture containers) : DatabaseTest(co
         Assert.Equal(created.EventId, (await client.ReceiveAsync()).EventId);
     }
 
+    [Fact]
+    public async Task Event_reaches_connections_on_another_replica()
+    {
+        var (_, project, _) = await ArrangeAsync();
+        await using var local = await ConnectAsync("owner");
+        await using var remote = await ConnectAsync("member", _replica);
+        await local.Connection.InvokeAsync("JoinProject", project.Id, Cancellation);
+        await remote.Connection.InvokeAsync("JoinProject", project.Id, Cancellation);
+        var expected = TestEvents.TodoCreated(project.Id, workspaceId: project.WorkspaceId);
+
+        await BroadcastAsync(expected);
+
+        Assert.Equal(expected.EventId, (await local.ReceiveAsync()).EventId);
+        Assert.Equal(expected.EventId, (await remote.ReceiveAsync()).EventId);
+    }
+
     public override async ValueTask DisposeAsync()
     {
+        await _replica.DisposeAsync();
         await _app.DisposeAsync();
         await base.DisposeAsync();
     }
@@ -166,13 +193,13 @@ public sealed class FeedHubTests(ContainersFixture containers) : DatabaseTest(co
         await scope.ServiceProvider.GetRequiredService<FeedBroadcaster>().HandleAsync(integrationEvent, Cancellation);
     }
 
-    private HubConnection CreateConnection(string? userName) => new HubConnectionBuilder()
-        .WithUrl($"{_app.Urls.Single()}/hubs/feed", options => options.AccessTokenProvider = () => Task.FromResult(userName))
+    private HubConnection CreateConnection(string? userName, WebApplication? app = null) => new HubConnectionBuilder()
+        .WithUrl($"{(app ?? _app).Urls.Single()}/hubs/feed", options => options.AccessTokenProvider = () => Task.FromResult(userName))
         .Build();
 
-    private async Task<FeedClient> ConnectAsync(string userName)
+    private async Task<FeedClient> ConnectAsync(string userName, WebApplication? app = null)
     {
-        var client = new FeedClient(CreateConnection(userName));
+        var client = new FeedClient(CreateConnection(userName, app));
         await client.Connection.StartAsync(Cancellation);
 
         return client;
