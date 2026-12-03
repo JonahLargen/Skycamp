@@ -11,11 +11,15 @@ using Skycamp.ApiService.IntegrationTests.Infrastructure;
 using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Skycamp.ApiService.IntegrationTests;
 
 public sealed class OperationsTests(ApiFixture fixture) : ApiTest(fixture)
 {
+    private static readonly JsonSerializerOptions _indented = new() { WriteIndented = true };
+
     private const string WorkspacesPath = "/projectmanagement/workspaces/v1";
 
     [Fact]
@@ -161,7 +165,7 @@ public sealed class OperationsTests(ApiFixture fixture) : ApiTest(fixture)
         var root = FindRepositoryRoot();
         var committed = Path.Combine(root, "src", "Skycamp.ApiService", "openapi", "v1.json");
         var document = await Fixture.Factory.Services.GetRequiredService<IOpenApiDocumentGenerator>().GenerateAsync("v1");
-        var generated = document.ToJson().ReplaceLineEndings("\n") + "\n";
+        var generated = Canonicalize(JsonNode.Parse(document.ToJson())!)!.ToJsonString(_indented).ReplaceLineEndings("\n") + "\n";
 
         // CI uploads this folder.
         var output = Directory.CreateDirectory(Path.Combine(root, "artifacts", "openapi"));
@@ -173,8 +177,19 @@ public sealed class OperationsTests(ApiFixture fixture) : ApiTest(fixture)
         }
 
         var expected = (await File.ReadAllTextAsync(committed, Ct)).ReplaceLineEndings("\n");
-        Assert.True(expected == generated, $"{committed} is out of date. Run this test with SKYCAMP_UPDATE_OPENAPI=1.");
+        var difference = generated.Split('\n').Zip(expected.Split('\n')).FirstOrDefault(p => p.First != p.Second);
+        Assert.True(
+            expected == generated,
+            $"{committed} is out of date, starting with '{difference.First}' instead of '{difference.Second}'. Run this test with SKYCAMP_UPDATE_OPENAPI=1.");
     }
+
+    // The order in which the generator finds endpoints and types differs between platforms.
+    private static JsonNode? Canonicalize(JsonNode? node) => node switch
+    {
+        JsonObject o => new JsonObject(o.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => KeyValuePair.Create(p.Key, Canonicalize(p.Value)))),
+        JsonArray a => new JsonArray([.. a.Select(Canonicalize)]),
+        _ => node?.DeepClone()
+    };
 
     // The removal starts between a handler's checks and its save, and has to wait for it.
     [Theory]
