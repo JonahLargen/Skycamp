@@ -15,7 +15,7 @@ public static class BackgroundJobExtensions
             .UseSimpleAssemblyNameTypeSerializer()
             .UseRecommendedSerializerSettings()
             .UseSqlServerStorage(builder.Configuration.GetConnectionString("sqldb")));
-        builder.Services.AddHangfireServer();
+        builder.Services.AddHangfireServer(ConfigureServer);
 
         var hasSignIn = builder.AddDashboardSignIn(OperationsExtensions.DashboardPath);
 
@@ -32,6 +32,9 @@ public static class BackgroundJobExtensions
 
         return builder;
     }
+
+    // Recurring jobs cannot run more often than the scheduler looks for them, and the outbox is swept every 5 seconds.
+    public static void ConfigureServer(BackgroundJobServerOptions options) => options.SchedulePollingInterval = TimeSpan.FromSeconds(5);
 
     public static IHostApplicationBuilder AddMessaging(this IHostApplicationBuilder builder)
     {
