@@ -9,7 +9,7 @@ namespace Skycamp.Web.Services;
 
 public static class SecurityHeaders
 {
-    // Runs first, and sets the headers when the response starts because error handling clears earlier ones.
+    // Runs before anything that could respond, and sets the headers when the response starts because error handling clears earlier ones.
     public static WebApplication UseSecurityHeaders(this WebApplication app)
     {
         var authority = app.Services.GetRequiredService<IOptions<IdentityProviderOptions>>().Value.Authority;
