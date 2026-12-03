@@ -28,7 +28,7 @@ public sealed class AppModelTests(AppHostFixture fixture)
         Assert.Equal("outbox", topic.Name);
         Assert.Equal("sbemulatorns", topic.Parent.Name);
         Assert.All(subscriptions, s => Assert.Same(topic, s.Parent));
-        Assert.Equal(["outbox-subscription-activity", "outbox-subscription-feed"], subscriptions.Select(s => s.Name).Order());
+        Assert.Equal(["outbox-subscription-activity", "outbox-subscription-feed", "outbox-subscription-notifications"], subscriptions.Select(s => s.Name).Order());
         Assert.All(subscriptions, s => Assert.True(s.RequiresSession));
     }
 

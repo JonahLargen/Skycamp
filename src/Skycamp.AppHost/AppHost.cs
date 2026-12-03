@@ -62,6 +62,13 @@ outboxTopic.AddServiceBusSubscription("outbox-subscription-activity")
         subscription.MaxDeliveryCount = 10;
         subscription.DeadLetteringOnMessageExpiration = true;
     });
+outboxTopic.AddServiceBusSubscription("outbox-subscription-notifications")
+    .WithProperties(subscription =>
+    {
+        subscription.RequiresSession = true;
+        subscription.MaxDeliveryCount = 10;
+        subscription.DeadLetteringOnMessageExpiration = true;
+    });
 
 var webClientSecret = builder.AddParameter("web-client-secret", GeneratedSecret(), secret: true, persist: true);
 var userSyncClientSecret = builder.AddParameter("user-sync-client-secret", GeneratedSecret(), secret: true, persist: true);
@@ -84,7 +91,10 @@ var apiService = builder.AddProject<Projects.Skycamp_ApiService>("apiservice")
     .WaitFor(keycloak)
     .WithHttpHealthCheck("/health")
     .WithEnvironment("Authentication__Authority", authority)
-    .WithEnvironment("Authentication__Audience", KeycloakExtensions.ApiAudience);
+    .WithEnvironment("Authentication__Audience", KeycloakExtensions.ApiAudience)
+    .WithEnvironment("DashboardSignIn__ClientId", KeycloakExtensions.DashboardClientId);
+
+apiService.WithUrl($"{apiService.GetBrowserEndpoint()}/hangfire", "Hangfire");
 
 var web = builder.AddProject<Projects.Skycamp_Web>("webfrontend")
     .WithExternalHttpEndpoints()
@@ -109,7 +119,8 @@ if (builder.ExecutionContext.IsRunMode)
     web.WithEnvironment("Authentication__RequireHttpsMetadata", "false");
 }
 
-keycloak.WithWebClient(web);
+keycloak.WithClientUrl("SKYCAMP_WEB_URL", web);
+keycloak.WithClientUrl("SKYCAMP_API_URL", apiService);
 
 builder.Build().Run();
 

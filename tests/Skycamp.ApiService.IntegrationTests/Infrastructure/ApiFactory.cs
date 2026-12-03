@@ -36,6 +36,7 @@ public sealed class ApiFactory(string connectionString, string redis, Action<ISe
 
         builder.UseSetting("ConnectionStrings:sqldb", connectionString);
         builder.UseSetting("ConnectionStrings:cache", redis);
+        builder.UseSetting("DataProtection:CertificatePath", TestCertificate.Path);
         // The tests send far more than one user would.
         builder.UseSetting("Operations:RateLimitBurst", "1000000");
 

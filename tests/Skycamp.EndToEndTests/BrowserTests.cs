@@ -189,6 +189,46 @@ public sealed class BrowserTests(SkycampFixture fixture) : BrowserTest(fixture)
         }
     }
 
+    [Fact]
+    public async Task Pages_send_security_headers()
+    {
+        var response = (await Page.GotoAsync("/"))!;
+
+        Assert.Contains("script-src 'self' 'sha256-", response.Headers["content-security-policy"]);
+        Assert.Equal("nosniff", response.Headers["x-content-type-options"]);
+        Assert.Equal("DENY", response.Headers["x-frame-options"]);
+    }
+
+    // Guards against a policy or a listener that never reports anything.
+    [Fact]
+    public async Task Injected_script_is_blocked_and_reported()
+    {
+        await Page.GotoAsync("/");
+
+        await Page.RunAndWaitForConsoleMessageAsync(
+            () => Page.EvaluateAsync("() => { const s = document.createElement('script'); s.textContent = 'window.injected = true'; document.body.append(s); }"),
+            new() { Predicate = message => message.Text.Contains("Content Security Policy", StringComparison.OrdinalIgnoreCase) });
+
+        Assert.False(await Page.EvaluateAsync<bool>("() => window.injected === true"));
+        Assert.NotEmpty(PolicyViolations);
+        PolicyViolations.Clear();
+    }
+
+    [Theory]
+    [InlineData("admin", 200)]
+    [InlineData("alice", 403)]
+    public async Task Job_dashboard_opens_for_admins_only(string userName, int expectedStatus)
+    {
+        await Page.GotoAsync(new Uri(Fixture.ApiAddress, "/hangfire").ToString());
+        await Page.Locator("#username").FillAsync(userName);
+        await Page.Locator("#password").FillAsync($"{userName}-dev-password");
+        var response = await Page.RunAndWaitForResponseAsync(
+            () => Page.Locator("#kc-login").ClickAsync(),
+            r => r.Url.EndsWith("/hangfire", StringComparison.Ordinal));
+
+        Assert.Equal(expectedStatus, response.Status);
+    }
+
     [Theory]
     [InlineData("https://evil.example/")]
     [InlineData("//evil.example/")]

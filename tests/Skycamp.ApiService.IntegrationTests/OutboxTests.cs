@@ -19,6 +19,9 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
         { "UpdateTodoV1", """{ "text": "Boil water", "dueDate": "2030-07-01" }""" },
         { "ToggleTodoCompleteV1", "null" },
         { "MoveTodoV1", "null" },
+        { "CreateCommentV1", "null" },
+        { "UpdateCommentV1", "null" },
+        { "DeleteCommentV1", "null" },
         { "DeleteTodoV1", "null" }
     };
 
@@ -94,6 +97,63 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal(
             ["todo.due-date-changed.v1", "todo.text-edited.v1"],
             (await GetOutboxAsync()).Select(m => m.Type).Order());
+    }
+
+    [Fact]
+    public async Task Assigning_a_todo_to_someone_else_emits_assigned()
+    {
+        await UpdateTodoAsync(new { text = World.TodoText, dueDate = World.TodoDueDate, primaryAssigneeId = World.UserId(Actor.Admin) });
+
+        var assigned = await SingleEventAsync<TodoAssignedEventV1>();
+
+        Assert.Equal(World.TodoId, assigned.TodoId);
+        Assert.Equal(World.UserId(Actor.Owner), assigned.OldAssigneeId);
+        Assert.Equal((World.UserId(Actor.Admin), "The Admin"), (assigned.AssigneeId, assigned.AssigneeDisplayName));
+    }
+
+    [Fact]
+    public async Task Keeping_the_assignee_emits_nothing()
+    {
+        await UpdateTodoAsync(new { text = World.TodoText, dueDate = World.TodoDueDate, primaryAssigneeId = World.UserId(Actor.Owner) });
+
+        Assert.Empty(await GetOutboxAsync());
+    }
+
+    [Fact]
+    public async Task Archiving_emits_archived()
+    {
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(Actor.Owner, HttpMethod.Post, $"{ProjectUrl}/archive"));
+
+        Assert.Equal(World.UserId(Actor.Owner), (await SingleEventAsync<ProjectArchivedEventV1>()).ActorUserId);
+    }
+
+    [Fact]
+    public async Task Changing_a_project_role_emits_role_changed()
+    {
+        var path = $"{ProjectUrl}/users/{World.UserId(Actor.Viewer)}";
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(Actor.Owner, HttpMethod.Put, path, new { roleName = "Viewer" }));
+        Assert.Empty(await GetOutboxAsync());
+
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(Actor.Owner, HttpMethod.Put, path, new { roleName = "Member" }));
+
+        var changed = await SingleEventAsync<ProjectRoleChangedEventV1>();
+        Assert.Equal((World.UserId(Actor.Viewer), "The Viewer"), (changed.UserId, changed.UserDisplayName));
+        Assert.Equal(("Viewer", "Member"), (changed.OldRoleName, changed.NewRoleName));
+    }
+
+    [Fact]
+    public async Task Changing_a_workspace_role_emits_role_changed()
+    {
+        var path = $"{WorkspaceUrl}/users/{World.UserId(Actor.Viewer)}";
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(Actor.Owner, HttpMethod.Put, path, new { roleName = "Viewer" }));
+        Assert.Empty(await GetOutboxAsync());
+
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(Actor.Owner, HttpMethod.Put, path, new { roleName = "Member" }));
+
+        var message = Assert.Single(await GetOutboxAsync());
+        var changed = Assert.IsType<WorkspaceRoleChangedEventV1>(IntegrationEventSerializer.Deserialize(message.Type, Encoding.UTF8.GetBytes(message.Payload)));
+        Assert.Equal((World.WorkspaceId, World.UserId(Actor.Viewer)), (changed.WorkspaceId, changed.UserId));
+        Assert.Equal(("Viewer", "Member"), (changed.OldRoleName, changed.NewRoleName));
     }
 
     [Fact]
@@ -176,7 +236,14 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
         }
 
         await AssertNothingIsWrittenWhileFailingAsync(
-            endpoint == "CreateProjectV1" ? "projectmgmt.Projects" : "projectmgmt.Todos", endpoint, body);
+            endpoint switch
+            {
+                "CreateProjectV1" => "projectmgmt.Projects",
+                "CreateCommentV1" or "UpdateCommentV1" or "DeleteCommentV1" => "projectmgmt.TodoComments",
+                _ => "projectmgmt.Todos"
+            },
+            endpoint,
+            body);
     }
 
     private async Task AssertNothingIsWrittenWhileFailingAsync(string table, string endpoint, string body)

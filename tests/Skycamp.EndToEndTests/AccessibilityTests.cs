@@ -1,13 +1,14 @@
 using Deque.AxeCore.Commons;
 using Deque.AxeCore.Playwright;
 using Microsoft.Playwright;
+using System.Text.RegularExpressions;
 using static Microsoft.Playwright.Assertions;
 
 namespace Skycamp.EndToEndTests;
 
 [Collection("Skycamp")]
 [Trait("Category", "EndToEnd")]
-public sealed class AccessibilityTests(SkycampFixture fixture) : BrowserTest(fixture)
+public sealed partial class AccessibilityTests(SkycampFixture fixture) : BrowserTest(fixture)
 {
     private static readonly AxeRunOptions _options = new()
     {
@@ -178,6 +179,9 @@ public sealed class AccessibilityTests(SkycampFixture fixture) : BrowserTest(fix
         await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "Feed" })).ToBeHiddenAsync();
     }
 
+    [GeneratedRegex("Skycamp")]
+    private static partial Regex TitlePattern();
+
     private static async Task<string> CreateSampleProjectAsync(HttpClient api)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -212,6 +216,9 @@ public sealed class AccessibilityTests(SkycampFixture fixture) : BrowserTest(fix
         await Page.GotoAsync(path);
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToBeVisibleAsync();
         await Expect(Page.GetByText("Loading", new() { Exact = true })).ToHaveCountAsync(0);
+        // Menus are enabled and the title is set again once the circuit has taken over the page.
+        await Expect(Page.Locator("[popovertarget]:disabled")).ToHaveCountAsync(0);
+        await Expect(Page).ToHaveTitleAsync(TitlePattern());
 
         Assert.True(
             await Page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= window.innerWidth"),

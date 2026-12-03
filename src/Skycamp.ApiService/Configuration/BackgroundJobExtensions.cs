@@ -16,8 +16,19 @@ public static class BackgroundJobExtensions
             .UseRecommendedSerializerSettings()
             .UseSqlServerStorage(builder.Configuration.GetConnectionString("sqldb")));
         builder.Services.AddHangfireServer();
+
+        var hasSignIn = builder.AddDashboardSignIn(OperationsExtensions.DashboardPath);
+
         builder.Services.AddAuthorizationBuilder()
-            .AddPolicy(DashboardPolicy, policy => policy.RequireRole("Admin"));
+            .AddPolicy(DashboardPolicy, policy =>
+            {
+                policy.RequireRole("Admin");
+
+                if (hasSignIn)
+                {
+                    policy.AddAuthenticationSchemes(DashboardSignInExtensions.CookieScheme);
+                }
+            });
 
         return builder;
     }
@@ -52,6 +63,16 @@ public static class BackgroundJobExtensions
             "IdempotencyCleanupJob",
             job => job.DeleteExpiredRequestsAsync(CancellationToken.None),
             Cron.Hourly());
+
+        jobs.AddOrUpdate<TodoReminderJob>(
+            "TodoReminderJob",
+            job => job.SendDueRemindersAsync(CancellationToken.None),
+            "*/15 * * * *");
+
+        jobs.AddOrUpdate<NotificationCleanupJob>(
+            "NotificationCleanupJob",
+            job => job.DeleteExpiredNotificationsAsync(CancellationToken.None),
+            Cron.Daily());
 
         return app;
     }

@@ -15,6 +15,8 @@ public abstract class BrowserTest(SkycampFixture fixture) : IAsyncLifetime
 
     protected IBrowserContext Context { get; private set; } = null!;
 
+    protected List<string> PolicyViolations { get; } = [];
+
     protected IPage Page { get; private set; } = null!;
 
     public async ValueTask InitializeAsync()
@@ -22,6 +24,15 @@ public abstract class BrowserTest(SkycampFixture fixture) : IAsyncLifetime
         Context = await Fixture.NewBrowserContextAsync();
         await Context.Tracing.StartAsync(new() { Screenshots = true, Snapshots = true });
         Page = await Context.NewPageAsync();
+        Page.Console += (_, message) =>
+        {
+            // The identity provider serves pages with a policy of its own.
+            if (message.Text.Contains("Content Security Policy", StringComparison.OrdinalIgnoreCase)
+                && Page.Url.StartsWith(Fixture.WebAddress.ToString(), StringComparison.Ordinal))
+            {
+                PolicyViolations.Add(message.Text);
+            }
+        };
     }
 
     public async ValueTask DisposeAsync()
@@ -32,6 +43,8 @@ public abstract class BrowserTest(SkycampFixture fixture) : IAsyncLifetime
         await Context.Tracing.StopAsync(new() { Path = failed ? trace : null });
         await Context.DisposeAsync();
         GC.SuppressFinalize(this);
+
+        Assert.True(PolicyViolations.Count == 0, string.Join(Environment.NewLine, PolicyViolations));
     }
 
     protected async Task SignInAsync(string userName)

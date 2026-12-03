@@ -58,6 +58,22 @@ public abstract class DatabaseTest(ContainersFixture containers) : IAsyncLifetim
         return user;
     }
 
+    // For tests that start from an older schema, which the model is ahead of.
+    protected async Task<string> AddLegacyUserAsync()
+    {
+        var id = Guid.NewGuid().ToString("N");
+
+        await using var dbContext = CreateDbContext();
+        await dbContext.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO AspNetUsers (Id, UserName, EmailConfirmed, PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnabled, AccessFailedCount, CreatedUtc)
+            VALUES ({id}, {id}, 0, 0, 0, 0, 0, SYSUTCDATETIME())
+            """,
+            Cancellation);
+
+        return id;
+    }
+
     protected async Task<Workspace> AddWorkspaceAsync(params ApplicationUser[] members)
     {
         var workspace = new Workspace { Name = "Workspace", CreateUserId = members[0].Id };

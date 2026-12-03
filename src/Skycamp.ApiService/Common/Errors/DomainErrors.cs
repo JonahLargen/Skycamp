@@ -49,6 +49,19 @@ public static class BoardErrors
     public static readonly DomainError OtherColumnRequired = new("board-other-column-required", ErrorKind.Invalid, "The todos must go to another column.");
 }
 
+public static class CommentErrors
+{
+    public static readonly DomainError NotFound = new("comment-not-found", ErrorKind.NotFound, "Comment does not exist.");
+    public static readonly DomainError NotAuthor = new("comment-not-author", ErrorKind.Forbidden, "Only the author can change a comment.");
+    public static readonly DomainError EditExpired = new("comment-edit-expired", ErrorKind.Conflict, "The comment is too old to be changed.");
+    public static readonly DomainError MentionNotMember = new("comment-mention-not-member", ErrorKind.Invalid, "Only members of the project can be mentioned.");
+}
+
+public static class NotificationErrors
+{
+    public static readonly DomainError NotFound = new("notification-not-found", ErrorKind.NotFound, "Notification does not exist.");
+}
+
 public static class VersionErrors
 {
     public static readonly DomainError Required = new("version-required", ErrorKind.PreconditionRequired, "Send the version the change is based on in If-Match.");

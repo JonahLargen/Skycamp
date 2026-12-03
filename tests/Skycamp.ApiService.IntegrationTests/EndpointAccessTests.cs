@@ -33,6 +33,8 @@ public sealed class EndpointAccessTests(ApiFixture fixture) : ApiTest(fixture)
 
     public static TheoryData<string> TodoEndpoints() => Names(e => e.HasTodo);
 
+    public static TheoryData<string> CommentEndpoints() => Names(e => e.HasComment);
+
     public static TheoryData<string> EndpointsRejectingArchivedProjects() => Names(e => e.RejectsArchived);
 
     [Fact]
@@ -153,10 +155,27 @@ public sealed class EndpointAccessTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Theory]
+    [MemberData(nameof(CommentEndpoints))]
+    public async Task Unknown_and_foreign_comments_are_not_found(string endpoint)
+    {
+        var before = await GetDatabaseStateAsync();
+
+        foreach (var id in new[] { Guid.NewGuid(), World.ForeignCommentId })
+        {
+            var response = await SendAsync(Actor.Owner, EndpointCatalog.All[endpoint], World.Own with { CommentId = id });
+
+            await AssertStatusAsync(HttpStatusCode.NotFound, response);
+            await AssertProblemAsync(response, "comment-not-found");
+        }
+
+        Assert.Equal(before, await GetDatabaseStateAsync());
+    }
+
+    [Theory]
     [MemberData(nameof(EndpointsRejectingArchivedProjects))]
     public async Task Archived_project_cannot_be_changed(string endpoint)
     {
-        var ids = World.Own with { ProjectId = World.ArchivedProjectId, TodoId = World.ArchivedTodoId };
+        var ids = World.Own with { ProjectId = World.ArchivedProjectId, TodoId = World.ArchivedTodoId, CommentId = World.ArchivedCommentId };
 
         var before = await GetDatabaseStateAsync();
 
@@ -171,7 +190,7 @@ public sealed class EndpointAccessTests(ApiFixture fixture) : ApiTest(fixture)
     [MemberData(nameof(EndpointsRejectingArchivedProjects))]
     public async Task Archived_state_is_not_revealed_to_outsiders(string endpoint)
     {
-        var ids = World.Own with { ProjectId = World.ArchivedProjectId, TodoId = World.ArchivedTodoId };
+        var ids = World.Own with { ProjectId = World.ArchivedProjectId, TodoId = World.ArchivedTodoId, CommentId = World.ArchivedCommentId };
 
         var response = await SendAsync(Actor.Outsider, EndpointCatalog.All[endpoint], ids);
 
