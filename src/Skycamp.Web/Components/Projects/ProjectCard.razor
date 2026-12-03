@@ -1,0 +1,70 @@
+@inject TimeZoneService TimeZone
+
+<article class="card project @(Project.ArchivedUtc is null ? null : "archived")">
+    <div class="project-top">
+        <HealthChip Project="Project" />
+        <div class="project-tools">
+            <AppButton Ghost="true" Class="@(Project.IsFavorite ? "favorite" : null)" aria-pressed="@(Project.IsFavorite ? "true" : "false")"
+                       Label="@($"Favorite {Project.Name}")"
+                       Icon="@(Project.IsFavorite ? new Icons.Filled.Size20.Star() : new Icons.Regular.Size20.Star())" OnClick="OnToggleFavorite" />
+            @if (Roles.CanManage(Project.RoleName))
+            {
+                <Menu Label="@($"Actions for {Project.Name}")" AlignEnd="true">
+                    <Trigger><FluentIcon Value="@(new Icons.Regular.Size20.MoreHorizontal())" Color="Color.Custom" CustomColor="currentColor" /></Trigger>
+                    <ChildContent>
+                        @if (Project.ArchivedUtc is null)
+                        {
+                            <MenuItem Icon="@(new Icons.Regular.Size16.Edit())" OnClick="OnEdit">Edit</MenuItem>
+                            <MenuItem Icon="@(new Icons.Regular.Size16.Archive())" OnClick="OnArchive">Archive</MenuItem>
+                        }
+                        else
+                        {
+                            <MenuItem Icon="@(new Icons.Regular.Size16.ArrowUndo())" OnClick="OnUnarchive">Restore</MenuItem>
+                        }
+                        <hr />
+                        <MenuItem IsDanger="true" Icon="@(new Icons.Regular.Size16.Delete())" OnClick="OnDelete">Delete</MenuItem>
+                    </ChildContent>
+                </Menu>
+            }
+        </div>
+    </div>
+
+    <h2 class="project-name"><a href="@($"/projects/{Project.Id}")">@Project.Name</a></h2>
+    <p class="project-description">@Project.Description</p>
+
+    <div class="project-progress">
+        <ProgressBar Value="Project.Progress" Label="@($"Progress of {Project.Name}")" />
+        <span>@Project.Progress.ToString("P0")</span>
+    </div>
+
+    <div class="project-bottom">
+        <AvatarStack People="Project.Users" />
+        @if (Project.EndDate is { } end)
+        {
+            <span class="project-date">
+                <FluentIcon Value="@(new Icons.Regular.Size16.CalendarLtr())" Color="Color.Custom" CustomColor="currentColor" />
+                <span><span class="visually-hidden">Ends </span>@DateText.Day(end, TimeZone.Today)</span>
+            </span>
+        }
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public ProjectItem Project { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnToggleFavorite { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnArchive { get; set; }
+
+    [Parameter]
+    public EventCallback OnUnarchive { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+}

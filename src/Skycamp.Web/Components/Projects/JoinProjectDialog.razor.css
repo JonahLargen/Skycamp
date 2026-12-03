@@ -1,0 +1,25 @@
+.join {
+    display: grid;
+    gap: var(--sc-space-3);
+    color: var(--sc-text);
+}
+
+.join-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.join-list {
+    max-height: 55vh;
+    overflow-y: auto;
+}
+
+.join-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sc-space-4);
+    padding-block: var(--sc-space-3);
+    border-top: 1px solid var(--sc-border);
+}

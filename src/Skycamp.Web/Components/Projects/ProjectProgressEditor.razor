@@ -1,0 +1,39 @@
+@inherits VersionedEditor<ProjectProgressForm>
+@implements IDialogContentComponent<ProjectProgressContent>
+@inject ProjectsApiClient Projects
+
+<DialogForm Title="Project progress" EditContext="EditContext" Error="@Error" Saving="Saving" Conflict="Conflict"
+            OnSubmit="SubmitAsync" OnResolve="ResolveAsync" OnClose="CancelAsync">
+    <FormField Id="project-progress" Label="Progress" For="() => Model.Percent">
+        <div class="slider">
+            <InputNumber @bind-Value="Model.Percent" type="range" min="0" max="100" step="5" id="@context.Input" aria-describedby="@context.Error"
+                         aria-valuetext="@($"{Model.Percent} percent")" @oninput="Preview" autofocus />
+            <output for="@context.Input">@(_preview ?? Model.Percent)%</output>
+        </div>
+    </FormField>
+</DialogForm>
+
+@code {
+    private int? _preview;
+
+    [Parameter]
+    public ProjectProgressContent Content { get; set; } = null!;
+
+    protected override void OnInitialized() => Start(ProjectProgressForm.From(Content.Project), Content.Project.Version);
+
+    private void Preview(ChangeEventArgs e) => _preview = int.TryParse(e.Value?.ToString(), out var percent) ? percent : null;
+
+    protected override Task<ApiResult> SaveAsync(ProjectProgressForm model, string? version, CancellationToken cancellationToken) =>
+        Projects.UpdateProgressAsync(Content.WorkspaceId, Content.Project.Id, version!, model.Percent / 100m, cancellationToken);
+
+    protected override async Task<ApiResult<Versioned<ProjectProgressForm>>> LoadLatestAsync(CancellationToken cancellationToken)
+    {
+        var result = await Projects.GetAsync(Content.WorkspaceId, Content.Project.Id, cancellationToken);
+        _preview = null;
+
+        return result.IsSuccess ? new Versioned<ProjectProgressForm>(ProjectProgressForm.From(result.Data), result.Data.Version) : result.Error;
+    }
+
+    protected override IReadOnlyList<ConflictField> Compare(ProjectProgressForm theirs, ProjectProgressForm mine) =>
+        [new("Progress", $"{theirs.Percent}%", $"{mine.Percent}%")];
+}

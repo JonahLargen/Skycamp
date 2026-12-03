@@ -1,0 +1,94 @@
+.project {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto auto 1fr auto auto;
+    height: 100%;
+    padding: var(--sc-space-3) var(--sc-space-5) var(--sc-space-4);
+    transition: border-color var(--sc-motion-fast), box-shadow var(--sc-motion-fast);
+}
+
+.project:hover {
+    border-color: var(--sc-border-strong);
+    box-shadow: var(--sc-shadow-2);
+}
+
+.archived {
+    background: var(--sc-surface-sunken);
+    box-shadow: none;
+}
+
+.project-top,
+.project-bottom,
+.project-progress {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sc-space-3);
+}
+
+.project-tools {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    margin-inline-end: calc(-1 * var(--sc-space-2));
+}
+
+.project-tools ::deep .favorite {
+    color: light-dark(#a35f00, var(--sc-flame));
+}
+
+.project-name {
+    margin-top: var(--sc-space-1);
+}
+
+.project-name a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* The whole card follows the link, while the buttons above it stay separate. */
+.project-name a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--sc-radius-md);
+}
+
+.project-name a:focus-visible {
+    outline: none;
+}
+
+.project-name a:focus-visible::after {
+    outline: 2px solid var(--sc-focus);
+    outline-offset: 2px;
+}
+
+.project-description {
+    display: -webkit-box;
+    min-height: 2lh;
+    margin-top: var(--sc-space-1);
+    overflow: hidden;
+    color: var(--sc-text-muted);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.project-progress {
+    margin-block: var(--sc-space-4);
+    font-size: var(--sc-size-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.project-progress ::deep .progress {
+    flex: 1;
+}
+
+.project-date {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sc-space-1);
+    color: var(--sc-text-muted);
+    font-size: var(--sc-size-sm);
+}

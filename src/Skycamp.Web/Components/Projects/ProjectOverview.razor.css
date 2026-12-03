@@ -1,0 +1,109 @@
+.overview {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--sc-space-4);
+}
+
+.overview > section:nth-child(-n + 2) {
+    align-self: stretch;
+}
+
+.panel {
+    padding: var(--sc-space-5);
+}
+
+.panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sc-space-3);
+    min-height: 2.25rem;
+    margin-bottom: var(--sc-space-3);
+}
+
+.schedule-progress {
+    display: flex;
+    align-items: center;
+    gap: var(--sc-space-4);
+}
+
+.schedule-progress ::deep .progress {
+    flex: 1;
+    height: 10px;
+}
+
+.percent {
+    font-family: var(--sc-font-display);
+    font-size: var(--sc-size-2xl);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.dates {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sc-space-3) var(--sc-space-8);
+}
+
+.dates dt {
+    color: var(--sc-text-muted);
+    font-size: var(--sc-size-sm);
+}
+
+.dates dd {
+    font-weight: 600;
+}
+
+.schedule-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--sc-space-4);
+    margin-top: var(--sc-space-4);
+}
+
+.people-list {
+    display: grid;
+    gap: var(--sc-space-3);
+}
+
+.people-list li {
+    display: flex;
+    align-items: center;
+    gap: var(--sc-space-3);
+}
+
+.person-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.next li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sc-space-3);
+    padding-block: var(--sc-space-3);
+}
+
+.next li + li,
+.recent li + li {
+    border-top: 1px solid var(--sc-border);
+}
+
+.next-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 60rem) {
+    .overview {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

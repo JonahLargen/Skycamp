@@ -1,0 +1,81 @@
+@inherits CancellableComponent
+
+<div class="toolbar">
+    <div class="segments" role="group" aria-label="Show">
+        <button type="button" aria-pressed="@(Pressed(!_showCompleted))" @onclick="() => ShowAsync(completed: false)">Open</button>
+        <button type="button" aria-pressed="@(Pressed(_showCompleted))" @onclick="() => ShowAsync(completed: true)">Completed</button>
+    </div>
+    <input type="search" class="input toolbar-search" placeholder="Search todos" aria-label="Search todos" maxlength="100"
+           value="@_search" @oninput="OnSearchAsync" />
+    <label class="check">
+        <input type="checkbox" checked="@_mineOnly" @onchange="ToggleMineAsync" />
+        <span>Assigned to me</span>
+    </label>
+    @if (CanEdit)
+    {
+        <AppButton Class="toolbar-action" Primary="true" Icon="@(new Icons.Regular.Size16.Add())" OnClick="AddAsync">Add todo</AppButton>
+    }
+</div>
+
+<p class="visually-hidden" role="status">@_announcement</p>
+
+<LoadView State="_state" OnRetry="ReloadAsync" Context="page">
+    @if (page.Todos.Count == 0)
+    {
+        @if (IsFiltered)
+        {
+            <Message Icon="@(new Icons.Regular.Size24.Search())" Title="No matching todos" Text="Try another search or filter." />
+        }
+        else if (_showCompleted)
+        {
+            <Message Icon="@(new Icons.Regular.Size24.CheckmarkCircle())" Title="Nothing completed yet" Text="Completed todos are kept here." />
+        }
+        else
+        {
+            <Message Icon="@(new Icons.Regular.Size24.TaskListSquareLtr())" Title="No open todos" Text="Add one to plan the next step of this project.">
+                @if (CanEdit)
+                {
+                    <AppButton Primary="true" OnClick="AddAsync">Add a todo</AppButton>
+                }
+            </Message>
+        }
+    }
+    else
+    {
+        @foreach (var group in TodoGroups.Group(page.Todos, TimeZone.Today))
+        {
+            <section class="group" aria-labelledby="@($"group-{group.State}")" @key="group.State">
+                <h2 id="@($"group-{group.State}")" class="group-title @group.State.ToString().ToLowerInvariant()">
+                    @group.Title <span class="group-count">@group.Todos.Count</span>
+                </h2>
+                <ul class="card todos">
+                    @foreach (var todo in group.Todos)
+                    {
+                        <li @key="todo.Id">
+                            <TodoRow Todo="todo" Disabled="@(!CanEdit || _pending.Contains(todo.Id))" OnToggle="() => ToggleAsync(todo)">
+                                <Actions>
+                                    @if (CanEdit)
+                                    {
+                                        <Menu Label="@($"Actions for {todo.Text}")" AlignEnd="true">
+                                            <Trigger><FluentIcon Value="@(new Icons.Regular.Size20.MoreHorizontal())" Color="Color.Custom" CustomColor="currentColor" /></Trigger>
+                                            <ChildContent>
+                                                <MenuItem Icon="@(new Icons.Regular.Size16.Edit())" OnClick="() => EditAsync(todo)">Edit</MenuItem>
+                                                <MenuItem IsDanger="true" Icon="@(new Icons.Regular.Size16.Delete())" OnClick="() => DeleteAsync(todo)">Delete</MenuItem>
+                                            </ChildContent>
+                                        </Menu>
+                                    }
+                                </Actions>
+                            </TodoRow>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+        @if (page.NextCursor is not null)
+        {
+            <div class="more">
+                <AppButton Busy="_loadingMore" OnClick="LoadMoreAsync">Load more</AppButton>
+            </div>
+        }
+    }
+</LoadView>

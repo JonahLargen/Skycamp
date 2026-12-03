@@ -1,0 +1,100 @@
+@inherits CancellableComponent
+
+<PageTitle>Home · Skycamp</PageTitle>
+
+<PageHeader Title="@Greeting" Description="@Summary" />
+
+@if (Workspaces.Workspaces is { Count: 0 })
+{
+    <NoWorkspace />
+}
+else
+{
+    <p class="visually-hidden" role="status">@_announcement</p>
+
+    <LoadView State="_state" OnRetry="LoadAsync">
+        <Loading>
+            <div class="dashboard">
+                <Skeleton Rows="5" />
+                <Skeleton Rows="3" />
+            </div>
+        </Loading>
+        <ChildContent Context="dashboard">
+            @if (dashboard.IsPartial)
+            {
+                <p class="partial" role="alert">Some projects could not be loaded. <button type="button" @onclick="LoadAsync">Try again</button></p>
+            }
+
+            <div class="dashboard">
+                <section class="card panel" aria-labelledby="due-title">
+                    <h2 id="due-title">Due soon</h2>
+                    @if (dashboard.Todos.Count == 0)
+                    {
+                        <p class="muted empty">Nothing assigned to you is due in the next 7 days.</p>
+                    }
+                    else
+                    {
+                        @foreach (var group in TodoGroups.Group(dashboard.Todos.Select(item => item.Todo), TimeZone.Today))
+                        {
+                            <h3 class="group-title @(group.State == DueState.Overdue ? "overdue" : null)">@group.Title</h3>
+                            <ul class="todos">
+                                @foreach (var todo in group.Todos)
+                                {
+                                    var item = dashboard.Todos.First(candidate => candidate.Todo.Id == todo.Id);
+                                    <li @key="todo.Id">
+                                        <TodoRow Todo="todo" ShowAssignee="false" ProjectId="item.ProjectId" ProjectName="@item.ProjectName"
+                                                 Disabled="@(_pending.Contains(todo.Id) || !Roles.CanContribute(item.ProjectRole))" OnToggle="() => ToggleAsync(item)" />
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    }
+                </section>
+
+                <section class="card panel" aria-labelledby="favorites-title">
+                    <div class="panel-header">
+                        <h2 id="favorites-title">@(HasFavorites(dashboard) ? "Favorite projects" : "Recent projects")</h2>
+                        <a href="/projects">All projects</a>
+                    </div>
+                    @if (dashboard.Projects.Count == 0)
+                    {
+                        <p class="muted empty">You are in no projects yet.</p>
+                    }
+                    <ul class="favorites">
+                        @foreach (var project in Highlighted(dashboard))
+                        {
+                            <li @key="project.Id">
+                                <div class="favorite-top">
+                                    <a href="@($"/projects/{project.Id}")">@project.Name</a>
+                                    <HealthChip Project="project" />
+                                </div>
+                                <ProgressBar Value="project.Progress" Label="@($"Progress of {project.Name}")" />
+                            </li>
+                        }
+                    </ul>
+                </section>
+
+                <section class="card panel wide" aria-labelledby="activity-title">
+                    <div class="panel-header">
+                        <h2 id="activity-title">Recent activity</h2>
+                        <a href="/feed">Live feed</a>
+                    </div>
+                    @if (dashboard.Activities.Count == 0)
+                    {
+                        <p class="muted empty">Nothing has happened yet.</p>
+                    }
+                    <ol class="activity">
+                        @foreach (var item in dashboard.Activities)
+                        {
+                            <li @key="item.Activity.Id">
+                                <ActivityEntry Actor="@item.Activity.UserName" AvatarUrl="@item.Activity.UserAvatar" OccurredUtc="item.Activity.Timestamp"
+                                               Sentence="ActivitySentence.For(item.Activity.ActivityType, item.Activity.Description)"
+                                               ProjectId="item.ProjectId" ProjectName="@item.ProjectName" />
+                            </li>
+                        }
+                    </ol>
+                </section>
+            </div>
+        </ChildContent>
+    </LoadView>
+}

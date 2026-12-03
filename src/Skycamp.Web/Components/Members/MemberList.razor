@@ -1,0 +1,73 @@
+@inject TimeZoneService TimeZone
+@inject IToastService ToastService
+
+<ul class="card members" aria-label="Members">
+    @foreach (var member in Members)
+    {
+        <li class="member" @key="member.UserId">
+            <Avatar Name="@member.Name" ImageUrl="@member.AvatarUrl" />
+            <div class="member-text">
+                <p class="member-name">@member.Name</p>
+                @if (member.Email is not null)
+                {
+                    <p class="muted">@member.Email</p>
+                }
+            </div>
+            @if (member.JoinedUtc is { } joined)
+            {
+                <span class="muted member-joined">Joined @DateText.Day(DateOnly.FromDateTime(TimeZone.ConvertFromUtc(joined)), TimeZone.Today)</span>
+            }
+            @if (Roles.CanManageMember(ActorRole, member.RoleName))
+            {
+                @* A new key puts the old role back on screen after the change was refused. *@
+                <select class="input member-role" aria-label="@($"Role of {member.Name}")" disabled="@(_busy == member.UserId || !RendererInfo.IsInteractive)"
+                        @key="(member.UserId, member.RoleName, _attempt)" @onchange="e => ChangeRoleAsync(member, e.Value?.ToString())">
+                    @foreach (var role in Roles.AssignableBy(ActorRole))
+                    {
+                        <option value="@role" selected="@(role == member.RoleName)">@role</option>
+                    }
+                </select>
+                <AppButton Ghost="true" Label="@($"Remove {member.Name}")" Icon="@(new Icons.Regular.Size20.PersonDelete())" OnClick="() => OnRemove(member)" />
+            }
+            else
+            {
+                <Chip>@member.RoleName</Chip>
+            }
+        </li>
+    }
+</ul>
+
+@code {
+    private string? _busy;
+    private int _attempt;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<MemberRow> Members { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public string ActorRole { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public Func<MemberRow, string, Task<ApiResult>> OnChangeRole { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public Func<MemberRow, Task> OnRemove { get; set; } = null!;
+
+    private async Task ChangeRoleAsync(MemberRow member, string? role)
+    {
+        if (role is null || role == member.RoleName)
+        {
+            return;
+        }
+
+        _busy = member.UserId;
+        var result = await OnChangeRole(member, role);
+        _busy = null;
+        _attempt++;
+
+        if (!result.IsSuccess)
+        {
+            ToastService.ShowError(result.Error.Message);
+        }
+    }
+}

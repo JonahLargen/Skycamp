@@ -1,0 +1,20 @@
+.slider {
+    display: flex;
+    align-items: center;
+    gap: var(--sc-space-4);
+}
+
+.slider ::deep input {
+    flex: 1;
+    min-width: 0;
+    height: 2rem;
+    accent-color: var(--sc-accent);
+}
+
+.slider output {
+    min-width: 3.5rem;
+    font-size: var(--sc-size-lg);
+    font-weight: 650;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}

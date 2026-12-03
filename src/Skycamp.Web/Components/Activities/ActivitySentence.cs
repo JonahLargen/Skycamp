@@ -1,0 +1,34 @@
+using Skycamp.Contracts.Events;
+using Skycamp.Web.Services;
+
+namespace Skycamp.Web.Components.Activities;
+
+// What happened, in parts so that the page can emphasize the subject. Reads "<actor> <verb> <subject> <detail>".
+public sealed record ActivitySentence(string Verb, string? Subject = null, string? Detail = null)
+{
+    public static ActivitySentence For(string activityType, string description) => activityType switch
+    {
+        "ProjectCreated" => new("created the project"),
+        "TodoCreated" => new("added", description),
+        "TodoCompleted" => new("completed", description),
+        "TodoUncompleted" => new("reopened", description),
+        "TodoTextEdited" => new("renamed a todo to", description),
+        "TodoDueDateChanged" => new("changed the due date of", description),
+        "TodoDeleted" => new("deleted", description),
+        _ => new("updated", description)
+    };
+
+    public static ActivitySentence For(ProjectEvent projectEvent, DateOnly today) => projectEvent switch
+    {
+        ProjectCreatedEventV1 => new("created the project"),
+        TodoCreatedEventV1 { PrimaryAssigneeDisplayName: { } assignee } e => new("added", e.Text, $"for {assignee}"),
+        TodoCreatedEventV1 e => new("added", e.Text),
+        TodoCompletedEventV1 e => new("completed", e.Text),
+        TodoUncompletedEventV1 e => new("reopened", e.Text),
+        TodoTextEditedEventV1 e => new("renamed", e.OldText, $"to “{e.NewText}”"),
+        TodoDueDateChangedEventV1 { NewDueDate: { } due } e => new("moved", e.Text, $"to {DateText.Day(due, today)}"),
+        TodoDueDateChangedEventV1 e => new("removed the due date of", e.Text),
+        TodoDeletedEventV1 e => new("deleted", e.Text),
+        _ => new("updated the project")
+    };
+}

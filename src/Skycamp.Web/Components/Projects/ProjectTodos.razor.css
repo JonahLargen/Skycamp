@@ -1,0 +1,68 @@
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sc-space-3);
+    margin-bottom: var(--sc-space-5);
+}
+
+.toolbar-search {
+    flex: 1 1 12rem;
+    max-width: 20rem;
+}
+
+.toolbar ::deep .toolbar-action {
+    margin-inline-start: auto;
+}
+
+.segments {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: var(--sc-radius-sm);
+    background: var(--sc-surface-sunken);
+}
+
+.segments button {
+    min-height: 1.875rem;
+    padding-inline: var(--sc-space-3);
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--sc-text-muted);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.segments button[aria-pressed="true"] {
+    background: var(--sc-surface);
+    color: var(--sc-text);
+    box-shadow: var(--sc-shadow-1);
+}
+
+.group + .group {
+    margin-top: var(--sc-space-6);
+}
+
+.group-title {
+    margin-bottom: var(--sc-space-2);
+    font-size: var(--sc-size-base);
+}
+
+.group-title.overdue {
+    color: var(--sc-danger);
+}
+
+.group-count {
+    margin-inline-start: var(--sc-space-1);
+    color: var(--sc-text-muted);
+    font-weight: 500;
+}
+
+.todos li + li {
+    border-top: 1px solid var(--sc-border);
+}
+
+.more {
+    margin-top: var(--sc-space-5);
+    text-align: center;
+}

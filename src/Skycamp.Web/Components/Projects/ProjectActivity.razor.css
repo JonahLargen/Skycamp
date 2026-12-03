@@ -1,0 +1,12 @@
+.panel {
+    padding: var(--sc-space-2) var(--sc-space-5);
+}
+
+.entries li + li {
+    border-top: 1px solid var(--sc-border);
+}
+
+.more {
+    margin-top: var(--sc-space-5);
+    text-align: center;
+}

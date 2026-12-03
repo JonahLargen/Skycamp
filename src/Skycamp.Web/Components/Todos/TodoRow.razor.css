@@ -1,0 +1,66 @@
+.todo {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sc-space-3);
+    padding: var(--sc-space-3) var(--sc-space-4);
+}
+
+.todo-check {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0.0625rem 0 0;
+    accent-color: var(--sc-accent);
+    cursor: pointer;
+}
+
+.todo-main {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.todo-text {
+    display: block;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.completed .todo-text {
+    color: var(--sc-text-muted);
+    text-decoration: line-through;
+}
+
+.todo-notes {
+    color: var(--sc-text-muted);
+    font-size: var(--sc-size-sm);
+    white-space: pre-line;
+}
+
+.todo-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--sc-space-3);
+    color: var(--sc-text-muted);
+    font-size: var(--sc-size-sm);
+}
+
+.todo-due {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sc-space-1);
+}
+
+.overdue {
+    color: var(--sc-danger);
+    font-weight: 600;
+}
+
+.today {
+    color: var(--sc-warning);
+    font-weight: 600;
+}
+
+.todo-project {
+    color: inherit;
+}

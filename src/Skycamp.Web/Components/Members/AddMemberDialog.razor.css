@@ -1,0 +1,12 @@
+.found {
+    display: flex;
+    align-items: center;
+    gap: var(--sc-space-3);
+    padding: var(--sc-space-3);
+    border-radius: var(--sc-radius-sm);
+    background: var(--sc-surface-sunken);
+}
+
+.found-name {
+    font-weight: 600;
+}

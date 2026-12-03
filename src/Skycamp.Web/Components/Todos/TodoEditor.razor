@@ -1,0 +1,69 @@
+@inherits VersionedEditor<TodoForm>
+@implements IDialogContentComponent<TodoEditorContent>
+@inject TodosApiClient Todos
+@inject TimeZoneService TimeZone
+
+<DialogForm Title="@(Content.Todo is null ? "New todo" : "Edit todo")" SubmitText="@(Content.Todo is null ? "Add todo" : "Save")"
+            EditContext="EditContext" Error="@Error" Saving="Saving" Conflict="Conflict"
+            OnSubmit="SubmitAsync" OnResolve="ResolveAsync" OnClose="CancelAsync">
+    <FormField Id="todo-text" Label="What needs to be done?" For="() => Model.Text">
+        <InputText @bind-Value="Model.Text" id="@context.Input" class="input" aria-describedby="@context.Error" aria-required="true" maxlength="500" autofocus />
+    </FormField>
+    <div class="pair">
+        <FormField Id="todo-due" Label="Due" Optional="true" For="() => Model.DueDate">
+            <InputDate @bind-Value="Model.DueDate" id="@context.Input" class="input" aria-describedby="@context.Error" />
+        </FormField>
+        <FormField Id="todo-assignee" Label="Assigned to" Optional="true" For="() => Model.AssigneeId">
+            <InputSelect @bind-Value="Model.AssigneeId" id="@context.Input" class="input" aria-describedby="@context.Error">
+                <option value="">Nobody</option>
+                @foreach (var person in Content.People)
+                {
+                    <option value="@person.Id">@person.Name</option>
+                }
+            </InputSelect>
+        </FormField>
+    </div>
+    <FormField Id="todo-notes" Label="Notes" Optional="true" For="() => Model.Notes">
+        <InputTextArea @bind-Value="Model.Notes" id="@context.Input" class="input" aria-describedby="@context.Error" rows="3" maxlength="2000" />
+    </FormField>
+</DialogForm>
+
+@code {
+    [Parameter]
+    public TodoEditorContent Content { get; set; } = null!;
+
+    protected override void OnInitialized() =>
+        Start(Content.Todo is { } todo ? TodoForm.From(todo) : new TodoForm(), Content.Todo?.Version);
+
+    protected override async Task<ApiResult> SaveAsync(TodoForm model, string? version, CancellationToken cancellationToken)
+    {
+        var request = new TodoRequest(
+            model.Text.Trim(),
+            model.DueDate,
+            string.IsNullOrEmpty(model.AssigneeId) ? null : model.AssigneeId,
+            string.IsNullOrWhiteSpace(model.Notes) ? null : model.Notes.Trim());
+
+        return Content.Todo is { } todo
+            ? await Todos.UpdateAsync(todo.Id, version!, request, cancellationToken)
+            : await Todos.CreateAsync(Content.ProjectId, request, cancellationToken);
+    }
+
+    protected override async Task<ApiResult<Versioned<TodoForm>>> LoadLatestAsync(CancellationToken cancellationToken)
+    {
+        var result = await Todos.FindAsync(Content.ProjectId, Content.Todo!.Id, Content.Todo.Text, cancellationToken);
+
+        return result.IsSuccess ? new Versioned<TodoForm>(TodoForm.From(result.Data), result.Data.Version) : result.Error;
+    }
+
+    protected override IReadOnlyList<ConflictField> Compare(TodoForm theirs, TodoForm mine) =>
+    [
+        new("Text", theirs.Text, mine.Text),
+        new("Due", Format(theirs.DueDate), Format(mine.DueDate)),
+        new("Assigned to", NameOf(theirs.AssigneeId), NameOf(mine.AssigneeId)),
+        new("Notes", theirs.Notes, mine.Notes)
+    ];
+
+    private string? Format(DateOnly? date) => date is { } day ? DateText.Day(day, TimeZone.Today) : null;
+
+    private string? NameOf(string? userId) => Content.People.FirstOrDefault(person => person.Id == userId)?.Name;
+}

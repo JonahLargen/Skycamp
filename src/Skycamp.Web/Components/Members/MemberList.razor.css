@@ -1,0 +1,29 @@
+.member {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sc-space-2) var(--sc-space-3);
+    padding: var(--sc-space-3) var(--sc-space-5);
+}
+
+.member + .member {
+    border-top: 1px solid var(--sc-border);
+}
+
+.member-text {
+    flex: 1 1 12rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.member-name {
+    font-weight: 600;
+}
+
+.member-joined {
+    font-size: var(--sc-size-sm);
+}
+
+.member-role {
+    width: auto;
+}

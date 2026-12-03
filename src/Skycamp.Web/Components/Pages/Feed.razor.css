@@ -1,0 +1,25 @@
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sc-space-3);
+}
+
+.panel {
+    padding: var(--sc-space-5);
+}
+
+.panel + .panel {
+    margin-top: var(--sc-space-4);
+}
+
+.entries {
+    margin-top: var(--sc-space-2);
+}
+
+.entries li + li {
+    border-top: 1px solid var(--sc-border);
+}
+
+.empty {
+    padding-block: var(--sc-space-4);
+}

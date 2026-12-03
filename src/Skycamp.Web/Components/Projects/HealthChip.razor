@@ -1,0 +1,19 @@
+@inject TimeZoneService TimeZone
+
+<Chip Tone="Description.Tone">@Description.Text</Chip>
+
+@code {
+    [Parameter, EditorRequired]
+    public IProjectSchedule Project { get; set; } = null!;
+
+    private (string Text, ChipTone Tone) Description => Project.GetHealth(TimeZone.Today) switch
+    {
+        ProjectHealth.Archived => ("Archived", ChipTone.Neutral),
+        ProjectHealth.Complete => ("Complete", ChipTone.Success),
+        ProjectHealth.Overdue => ("Overdue", ChipTone.Danger),
+        ProjectHealth.AtRisk => ("At risk", ChipTone.Warning),
+        ProjectHealth.OnTrack => ("On track", ChipTone.Success),
+        ProjectHealth.Upcoming => ("Upcoming", ChipTone.Info),
+        _ => ("No dates", ChipTone.Neutral)
+    };
+}

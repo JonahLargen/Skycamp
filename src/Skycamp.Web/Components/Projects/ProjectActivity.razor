@@ -1,0 +1,87 @@
+@inherits CancellableComponent
+@inject ActivitiesApiClient Activities
+@inject IToastService ToastService
+
+<LoadView State="_state" OnRetry="LoadAsync" Context="page">
+    @if (page.Activities.Count == 0)
+    {
+        <Message Icon="@(new Icons.Regular.Size24.Pulse())" Title="No activity yet" Text="Changes to this project and its todos are listed here." />
+    }
+    else
+    {
+        <section class="card panel" aria-label="Activity">
+            <ol class="entries">
+                @foreach (var activity in page.Activities)
+                {
+                    <li @key="activity.Id">
+                        <ActivityEntry Actor="@activity.UserName" AvatarUrl="@activity.UserAvatar" OccurredUtc="activity.Timestamp"
+                                       Sentence="ActivitySentence.For(activity.ActivityType, activity.Description)" />
+                    </li>
+                }
+            </ol>
+        </section>
+        @if (page.NextCursor is not null)
+        {
+            <div class="more">
+                <AppButton Busy="_loadingMore" OnClick="LoadMoreAsync">Load more</AppButton>
+            </div>
+        }
+    }
+</LoadView>
+
+@code {
+    private const int PageSize = 25;
+
+    private LoadState<ActivityPage> _state = LoadState.Loading<ActivityPage>();
+    private bool _loadingMore;
+
+    [Parameter, EditorRequired]
+    public ProjectDetails Project { get; set; } = null!;
+
+    [PersistentState]
+    public ActivityPage? Prerendered { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Prerendered is { } prerendered)
+        {
+            Prerendered = null;
+            _state = LoadState.Ready(prerendered);
+            return;
+        }
+
+        await LoadAsync();
+
+        if (!RendererInfo.IsInteractive)
+        {
+            Prerendered = _state.Data;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _state = LoadState.Loading<ActivityPage>();
+        _state = LoadState.From(await Activities.ListAsync(Project.Id, PageSize, cancellationToken: Disposed));
+    }
+
+    private async Task LoadMoreAsync()
+    {
+        if (_state.Data is not { NextCursor: { } cursor } page)
+        {
+            return;
+        }
+
+        _loadingMore = true;
+        var result = await Activities.ListAsync(Project.Id, PageSize, cursor, Disposed);
+        _loadingMore = false;
+
+        if (result.IsSuccess)
+        {
+            _state = LoadState.Ready(new ActivityPage([.. page.Activities, .. result.Data.Activities], result.Data.NextCursor));
+        }
+        else
+        {
+            ToastService.ShowError(result.Error.Message);
+        }
+    }
+}

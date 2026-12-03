@@ -1,0 +1,48 @@
+@page "/projects/{ProjectId:guid}"
+@page "/projects/{ProjectId:guid}/todos"
+@page "/projects/{ProjectId:guid}/board"
+@page "/projects/{ProjectId:guid}/activity"
+@page "/projects/{ProjectId:guid}/people"
+@attribute [Authorize]
+@inherits CancellableComponent
+
+<PageTitle>@(_state.Data?.Name ?? "Project") · Skycamp</PageTitle>
+
+<PageHeader Title="@(_state.Data?.Name ?? "Project")" Description="@_state.Data?.Description">
+    <Breadcrumb><a href="/projects">Projects</a></Breadcrumb>
+    <Badge>
+        @if (_state.Data is { } project)
+        {
+            <HealthChip Project="project" />
+        }
+    </Badge>
+    <Actions>
+        @if (_state.Data is { ArchivedUtc: null } project && Roles.CanManage(project.RoleName))
+        {
+            <AppButton Icon="@(new Icons.Regular.Size16.Edit())" OnClick="EditAsync">Edit</AppButton>
+        }
+    </Actions>
+</PageHeader>
+
+<ProjectTabs ProjectId="ProjectId" />
+
+<LoadView State="_state" OnRetry="LoadAsync" Context="project">
+    @switch (Tab)
+    {
+        case "todos":
+            <ProjectTodos @key="ProjectId" Project="project" />
+            break;
+        case "board":
+            <ProjectBoard @key="ProjectId" Project="project" />
+            break;
+        case "activity":
+            <ProjectActivity @key="ProjectId" Project="project" />
+            break;
+        case "people":
+            <ProjectPeople @key="ProjectId" WorkspaceId="_workspaceId" Project="project" OnChanged="ReloadAsync" />
+            break;
+        default:
+            <ProjectOverview @key="ProjectId" Project="project" OnEditProgress="EditProgressAsync" OnEditDates="EditDatesAsync" />
+            break;
+    }
+</LoadView>

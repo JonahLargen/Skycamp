@@ -1,0 +1,44 @@
+<article class="entry">
+    <Avatar Name="@Actor" ImageUrl="@AvatarUrl" />
+    <div class="entry-text">
+        <p>
+            <strong>@Actor</strong> @Sentence.Verb
+            @if (Sentence.Subject is not null)
+            {
+                @Space<span class="entry-subject">@Sentence.Subject</span>
+            }
+            @if (Sentence.Detail is not null)
+            {
+                @Space@Sentence.Detail
+            }
+            @if (ProjectName is not null)
+            {
+                @Space<text>in </text><a href="@($"/projects/{ProjectId}")">@ProjectName</a>
+            }
+        </p>
+        <p class="entry-time"><LocalTime Utc="OccurredUtc" /></p>
+    </div>
+</article>
+
+@code {
+    // Razor drops the white space around code blocks.
+    private const string Space = " ";
+
+    [Parameter, EditorRequired]
+    public string Actor { get; set; } = null!;
+
+    [Parameter]
+    public string? AvatarUrl { get; set; }
+
+    [Parameter, EditorRequired]
+    public ActivitySentence Sentence { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public DateTime OccurredUtc { get; set; }
+
+    [Parameter]
+    public Guid? ProjectId { get; set; }
+
+    [Parameter]
+    public string? ProjectName { get; set; }
+}

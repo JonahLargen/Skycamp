@@ -1,0 +1,146 @@
+@page "/workspaces/{WorkspaceId:guid}/members"
+@attribute [Authorize]
+@inherits CancellableComponent
+@inject WorkspaceMembersApiClient MembersClient
+@inject WorkspaceContext Workspaces
+@inject NavigationManager Navigation
+@inject IDialogService Dialogs
+@inject IToastService ToastService
+
+<PageTitle>Members · Skycamp</PageTitle>
+
+<PageHeader Title="Members" Description="@(Workspace is null ? null : $"People in {Workspace.Name}.")">
+    <Breadcrumb><a href="/workspaces">Workspaces</a></Breadcrumb>
+    <Actions>
+        @if (Workspace is not null && Roles.CanManage(Workspace.RoleName))
+        {
+            <AppButton Primary="true" Icon="@(new Icons.Regular.Size16.PersonAdd())" OnClick="AddAsync">Add member</AppButton>
+        }
+    </Actions>
+</PageHeader>
+
+<LoadView State="_state" OnRetry="LoadAsync" Context="members">
+    <MemberList Members="@([.. members.Select(ToRow)])" ActorRole="@(Workspace?.RoleName ?? Roles.Viewer)" OnChangeRole="ChangeRoleAsync" OnRemove="RemoveAsync" />
+</LoadView>
+
+@code {
+    private LoadState<List<WorkspaceMember>> _state = LoadState.Loading<List<WorkspaceMember>>();
+    private Guid _loadedId;
+
+    [Parameter]
+    public Guid WorkspaceId { get; set; }
+
+    [PersistentState]
+    public List<WorkspaceMember>? Prerendered { get; set; }
+
+    private WorkspaceItem? Workspace => Workspaces.Workspaces?.FirstOrDefault(workspace => workspace.Id == WorkspaceId);
+
+    protected override void OnInitialized() => Workspaces.Changed += OnWorkspaceChanged;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedId == WorkspaceId)
+        {
+            return;
+        }
+
+        _loadedId = WorkspaceId;
+        await Workspaces.EnsureLoadedAsync();
+
+        if (Prerendered is { } prerendered)
+        {
+            Prerendered = null;
+            _state = LoadState.Ready(prerendered);
+            return;
+        }
+
+        await LoadAsync();
+
+        if (!RendererInfo.IsInteractive)
+        {
+            Prerendered = _state.Data;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _state = LoadState.Loading<List<WorkspaceMember>>();
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var result = await MembersClient.ListAsync(WorkspaceId, Disposed);
+
+        if (result.Error?.Kind == ApiErrorKind.NotFound)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        _state = LoadState.From(result);
+    }
+
+    private static MemberRow ToRow(WorkspaceMember member) =>
+        new(member.UserId, member.Name, member.Email, member.AvatarUrl, member.RoleName, member.JoinedUtc);
+
+    private async Task AddAsync()
+    {
+        if (await Dialogs.ShowAsync<AddMemberDialog>(new AddMemberContent(WorkspaceId, Workspace!.RoleName), "Add member"))
+        {
+            ToastService.ShowSuccess("The member was added.");
+            await ReloadAsync();
+            await Workspaces.ReloadAsync();
+        }
+    }
+
+    private async Task<ApiResult> ChangeRoleAsync(MemberRow member, string role)
+    {
+        var result = await MembersClient.ChangeRoleAsync(WorkspaceId, member.UserId, role, Disposed);
+
+        if (result.IsSuccess)
+        {
+            ToastService.ShowSuccess($"{member.Name} is now {role}.");
+            await ReloadAsync();
+            await Workspaces.ReloadAsync();
+        }
+
+        return result;
+    }
+
+    private async Task RemoveAsync(MemberRow member)
+    {
+        var confirmed = await Dialogs.ConfirmAsync(
+            $"Remove {member.Name}?",
+            "They lose access to this workspace and its projects.",
+            "Remove",
+            cancellationToken => MembersClient.RemoveAsync(WorkspaceId, member.UserId, cancellationToken));
+
+        if (confirmed)
+        {
+            ToastService.ShowSuccess($"{member.Name} was removed.");
+            await ReloadAsync();
+            await Workspaces.ReloadAsync();
+        }
+    }
+
+    // The members page in the sidebar follows the selected workspace.
+    private void OnWorkspaceChanged() => _ = InvokeAsync(() =>
+    {
+        if (Workspaces.Current is { } current && current.Id != _loadedWorkspace && _loadedWorkspace is not null)
+        {
+            Navigation.NavigateTo($"/workspaces/{current.Id}/members");
+        }
+
+        _loadedWorkspace = Workspaces.Current?.Id;
+        StateHasChanged();
+    });
+
+    private Guid? _loadedWorkspace;
+
+    protected override void Dispose(bool disposing)
+    {
+        Workspaces.Changed -= OnWorkspaceChanged;
+        base.Dispose(disposing);
+    }
+}

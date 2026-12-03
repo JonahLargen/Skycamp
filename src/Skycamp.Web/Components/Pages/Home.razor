@@ -1,9 +1,9 @@
 @page "/"
+@attribute [StreamRendering]
 
 <AuthorizeView>
     <Authorized>
-        <PageTitle>Home · Skycamp</PageTitle>
-        <h1>Hi, @context.User.Identity?.Name</h1>
+        <HomeDashboard />
     </Authorized>
     <NotAuthorized>
         <Landing />

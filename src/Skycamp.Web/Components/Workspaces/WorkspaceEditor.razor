@@ -1,0 +1,51 @@
+@inherits VersionedEditor<WorkspaceForm>
+@implements IDialogContentComponent<WorkspaceEditorContent>
+@inject WorkspacesApiClient WorkspacesClient
+
+<DialogForm Title="@(Content.Workspace is null ? "New workspace" : "Edit workspace")" SubmitText="@(Content.Workspace is null ? "Create workspace" : "Save")"
+            EditContext="EditContext" Error="@Error" Saving="Saving" Conflict="Conflict"
+            OnSubmit="SubmitAsync" OnResolve="ResolveAsync" OnClose="CancelAsync">
+    <FormField Id="workspace-name" Label="Name" For="() => Model.Name">
+        <InputText @bind-Value="Model.Name" id="@context.Input" class="input" aria-describedby="@context.Error" aria-required="true" maxlength="100" autofocus />
+    </FormField>
+    <FormField Id="workspace-description" Label="Description" Optional="true" For="() => Model.Description">
+        <InputTextArea @bind-Value="Model.Description" id="@context.Input" class="input" aria-describedby="@context.Error" rows="3" maxlength="500" />
+    </FormField>
+</DialogForm>
+
+@code {
+    [Parameter]
+    public WorkspaceEditorContent Content { get; set; } = null!;
+
+    protected override void OnInitialized() =>
+        Start(Content.Workspace is { } workspace ? WorkspaceForm.From(workspace) : new WorkspaceForm(), Content.Workspace?.Version);
+
+    protected override async Task<ApiResult> SaveAsync(WorkspaceForm model, string? version, CancellationToken cancellationToken)
+    {
+        var request = new WorkspaceRequest(model.Name.Trim(), model.Description?.Trim());
+
+        return Content.Workspace is { } workspace
+            ? await WorkspacesClient.UpdateAsync(workspace.Id, version!, request, cancellationToken)
+            : await WorkspacesClient.CreateAsync(request, cancellationToken);
+    }
+
+    protected override async Task<ApiResult<Versioned<WorkspaceForm>>> LoadLatestAsync(CancellationToken cancellationToken)
+    {
+        var result = await WorkspacesClient.ListAsync(cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            return result.Error;
+        }
+
+        return result.Data.FirstOrDefault(workspace => workspace.Id == Content.Workspace!.Id) is { } latest
+            ? new Versioned<WorkspaceForm>(WorkspaceForm.From(latest), latest.Version)
+            : new ApiError(ApiErrorKind.NotFound, "The workspace no longer exists.");
+    }
+
+    protected override IReadOnlyList<ConflictField> Compare(WorkspaceForm theirs, WorkspaceForm mine) =>
+    [
+        new("Name", theirs.Name, mine.Name),
+        new("Description", theirs.Description, mine.Description)
+    ];
+}
