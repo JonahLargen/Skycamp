@@ -2,7 +2,7 @@
 
 @inject IToastService ToastService
 @inject ApplicationApiClient ApiClient
-@inject AdminApiClient AdminApiClient
+@inject UserDirectoryApiClient UserDirectory
 
 <FluentDialogHeader ShowDismiss="true">
     <FluentStack VerticalAlignment="VerticalAlignment.Center">
@@ -105,7 +105,7 @@
         loadingUser = true;
         try
         {
-            var result = await AdminApiClient.GetUserByIdAsync(userIdToAdd);
+            var result = await UserDirectory.GetUserByIdAsync(userIdToAdd);
 
             if (result.IsSuccess && result.Data != null)
             {

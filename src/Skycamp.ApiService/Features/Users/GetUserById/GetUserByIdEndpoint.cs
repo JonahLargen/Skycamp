@@ -1,5 +1,6 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.Users.GetUserById;
 
@@ -15,7 +16,7 @@ public sealed class GetUserByIdEndpoint : ConditionalGetEndpoint<GetUserByIdRequ
             b.WithName("GetUserByIdV1");
         });
 
-        Roles("Admin");
+        Policies(AuthorizationPolicies.UserSync);
 
         Summary(s =>
         {

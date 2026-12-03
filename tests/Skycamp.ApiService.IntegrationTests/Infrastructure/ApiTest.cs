@@ -64,7 +64,7 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
 
         if (actor == Actor.Operator)
         {
-            request.Headers.Add(TestAuthHandler.RoleHeader, "Admin");
+            request.Headers.Add(TestAuthHandler.RoleHeader, "user-sync");
         }
 
         if (method != HttpMethod.Get && headers.All(h => h.Name != "If-Match"))

@@ -53,6 +53,7 @@ jobs:
       - name: Test
         run: >-
           dotnet test --solution Skycamp.slnx --no-build --configuration Release
+          --filter-not-trait Category=EndToEnd
           --results-directory artifacts/test-results
           --report-trx
           --coverage --coverage-output-format cobertura
@@ -74,4 +75,41 @@ jobs:
         with:
           name: test-results
           path: artifacts
+          retention-days: 14
+
+  end-to-end:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            **/packages.lock.json
+            Directory.Packages.props
+
+      - name: Build
+        run: dotnet build tests/Skycamp.EndToEndTests --configuration Release
+
+      - name: Test
+        run: >-
+          dotnet test --project tests/Skycamp.EndToEndTests --no-build --configuration Release
+          --results-directory artifacts/test-results
+          --report-trx
+          --minimum-expected-tests 14
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: end-to-end-test-results
+          path: |
+            artifacts
+            tests/Skycamp.EndToEndTests/bin/Release/net10.0/traces
           retention-days: 14

@@ -1,22 +1,13 @@
-using Microsoft.AspNetCore.Authentication;
+using Skycamp.Web.Authentication;
 using System.Net.Http.Headers;
 
 namespace Skycamp.Web.Api;
 
-public class AccessTokenHandler : DelegatingHandler
+public sealed class AccessTokenHandler(CurrentUserTokenAccessor accessor) : DelegatingHandler
 {
-    private readonly IHttpContextAccessor _httpContextAccessor;
-
-    public AccessTokenHandler(IHttpContextAccessor httpContextAccessor)
-    {
-        _httpContextAccessor = httpContextAccessor;
-    }
-
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        var accessToken = await _httpContextAccessor.HttpContext!.GetTokenAsync("access_token");
-
-        if (!string.IsNullOrEmpty(accessToken))
+        if (await accessor.GetAccessTokenAsync(cancellationToken) is { } accessToken)
         {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         }

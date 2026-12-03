@@ -3,6 +3,7 @@
     <Project Path="src/Skycamp.ApiService/Skycamp.ApiService.csproj" />
     <Project Path="src/Skycamp.AppHost/Skycamp.AppHost.csproj" />
     <Project Path="src/Skycamp.Contracts/Skycamp.Contracts.csproj" />
+    <Project Path="src/Skycamp.MigrationService/Skycamp.MigrationService.csproj" />
     <Project Path="src/Skycamp.ServiceDefaults/Skycamp.ServiceDefaults.csproj" />
     <Project Path="src/Skycamp.Web/Skycamp.Web.csproj" />
   </Folder>
@@ -11,7 +12,9 @@
     <Project Path="tests/Skycamp.ApiService.Tests/Skycamp.ApiService.Tests.csproj" />
     <Project Path="tests/Skycamp.AppHost.Tests/Skycamp.AppHost.Tests.csproj" />
     <Project Path="tests/Skycamp.ArchitectureTests/Skycamp.ArchitectureTests.csproj" />
+    <Project Path="tests/Skycamp.EndToEndTests/Skycamp.EndToEndTests.csproj" />
     <Project Path="tests/Skycamp.Messaging.IntegrationTests/Skycamp.Messaging.IntegrationTests.csproj" />
+    <Project Path="tests/Skycamp.Web.Tests/Skycamp.Web.Tests.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />

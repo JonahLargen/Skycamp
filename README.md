@@ -24,7 +24,7 @@ Skycamp aims to address the challenges faced by starting a distributed web appli
 - **Production-Ready Architecture**: Implements industry-standard patterns including CQRS, Vertical Slice Architecture, and Outbox Pattern
 - **Cloud-Native by Design**: Built with .NET Aspire for seamless orchestration and observability across distributed services
 - **Real-Time Capabilities**: SignalR integration for live updates and collaborative features
-- **Enterprise Security**: OAuth 2.0 / OpenID Connect with Auth0, role-based access control, and secure API authentication
+- **Enterprise Security**: OAuth 2.0 / OpenID Connect, role-based access control, and secure API authentication
 - **Developer Experience**: Comprehensive observability, health checks, and development tooling through Aspire Dashboard
 
 ---
@@ -144,7 +144,7 @@ Aspire orchestrates the entire distributed application:
 - **SignalR**: Real-time bidirectional communication
 
 ### Security & Authentication
-- **Auth0**: OAuth 2.0 / OpenID Connect identity provider
+- **Keycloak**: OAuth 2.0 / OpenID Connect identity provider for local development
 - **ASP.NET Core Identity**: User management and role-based authorization
 - **JWT Bearer Authentication**: Secure API authentication with token validation
 
@@ -187,7 +187,6 @@ Skycamp requires several prerequisites to run locally, as it is a full-stack app
 - **Docker Desktop** ([Download](https://www.docker.com/products/docker-desktop))
 - **Visual Studio 2026** or **VS Code** with C# Dev Kit
   - Workload: ASP.NET and web development with Aspire support
-- **Auth0 Account** (free tier available)
 - **SQL Server Management Studio** (optional, for database management)
 
 ### Quick Start
@@ -200,58 +199,9 @@ Skycamp requires several prerequisites to run locally, as it is a full-stack app
 
 2. **Start Docker Desktop**
    - Ensure Docker is running before launching the application
-   - Aspire will automatically provision required containers (SQL Server, Redis, Service Bus)
+   - Aspire will automatically provision required containers (SQL Server, Redis, Service Bus, Keycloak)
 
-3. **Configure Auth0**
-   
-   Create an Auth0 application and configure the following:
-
-   - **Application Type**: Regular Web Application
-   - **Allowed Callback URLs**: `https://localhost:7128/callback`
-   - **Allowed Logout URLs**: `https://localhost:7128`
-   - **Create an API** with identifier (e.g., `https://api.skycamp.com`)
-   - **Enable API Authorization** with Username-Password-Authentication
-   - **Create an Admin Role** in Auth0 Dashboard
-   - **Create a Super User** and assign the Admin role
-
-   **Add Custom Claims via Auth0 Action:**
-   ```javascript
-   exports.onExecutePostLogin = async (event, api) => {
-      const namespace = 'https://api.skycamp.com';
-      
-      if (event.authorization) {
-        api.accessToken.setCustomClaim(`${namespace}/roles`, event.authorization.roles);
-      }
-   };
-   ```
-
-4. **Configure Secrets**
-
-   Add the following to your user secrets (right-click AppHost project → Manage User Secrets):
-   ```json
-   {
-     "Auth0:Domain": "your-domain.auth0.com",
-     "Auth0:ClientId": "your-client-id",
-     "Auth0:ClientSecret": "your-client-secret",
-     "Auth0:Audience": "https://api.skycamp.com",
-     "Auth0:SuperUserEmail": "admin@yourdomain.com",
-     "Auth0:SuperUserPassword": "your-admin-password"
-   }
-   ```
-
-5. **Run Migrations**
-
-   Restore the EF Core tools from the repository manifest:
-   ```bash
-   dotnet tool restore
-   ```
-
-   Set `ConnectionStrings__sqldb` to the connection string of the `database` resource in the Aspire dashboard (without it the tools target a local `Skycamp` database on LocalDB), then run the following command within the API project to apply database migration to the latest version:
-   ```bash
-   dotnet ef database update
-   ```
-
-6. **Run the Application**
+3. **Run the Application**
 
    Open `Skycamp.slnx` in Visual Studio and:
    - Set `Skycamp.AppHost` as the startup project
@@ -260,27 +210,37 @@ Skycamp requires several prerequisites to run locally, as it is a full-stack app
 
    **Or via CLI:**
    ```bash
+   # Once per machine. Alternatively run with --launch-profile http.
+   dotnet dev-certs https --trust
    cd src/Skycamp.AppHost
    dotnet run
    ```
 
-7. **Access the Application**
+4. **Access the Application**
 
    - **Aspire Dashboard**: Automatically opens in your browser
-   - **Web Frontend**: Navigate to API service URL from Aspire Dashboard
+   - **Web Frontend**: Navigate to the webfrontend URL from Aspire Dashboard
    - **API Swagger**: Navigate to API service URL from Aspire Dashboard, add /swagger to the URL
 
 ### Usage
 
-When you first start the app:
-1. Click "Login" on the home page
-2. Create a new account via Auth0 (or use social login if configured)
-3. The system automatically syncs your user to the local database
-4. Navigate to your profile to verify authentication
-5. Go to "Workspaces" to create your first workspace
-6. Select your workspace as primary/selected (will show in bottom left)
-7. Navigate to projects and create your first project.
-8. Click the project to view details and add todo items.
+The `migrations` project applies EF Core migrations on every start. In Development it also adds sample workspaces, projects and todos for three local users. The users are defined in [`skycamp-realm.json`](src/Skycamp.AppHost/Keycloak/skycamp-realm.json), which is imported when the Keycloak container is created.
+
+| User | Password | Workspaces |
+|------|----------|------------|
+| `alice` | `alice-dev-password` | Product Studio, Facilities |
+| `bob` | `bob-dev-password` | Product Studio |
+| `carol` | `carol-dev-password` | Product Studio, Facilities |
+
+1. Click "Login" on the home page and sign in as one of these users
+2. Go to "Workspaces" and select a workspace (the selection shows in the bottom left)
+3. Navigate to projects and open one to see its todos and activity
+
+Container passwords and client secrets are generated on the first run and stored in the AppHost user secrets. The database and Redis keep their data in Docker volumes; set `PersistData=false` to run without them.
+
+### Identity Provider Settings
+
+The web app and the API use standard OpenID Connect and JWT bearer authentication, configured by the `Authentication` section that the AppHost supplies: `Authority` and `Audience` for both, plus `LoginProvider`, `ClientId`, `ClientSecret`, `ServiceClientId` and `ServiceClientSecret` for the web app. The service client uses the client credentials grant, and its access tokens need `user-sync` in the `roles` claim (`RoleClaimType` on the API).
 
 ---
 
@@ -289,7 +249,13 @@ When you first start the app:
 The project supports unit and integration tests using Aspire's testing framework:
 
 ```bash
-dotnet test
+dotnet test --filter-not-trait Category=EndToEnd
+```
+
+The end-to-end tests start the AppHost on throwaway containers and drive the installed Google Chrome:
+
+```bash
+dotnet test --project tests/Skycamp.EndToEndTests
 ```
 
 ---

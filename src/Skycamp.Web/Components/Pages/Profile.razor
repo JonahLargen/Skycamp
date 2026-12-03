@@ -5,6 +5,7 @@
 @inject AuthenticationStateProvider AuthStateProvider
 
 @using System.Security.Claims
+@using Skycamp.Web.Authentication
 
 <PageTitle>Profile</PageTitle>
 
@@ -22,7 +23,7 @@
 
                         <FluentLabel Typo="Typography.Body">
                             <strong>Email:</strong>
-                            @auth.User.FindFirst(ClaimTypes.Email)?.Value
+                            @auth.User.FindFirst("email")?.Value
                         </FluentLabel>
 
                         <FluentLabel Typo="Typography.Body">
@@ -54,9 +55,12 @@
                         </div>
 
                         <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8">
-                            <FluentButton Appearance="Appearance.Accent" OnClick="Logout">
-                                Logout
-                            </FluentButton>
+                            <form method="post" action="/logout">
+                                <AntiforgeryToken />
+                                <FluentButton Type="ButtonType.Submit" Appearance="Appearance.Accent">
+                                    Logout
+                                </FluentButton>
+                            </form>
                         </FluentStack>
                     </FluentStack>
                 </FluentCard>
@@ -85,8 +89,6 @@
     private List<string> Roles = new();
     private string? userId;
 
-    [Inject] private NavigationManager Nav { get; set; } = default!;
-
     protected override async Task OnParametersSetAsync()
     {
         var state = await AuthStateProvider.GetAuthenticationStateAsync();
@@ -94,14 +96,9 @@
 
         if (user?.Identity?.IsAuthenticated == true)
         {
-            ClaimsList = user.Claims.OrderBy(c => c.Type).ToList();
+            ClaimsList = user.Claims.Where(c => c.Type != SessionClaims.SessionKey).OrderBy(c => c.Type).ToList();
             Roles = user.FindAll(ClaimTypes.Role).Select(r => r.Value).Distinct().OrderBy(r => r).ToList();
-            userId = user.FindFirst("app_user_id")?.Value;
+            userId = user.FindFirst(SessionClaims.AppUserId)?.Value;
         }
-    }
-
-    private void Logout()
-    {
-        Nav.NavigateTo("/logout", forceLoad: true);
     }
 }

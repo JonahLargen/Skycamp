@@ -17,7 +17,7 @@ public sealed class TestAuthHandler(
     public const string SubjectHeader = "X-Test-Subject";
     public const string RoleHeader = "X-Test-Role";
 
-    private const string RoleClaimType = "https://api.skycamp.com/roles";
+    private const string RoleClaimType = "roles";
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {

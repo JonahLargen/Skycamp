@@ -1,5 +1,6 @@
 using Destructurama.Attributed;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.Users.SyncUser;
 
@@ -16,7 +17,7 @@ public sealed class SyncUserEndpoint : MessageEndpoint<SyncUserRequest, SyncUser
             b.WithName("SyncUserV1");
         });
 
-        Roles("Admin");
+        Policies(AuthorizationPolicies.UserSync);
 
         Summary(s =>
         {

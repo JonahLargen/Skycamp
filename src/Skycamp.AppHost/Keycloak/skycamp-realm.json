@@ -1,0 +1,176 @@
+{
+  "realm": "skycamp",
+  "displayName": "Skycamp (local development)",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "roles": {
+    "client": {
+      "skycamp-api": [
+        {
+          "name": "user-sync",
+          "description": "Create and update application users from identity provider profiles"
+        }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "skycamp-api",
+      "name": "Skycamp API",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "skycamp-web",
+      "name": "Skycamp",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${SKYCAMP_WEB_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "rootUrl": "${SKYCAMP_WEB_URL}",
+      "redirectUris": [
+        "${SKYCAMP_WEB_URL}/signin-oidc"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${SKYCAMP_WEB_URL}/signout-callback-oidc"
+      },
+      "protocolMappers": [
+        {
+          "name": "skycamp-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "skycamp-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "skycamp-user-sync",
+      "name": "Skycamp user sync",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${SKYCAMP_USER_SYNC_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "skycamp-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "skycamp-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "skycamp-api-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "config": {
+            "usermodel.clientRoleMapping.clientId": "skycamp-api",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "clientScopeMappings": {
+    "skycamp-api": [
+      {
+        "client": "skycamp-user-sync",
+        "roles": [
+          "user-sync"
+        ]
+      }
+    ]
+  },
+  "users": [
+    {
+      "id": "3b1f7e52-6d0c-4c1e-9a53-0f6f4f6b0a01",
+      "username": "alice",
+      "enabled": true,
+      "email": "alice@skycamp.example",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Archer",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "alice-dev-password",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "3b1f7e52-6d0c-4c1e-9a53-0f6f4f6b0a02",
+      "username": "bob",
+      "enabled": true,
+      "email": "bob@skycamp.example",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Bennett",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "bob-dev-password",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "3b1f7e52-6d0c-4c1e-9a53-0f6f4f6b0a03",
+      "username": "carol",
+      "enabled": true,
+      "email": "carol@skycamp.example",
+      "emailVerified": true,
+      "firstName": "Carol",
+      "lastName": "Castillo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "carol-dev-password",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "service-account-skycamp-user-sync",
+      "enabled": true,
+      "serviceAccountClientId": "skycamp-user-sync",
+      "clientRoles": {
+        "skycamp-api": [
+          "user-sync"
+        ]
+      }
+    }
+  ]
+}

@@ -201,9 +201,9 @@ This gallery demonstrates key architectural features:
 
 ### Security & Access Control
 - **Role-Based Authorization**: Granular permissions at workspace and project levels
-- **Auth0 Integration**: OAuth 2.0 / OpenID Connect authentication
+- **OpenID Connect**: Sign-in through Keycloak in local development
 - **JWT Validation**: Secure API authentication
-- **User Sync**: Automatic synchronization between Auth0 and local database
+- **User Sync**: Automatic synchronization between the identity provider and local database
 
 ---
 
