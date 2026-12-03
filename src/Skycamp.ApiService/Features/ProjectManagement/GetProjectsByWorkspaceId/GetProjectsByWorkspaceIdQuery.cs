@@ -29,6 +29,7 @@ public sealed record GetProjectsByWorkspaceIdResult
 public sealed record GetProjectsByWorkspaceIdResultItem
 {
     public required Guid Id { get; init; }
+    public required byte[] RowVersion { get; init; }
     public required string Name { get; init; }
     public string? Description { get; init; }
     public required Role RoleName { get; init; }
@@ -68,6 +69,7 @@ public sealed class GetProjectsByWorkspaceIdQueryHandler(ApplicationDbContext db
             .Select(pu => new GetProjectsByWorkspaceIdResultItem
             {
                 Id = pu.Project.Id,
+                RowVersion = pu.Project.RowVersion,
                 Name = pu.Project.Name,
                 Description = pu.Project.Description,
                 RoleName = pu.RoleName,

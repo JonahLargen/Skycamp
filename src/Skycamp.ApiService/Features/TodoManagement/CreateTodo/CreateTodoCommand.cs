@@ -11,8 +11,9 @@ using Skycamp.Contracts.Events;
 
 namespace Skycamp.ApiService.Features.TodoManagement.CreateTodo;
 
-public sealed record CreateTodoCommand : ICommand<CreateTodoResult>
+public sealed record CreateTodoCommand : ICommand<CreateTodoResult>, IIdempotentCommand
 {
+    public string? IdempotencyKey { get; init; }
     public required Guid ProjectId { get; set; }
     public required string Text { get; set; }
     public DateOnly? DueDate { get; set; }

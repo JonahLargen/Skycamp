@@ -6,8 +6,9 @@ using Skycamp.ApiService.Data.ProjectManagement;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.CreateWorkspace;
 
-public sealed record CreateWorkspaceCommand : ICommand<CreateWorkspaceResult>
+public sealed record CreateWorkspaceCommand : ICommand<CreateWorkspaceResult>, IIdempotentCommand
 {
+    public string? IdempotencyKey { get; init; }
     public required string Name { get; set; }
     public string? Description { get; set; }
 }

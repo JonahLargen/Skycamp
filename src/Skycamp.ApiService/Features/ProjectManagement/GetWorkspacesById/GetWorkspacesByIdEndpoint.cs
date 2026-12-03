@@ -1,4 +1,5 @@
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Http;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.GetWorkspacesById;
 
@@ -28,6 +29,7 @@ public sealed class GetWorkspacesByIdEndpoint : MessageEndpointWithoutRequest<Ge
             Workspaces = e.Workspaces.Select(w => new GetWorkspacesByIdResponseItem
             {
                 Id = w.Id,
+                Version = EntityVersion.Format(w.RowVersion),
                 Name = w.Name,
                 Description = w.Description,
                 RoleName = w.RoleName.ToString(),
@@ -54,6 +56,7 @@ public sealed record GetWorkspacesByIdResponse
 public sealed record GetWorkspacesByIdResponseItem
 {
     public required Guid Id { get; init; }
+    public required string Version { get; init; }
     public required string Name { get; init; }
     public string? Description { get; init; }
     public required string RoleName { get; init; }

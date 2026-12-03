@@ -52,7 +52,7 @@
         {
             deleteLoading = true;
 
-            var result = await ApiClient.DeleteWorkspaceAsync(Content.WorkspaceId);
+            var result = await ApiClient.DeleteWorkspaceAsync(Content.WorkspaceId, Content.Version);
 
             if (!result.IsSuccess)
             {

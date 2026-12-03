@@ -1,5 +1,6 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Errors;
 
 namespace Skycamp.ApiService.Features.TodoManagement.CreateTodo;
 
@@ -12,7 +13,9 @@ public sealed class CreateTodoEndpoint : MessageEndpoint<CreateTodoRequest, Crea
 
         Description(b =>
         {
-            b.WithName("CreateTodoV1");
+            b.WithName("CreateTodoV1")
+                .ProducesProblemDetails(StatusCodes.Status409Conflict, Problems.ContentType)
+                .ProducesProblemDetails(StatusCodes.Status422UnprocessableEntity, Problems.ContentType);
         });
 
         Summary(s =>
@@ -34,6 +37,7 @@ public sealed class CreateTodoEndpoint : MessageEndpoint<CreateTodoRequest, Crea
     {
         return new CreateTodoCommand
         {
+            IdempotencyKey = r.IdempotencyKey,
             ProjectId = r.ProjectId,
             Text = r.Text,
             DueDate = r.DueDate,
@@ -45,6 +49,9 @@ public sealed class CreateTodoEndpoint : MessageEndpoint<CreateTodoRequest, Crea
 
 public sealed class CreateTodoRequest
 {
+    [FromHeader("Idempotency-Key", IsRequired = false)]
+    public string? IdempotencyKey { get; init; }
+
     public Guid ProjectId { get; set; }
     public string Text { get; set; } = null!;
     public DateOnly? DueDate { get; set; }

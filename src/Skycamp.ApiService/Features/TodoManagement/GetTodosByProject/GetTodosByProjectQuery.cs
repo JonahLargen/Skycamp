@@ -35,6 +35,7 @@ public sealed record GetTodosByProjectResult
 public sealed record GetTodosByProjectResultTodo
 {
     public required Guid Id { get; set; }
+    public required byte[] RowVersion { get; init; }
     public required string Text { get; set; }
     public DateOnly? DueDate { get; set; }
     public string? PrimaryAssigneeId { get; set; }
@@ -70,6 +71,7 @@ public sealed class GetTodosByProjectLoader(ApplicationDbContext dbContext) : IC
             .Select(t => new GetTodosByProjectResultTodo
             {
                 Id = t.Id,
+                RowVersion = t.RowVersion,
                 Text = t.Text,
                 DueDate = t.DueDate,
                 PrimaryAssigneeId = t.PrimaryAssigneeId,

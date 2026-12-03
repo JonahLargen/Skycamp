@@ -8,17 +8,21 @@ namespace Skycamp.ApiService.IntegrationTests.Infrastructure;
 public sealed class SaveInterference(string connectionString) : SaveChangesInterceptor
 {
     private string? _pendingSql;
+    private Func<Task>? _pendingAction;
     private Exception? _pendingFailure;
 
     public bool IsPending => _pendingSql is not null;
 
     public void BeforeNextSave(string sql) => _pendingSql = sql;
 
+    public void BeforeNextSave(Func<Task> action) => _pendingAction = action;
+
     public void FailNextSave(Exception exception) => _pendingFailure = exception;
 
     public void Reset()
     {
         _pendingSql = null;
+        _pendingAction = null;
         _pendingFailure = null;
     }
 
@@ -28,6 +32,11 @@ public sealed class SaveInterference(string connectionString) : SaveChangesInter
         if (Interlocked.Exchange(ref _pendingFailure, null) is { } failure)
         {
             throw failure;
+        }
+
+        if (Interlocked.Exchange(ref _pendingAction, null) is { } action)
+        {
+            await action();
         }
 
         if (Interlocked.Exchange(ref _pendingSql, null) is { } sql)

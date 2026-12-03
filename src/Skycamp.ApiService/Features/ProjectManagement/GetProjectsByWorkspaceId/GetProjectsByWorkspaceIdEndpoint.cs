@@ -1,5 +1,6 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Http;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.GetProjectsByWorkspaceId;
 
@@ -37,6 +38,7 @@ public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectsByWorksp
             Projects = e.Projects.Select(w => new GetProjectsByWorkspaceIdResponseItem
             {
                 Id = w.Id,
+                Version = EntityVersion.Format(w.RowVersion),
                 Name = w.Name,
                 Description = w.Description,
                 RoleName = w.RoleName.ToString(),
@@ -76,6 +78,7 @@ public sealed record GetProjectsByWorkspaceIdResponse
 public sealed record GetProjectsByWorkspaceIdResponseItem
 {
     public required Guid Id { get; init; }
+    public required string Version { get; init; }
     public required string Name { get; init; }
     public string? Description { get; init; }
     public required string RoleName { get; init; }

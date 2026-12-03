@@ -52,7 +52,7 @@
         {
             deleteLoading = true;
 
-            var result = await ApiClient.DeleteProjectAsync(Content.WorkspaceId, Content.ProjectId);
+            var result = await ApiClient.DeleteProjectAsync(Content.WorkspaceId, Content.ProjectId, Content.Version);
 
             if (!result.IsSuccess)
             {

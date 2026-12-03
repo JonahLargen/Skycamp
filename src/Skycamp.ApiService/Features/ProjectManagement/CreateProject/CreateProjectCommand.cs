@@ -8,8 +8,9 @@ using Skycamp.Contracts.Events;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.CreateProject;
 
-public sealed record CreateProjectCommand : ICommand<CreateProjectResult>
+public sealed record CreateProjectCommand : ICommand<CreateProjectResult>, IIdempotentCommand
 {
+    public string? IdempotencyKey { get; init; }
     public required Guid WorkspaceId { get; set; }
     public required string Name { get; set; }
     public string? Description { get; set; }

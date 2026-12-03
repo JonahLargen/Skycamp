@@ -1,5 +1,7 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
+using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Http;
 
 namespace Skycamp.ApiService.Features.TodoManagement.UpdateTodo;
 
@@ -12,7 +14,9 @@ public sealed class UpdateTodoEndpoint : MessageEndpoint<UpdateTodoRequest, Upda
 
         Description(b =>
         {
-            b.WithName("UpdateTodoV1");
+            b.WithName("UpdateTodoV1")
+                .ProducesProblemDetails(StatusCodes.Status412PreconditionFailed, Problems.ContentType)
+                .ProducesProblemDetails(StatusCodes.Status428PreconditionRequired, Problems.ContentType);
         });
 
         Summary(s =>
@@ -34,6 +38,7 @@ public sealed class UpdateTodoEndpoint : MessageEndpoint<UpdateTodoRequest, Upda
     {
         return new UpdateTodoCommand
         {
+            ExpectedVersion = VersionPrecondition.FromIfMatch(r.IfMatch),
             TodoId = r.TodoId,
             Text = r.Text,
             DueDate = r.DueDate,
@@ -45,6 +50,9 @@ public sealed class UpdateTodoEndpoint : MessageEndpoint<UpdateTodoRequest, Upda
 
 public sealed class UpdateTodoRequest
 {
+    [FromHeader("If-Match", IsRequired = false)]
+    public string? IfMatch { get; init; }
+
     public Guid TodoId { get; set; }
     public string Text { get; set; } = null!;
     public DateOnly? DueDate { get; set; }

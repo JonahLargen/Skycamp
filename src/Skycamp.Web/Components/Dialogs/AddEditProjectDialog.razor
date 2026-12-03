@@ -83,7 +83,7 @@
             }
             else
             {
-                var result = await ApiClient.EditProjectAsync(Content.WorkspaceId, Content.Id.Value, new EditProjectRequest
+                var result = await ApiClient.EditProjectAsync(Content.WorkspaceId, Content.Id.Value, Content.Version!, new EditProjectRequest
                 {
                     Name = Content.Name,
                     Description = Content.Description,

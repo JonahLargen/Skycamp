@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Text.Json.Serialization;
 
 namespace Skycamp.Web.Api;
@@ -6,56 +7,56 @@ public class ApplicationApiClient(HttpClient httpClient) : BaseApiClient
 {
     public async Task<ApiDataResult<CreateWorkspaceResponse>> CreateWorkspaceAsync(CreateWorkspaceRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await httpClient.PostAsJsonAsync("/projectmanagement/workspaces/v1", request, cancellationToken);
+        var response = await CreateAsync("/projectmanagement/workspaces/v1", request, cancellationToken);
 
         return await CreateApiDataResultAsync<CreateWorkspaceResponse>(response);
     }
 
-    public async Task<ApiResult> EditWorkspaceAsync(Guid workspaceId, EditWorkspaceRequest request, CancellationToken cancellationToken = default)
+    public async Task<ApiResult> EditWorkspaceAsync(Guid workspaceId, string version, EditWorkspaceRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await httpClient.PutAsJsonAsync($"/projectmanagement/workspaces/{workspaceId}/v1", request, cancellationToken);
+        var response = await ChangeAsync(HttpMethod.Put, $"/projectmanagement/workspaces/{workspaceId}/v1", version, request, cancellationToken);
 
         return await CreateApiResultAsync(response);
     }
 
-    public async Task<ApiResult> DeleteWorkspaceAsync(Guid workspaceId, CancellationToken cancellationToken = default)
+    public async Task<ApiResult> DeleteWorkspaceAsync(Guid workspaceId, string version, CancellationToken cancellationToken = default)
     {
-        var response = await httpClient.DeleteAsync($"/projectmanagement/workspaces/{workspaceId}/v1", cancellationToken);
+        var response = await ChangeAsync(HttpMethod.Delete, $"/projectmanagement/workspaces/{workspaceId}/v1", version, null, cancellationToken);
 
         return await CreateApiResultAsync(response);
     }
 
     public async Task<ApiDataResult<CreateProjectResponse>> CreateProjectAsync(Guid workspaceId, CreateProjectRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await httpClient.PostAsJsonAsync($"/projectmanagement/workspaces/{workspaceId}/projects/v1", request, cancellationToken);
+        var response = await CreateAsync($"/projectmanagement/workspaces/{workspaceId}/projects/v1", request, cancellationToken);
 
         return await CreateApiDataResultAsync<CreateProjectResponse>(response);
     }
 
-    public async Task<ApiResult> EditProjectAsync(Guid workspaceId, Guid projectId, EditProjectRequest request, CancellationToken cancellationToken = default)
+    public async Task<ApiResult> EditProjectAsync(Guid workspaceId, Guid projectId, string version, EditProjectRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await httpClient.PutAsJsonAsync($"/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/v1", request, cancellationToken);
+        var response = await ChangeAsync(HttpMethod.Put, $"/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/v1", version, request, cancellationToken);
 
         return await CreateApiResultAsync(response);
     }
 
-    public async Task<ApiResult> EditProjectDatesAsync(Guid workspaceId, Guid projectId, EditProjectDatesRequest request, CancellationToken cancellationToken = default)
+    public async Task<ApiResult> EditProjectDatesAsync(Guid workspaceId, Guid projectId, string version, EditProjectDatesRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await httpClient.PostAsJsonAsync($"/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/updatedates/v1", request, cancellationToken);
+        var response = await ChangeAsync(HttpMethod.Post, $"/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/updatedates/v1", version, request, cancellationToken);
 
         return await CreateApiResultAsync(response);
     }
 
-    public async Task<ApiResult> EditProjectProgressAsync(Guid workspaceId, Guid projectId, EditProjectProgressRequest request, CancellationToken cancellationToken = default)
+    public async Task<ApiResult> EditProjectProgressAsync(Guid workspaceId, Guid projectId, string version, EditProjectProgressRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await httpClient.PostAsJsonAsync($"/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/updateprogress/v1", request, cancellationToken);
+        var response = await ChangeAsync(HttpMethod.Post, $"/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/updateprogress/v1", version, request, cancellationToken);
 
         return await CreateApiResultAsync(response);
     }
 
-    public async Task<ApiResult> DeleteProjectAsync(Guid workspaceId, Guid projectId, CancellationToken cancellationToken = default)
+    public async Task<ApiResult> DeleteProjectAsync(Guid workspaceId, Guid projectId, string version, CancellationToken cancellationToken = default)
     {
-        var response = await httpClient.DeleteAsync($"/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/v1", cancellationToken);
+        var response = await ChangeAsync(HttpMethod.Delete, $"/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/v1", version, null, cancellationToken);
 
         return await CreateApiResultAsync(response);
     }
@@ -111,28 +112,28 @@ public class ApplicationApiClient(HttpClient httpClient) : BaseApiClient
 
     public async Task<ApiDataResult<CreateTodoResponse>> CreateTodoAsync(Guid projectId, CreateTodoRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await httpClient.PostAsJsonAsync($"/todomanagement/projects/{projectId}/todos/v1", request, cancellationToken);
+        var response = await CreateAsync($"/todomanagement/projects/{projectId}/todos/v1", request, cancellationToken);
 
         return await CreateApiDataResultAsync<CreateTodoResponse>(response);
     }
 
-    public async Task<ApiResult> UpdateTodoAsync(Guid todoId, UpdateTodoRequest request, CancellationToken cancellationToken = default)
+    public async Task<ApiResult> UpdateTodoAsync(Guid todoId, string version, UpdateTodoRequest request, CancellationToken cancellationToken = default)
     {
-        var response = await httpClient.PutAsJsonAsync($"/todomanagement/todos/{todoId}/v1", request, cancellationToken);
+        var response = await ChangeAsync(HttpMethod.Put, $"/todomanagement/todos/{todoId}/v1", version, request, cancellationToken);
 
         return await CreateApiResultAsync(response);
     }
 
-    public async Task<ApiResult> DeleteTodoAsync(Guid todoId, CancellationToken cancellationToken = default)
+    public async Task<ApiResult> DeleteTodoAsync(Guid todoId, string version, CancellationToken cancellationToken = default)
     {
-        var response = await httpClient.DeleteAsync($"/todomanagement/todos/{todoId}/v1", cancellationToken);
+        var response = await ChangeAsync(HttpMethod.Delete, $"/todomanagement/todos/{todoId}/v1", version, null, cancellationToken);
 
         return await CreateApiResultAsync(response);
     }
 
-    public async Task<ApiDataResult<ToggleTodoCompleteResponse>> ToggleTodoCompleteAsync(Guid todoId, CancellationToken cancellationToken = default)
+    public async Task<ApiDataResult<ToggleTodoCompleteResponse>> ToggleTodoCompleteAsync(Guid todoId, string version, CancellationToken cancellationToken = default)
     {
-        var response = await httpClient.PostAsync($"/todomanagement/todos/{todoId}/toggle-complete/v1", null, cancellationToken);
+        var response = await ChangeAsync(HttpMethod.Post, $"/todomanagement/todos/{todoId}/toggle-complete/v1", version, null, cancellationToken);
 
         return await CreateApiDataResultAsync<ToggleTodoCompleteResponse>(response);
     }
@@ -214,6 +215,28 @@ public class ApplicationApiClient(HttpClient httpClient) : BaseApiClient
         var response = await httpClient.PostAsync($"/projectmanagement/workspaces/{workspaceId}/projects/{projectId}/join/v1", null, cancellationToken);
 
         return await CreateApiResultAsync(response);
+    }
+
+    // The resilience handler resends the same message, so the API recognizes a create that already went through.
+    private async Task<HttpResponseMessage> CreateAsync<T>(string url, T body, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+
+        return await httpClient.SendAsync(request, cancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> ChangeAsync(HttpMethod method, string url, string version, object? body, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(method, url);
+        request.Headers.IfMatch.Add(new EntityTagHeaderValue($"\"{version}\""));
+
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body, body.GetType());
+        }
+
+        return await httpClient.SendAsync(request, cancellationToken);
     }
 }
 
@@ -305,6 +328,7 @@ public record GetWorkspacesResponse
 public record GetWorkspacesResponseItem
 {
     public Guid Id { get; init; }
+    public string Version { get; init; } = null!;
     public string Name { get; init; } = null!;
     public string? Description { get; init; }
     public string RoleName { get; init; } = null!;
@@ -323,6 +347,7 @@ public record GetProjectsByWorkspaceIdResponse
 public record GetProjectsByWorkspaceIdResponseItem
 {
     public Guid Id { get; init; }
+    public string Version { get; init; } = null!;
     public string Name { get; init; } = null!;
     public string? Description { get; init; }
     public string RoleName { get; init; } = null!;
@@ -351,6 +376,7 @@ public record GetProjectsByWorkspaceIdResponseUser
 public record GetProjectByIdResponse
 {
     public Guid Id { get; init; }
+    public string Version { get; init; } = null!;
     public string Name { get; init; } = null!;
     public string? Description { get; init; }
     public string RoleName { get; init; } = null!;
@@ -383,6 +409,7 @@ public record GetTodosByProjectResponse
 public record GetTodosByProjectResponseItem
 {
     public Guid Id { get; set; }
+    public string Version { get; init; } = null!;
     public string Text { get; set; } = null!;
     public DateOnly? DueDate { get; set; }
     public string? PrimaryAssigneeId { get; set; }
