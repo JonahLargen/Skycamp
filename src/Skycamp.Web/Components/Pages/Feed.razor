@@ -1,6 +1,5 @@
 @page "/feed"
 @page "/feed/{ProjectId:guid}"
-@rendermode InteractiveServer
 @attribute [Authorize]
 @implements IAsyncDisposable
 
@@ -63,8 +62,6 @@ else if (messages.Count == 0)
         {
             return;
         }
-
-        await TimeZoneService.InitializeAsync();
 
         connection = FeedConnectionFactory.Create();
         connection.On<FeedMessage>(nameof(IFeedClient.ReceiveEvent), message => InvokeAsync(() => AddMessage(message)));

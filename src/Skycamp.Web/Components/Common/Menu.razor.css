@@ -1,0 +1,25 @@
+.menu {
+    position: fixed;
+    inset: auto;
+    min-width: 12rem;
+    max-width: 20rem;
+    margin: 0;
+    padding: var(--sc-space-1);
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius-md);
+    background: var(--sc-surface);
+    color: var(--sc-text);
+    font-size: var(--sc-size-base);
+    font-weight: 400;
+    box-shadow: var(--sc-shadow-3);
+}
+
+.menu ::deep hr {
+    margin: var(--sc-space-1) 0;
+    border: 0;
+    border-top: 1px solid var(--sc-border);
+}
+
+.menu ::deep form {
+    margin: 0;
+}

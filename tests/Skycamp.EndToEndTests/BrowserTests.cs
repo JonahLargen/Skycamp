@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using static Microsoft.Playwright.Assertions;
 
 namespace Skycamp.EndToEndTests;
@@ -11,7 +10,7 @@ namespace Skycamp.EndToEndTests;
 // One collection, because tests change settings of the shared realm.
 [Collection("Skycamp")]
 [Trait("Category", "EndToEnd")]
-public sealed partial class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
+public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
 {
     private IBrowserContext _context = null!;
     private IPage _page = null!;
@@ -47,7 +46,7 @@ public sealed partial class BrowserTests(SkycampFixture fixture) : IAsyncLifetim
 
         await _page.GetByText("Website Redesign").ClickAsync();
 
-        await Expect(_page.GetByText("Build landing page template").First).ToBeVisibleAsync();
+        await Expect(_page.GetByRole(AriaRole.Heading, new() { Name = "Website Redesign" })).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -160,8 +159,9 @@ public sealed partial class BrowserTests(SkycampFixture fixture) : IAsyncLifetim
     {
         await SignInAsync("bob");
 
-        await _page.GetByRole(AriaRole.Button, new() { Name = "Logout" }).ClickAsync();
-        await Expect(_page.GetByRole(AriaRole.Button, new() { Name = "Login" })).ToBeVisibleAsync();
+        await _page.GetByRole(AriaRole.Button, new() { Name = "Account of" }).ClickAsync();
+        await _page.GetByRole(AriaRole.Menuitem, new() { Name = "Sign out" }).ClickAsync();
+        await Expect(_page.GetByRole(AriaRole.Link, new() { Name = "Sign in to Skycamp" })).ToBeVisibleAsync();
 
         await _page.GotoAsync("/profile");
 
@@ -222,33 +222,15 @@ public sealed partial class BrowserTests(SkycampFixture fixture) : IAsyncLifetim
         Assert.Equal(200, profile.Status);
     }
 
-    [GeneratedRegex(@"^\s*Select\s*$")]
-    private static partial Regex SelectItem();
-
     private async Task SelectWorkspaceAsync(string name)
     {
-        await _page.GotoAsync("/workspaces");
+        await _page.GotoAsync("/preferences");
 
-        // FluentMenu 4.14.5 throws, which ends the circuit, when it is used before its script modules have loaded.
-        var actions = _page.GetByRole(AriaRole.Row, new() { Name = name }).GetByText("Actions");
-        await Expect(actions).ToBeVisibleAsync();
-        await WaitForModuleAsync("FluentMenu.razor.js");
-        await WaitForModuleAsync("FluentAnchoredRegion.razor.js");
-        await actions.ClickAsync();
-        await _page.Locator("fluent-menu-item:visible", new() { HasTextRegex = SelectItem() }).ClickAsync();
+        var switcher = _page.GetByRole(AriaRole.Button, new() { Name = "Switch workspace" });
+        await switcher.ClickAsync();
+        await _page.GetByRole(AriaRole.Menuitemradio, new() { Name = name }).ClickAsync();
 
-        await Expect(_page.GetByText($"Workspace: {name}")).ToBeVisibleAsync();
-    }
-
-    // Importing a module that Blazor has already requested resolves after Blazor's own import.
-    private async Task WaitForModuleAsync(string fileName)
-    {
-        await _page.WaitForFunctionAsync(
-            "name => performance.getEntriesByType('resource').some(entry => entry.name.includes(name))",
-            fileName);
-        await _page.EvaluateAsync(
-            "async name => { await import(performance.getEntriesByType('resource').find(entry => entry.name.includes(name)).name); }",
-            fileName);
+        await Expect(switcher).ToContainTextAsync(name);
     }
 
     // Creates a todo as Bob in a project that Alice also belongs to.

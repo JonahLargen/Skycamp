@@ -1,0 +1,78 @@
+@implements IDisposable
+@inject WorkspaceContext Workspaces
+@inject BrowserState Browser
+@inject IJSRuntime JS
+
+<div class="shell">
+    <header class="topbar">
+        <button type="button" class="btn btn-ghost btn-icon" popovertarget="sidebar" aria-label="Open navigation">
+            <FluentIcon Value="@(new Icons.Regular.Size20.Navigation())" Color="Color.Custom" CustomColor="currentColor" />
+        </button>
+        <a class="topbar-brand" href="/">
+            <BrandMark Size="26" />
+            <span>Skycamp</span>
+        </a>
+    </header>
+
+    <aside id="sidebar" class="sidebar" aria-label="Sidebar" popover="auto" data-drawer>
+        <a class="brand" href="/">
+            <BrandMark />
+            <span>Skycamp</span>
+        </a>
+
+        <WorkspaceSwitcher />
+
+        <nav aria-label="Main">
+            <ul class="nav-list">
+                <NavItem Href="/" Match="NavLinkMatch.All" Icon="@(new Icons.Regular.Size20.Home())">Home</NavItem>
+                <NavItem Href="/projects" Icon="@(new Icons.Regular.Size20.Folder())">Projects</NavItem>
+                <NavItem Href="/feed" Icon="@(new Icons.Regular.Size20.Pulse())">Feed</NavItem>
+                @if (Workspaces.Current is { } workspace)
+                {
+                    <NavItem Href="@($"/workspaces/{workspace.Id}/members")" Icon="@(new Icons.Regular.Size20.People())">Members</NavItem>
+                }
+                <NavItem Href="/workspaces" Match="NavLinkMatch.All" Icon="@(new Icons.Regular.Size20.Tent())">Workspaces</NavItem>
+            </ul>
+        </nav>
+
+        <div class="sidebar-footer">
+            <UserMenu />
+        </div>
+    </aside>
+
+    @* A page built for another time zone starts over once the zone is known. *@
+    <main id="main" class="content" tabindex="-1" @key="Browser.TimeZoneId">
+        @ChildContent
+    </main>
+</div>
+
+<SessionMonitor />
+<FluentToastProvider MaxToastCount="3" />
+<FluentDialogProvider />
+<FluentTooltipProvider />
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Workspaces.Changed += OnWorkspacesChanged;
+
+        await Workspaces.EnsureLoadedAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Only missing when the first page ever loaded by this browser is the current one.
+        if (firstRender && Browser.TimeZoneId is null)
+        {
+            Browser.TimeZoneId = await JS.InvokeAsync<string>("skycamp.timeZone");
+            StateHasChanged();
+        }
+    }
+
+    private void OnWorkspacesChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Workspaces.Changed -= OnWorkspacesChanged;
+}

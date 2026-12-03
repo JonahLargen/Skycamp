@@ -1,0 +1,63 @@
+.avatar {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    overflow: hidden;
+    border-radius: var(--sc-radius-pill);
+    font-weight: 650;
+    user-select: none;
+}
+
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.small {
+    width: 1.625rem;
+    height: 1.625rem;
+    font-size: 0.6875rem;
+}
+
+.medium {
+    width: 2.125rem;
+    height: 2.125rem;
+    font-size: var(--sc-size-xs);
+}
+
+.large {
+    width: 4.5rem;
+    height: 4.5rem;
+    font-size: var(--sc-size-xl);
+}
+
+.tone-0 {
+    background: light-dark(#cfe9e4, #17514a);
+    color: light-dark(#0a4742, #c5efe8);
+}
+
+.tone-1 {
+    background: light-dark(#fbe3bd, #5a3d0d);
+    color: light-dark(#5f3700, #fde2b3);
+}
+
+.tone-2 {
+    background: light-dark(#dbe4fb, #263f70);
+    color: light-dark(#1d3c73, #d3e0fb);
+}
+
+.tone-3 {
+    background: light-dark(#f7d9dd, #642936);
+    color: light-dark(#6d1c2c, #fbd5dc);
+}
+
+.tone-4 {
+    background: light-dark(#e6dcf6, #47316b);
+    color: light-dark(#46286f, #e6d9fb);
+}
+
+.tone-5 {
+    background: light-dark(#dcebcd, #35501f);
+    color: light-dark(#2f4c17, #dcefca);
+}

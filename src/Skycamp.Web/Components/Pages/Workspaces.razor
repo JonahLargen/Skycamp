@@ -1,5 +1,4 @@
 @page "/workspaces"
-@rendermode InteractiveServer
 @attribute [Authorize]
 
 @inject ApplicationApiClient ApiClient
@@ -139,8 +138,6 @@ else
 
                 await JS.InvokeVoidAsync("history.replaceState", new { }, null, newUri);
             }
-
-            await TimeZoneService.InitializeAsync();
 
             activeWorkspace = await WorkspaceStateService.GetSelectedWorkspaceAsync();
 

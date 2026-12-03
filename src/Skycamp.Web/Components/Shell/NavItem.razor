@@ -1,0 +1,20 @@
+<li>
+    <NavLink class="nav-item" href="@Href" Match="Match">
+        <FluentIcon Value="@Icon" Color="Color.Custom" CustomColor="currentColor" />
+        <span>@ChildContent</span>
+    </NavLink>
+</li>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public Icon Icon { get; set; } = null!;
+
+    [Parameter]
+    public NavLinkMatch Match { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+}

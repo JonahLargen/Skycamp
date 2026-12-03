@@ -1,0 +1,22 @@
+<div>
+    <AuthorizeView>
+        <Menu TriggerClass="user-trigger" Label="@($"Account of {context.User.Identity?.Name}")">
+            <Trigger>
+                <Avatar Name="@(context.User.Identity?.Name ?? "User")" ImageUrl="@context.User.FindFirst("picture")?.Value" />
+                <span class="user-text">
+                    <span class="user-name">@context.User.Identity?.Name</span>
+                    <span class="user-email">@context.User.FindFirst("email")?.Value</span>
+                </span>
+            </Trigger>
+            <ChildContent>
+                <MenuItem Href="/profile" Icon="@(new Icons.Regular.Size16.Person())">Profile</MenuItem>
+                <MenuItem Href="/preferences" Icon="@(new Icons.Regular.Size16.Settings())">Preferences</MenuItem>
+                <hr />
+                <form method="post" action="/logout">
+                    <AntiforgeryToken />
+                    <MenuItem IsSubmit="true" Icon="@(new Icons.Regular.Size16.ArrowExit())">Sign out</MenuItem>
+                </form>
+            </ChildContent>
+        </Menu>
+    </AuthorizeView>
+</div>

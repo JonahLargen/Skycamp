@@ -1,23 +1,40 @@
+@inject BrowserState BrowserState
+
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Plan projects, track todos and see what your team is doing." />
     <base href="/" />
+    <script src="@Assets["theme.js"]"></script>
+    <link rel="stylesheet" href="@Assets["css/tokens.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["Skycamp.Web.styles.css"]" />
     <ImportMap />
-    <link rel="icon" type="image/png" href="favicon.png" />
-    <HeadOutlet />
-    <script src="_content/Microsoft.FluentUI.AspNetCore.Components/js/loading-theme.js" type="text/javascript"></script>
-    <script src="@Assets["site.js"]" type="text/javascript"></script>
-    <loading-theme storage-name="theme"></loading-theme>
+    <link rel="icon" type="image/svg+xml" href="@Assets["favicon.svg"]" />
+    <HeadOutlet @rendermode="RenderMode" />
 </head>
 
 <body>
-    <Routes />
+    @* Feeds the theme into the design tokens of the Fluent components. theme.js sets the mode. *@
+    <fluent-design-theme primary-color="#0f766e"></fluent-design-theme>
+    <Routes @rendermode="RenderMode" />
+    <ReconnectDialog />
+    <script src="@Assets["site.js"]"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 
 </html>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    // Signed-out pages are plain HTML and need no circuit.
+    private IComponentRenderMode? RenderMode =>
+        HttpContext.AcceptsInteractiveRouting() && HttpContext.User.Identity?.IsAuthenticated == true ? InteractiveServer : null;
+
+    protected override void OnInitialized() => BrowserState.Read(HttpContext.Request.Cookies);
+}

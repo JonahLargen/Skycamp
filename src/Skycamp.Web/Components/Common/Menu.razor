@@ -1,0 +1,30 @@
+@* Opens through the popover API. FluentMenu 4.14.5 throws, which ends the circuit, when it is opened before its script
+   modules have loaded. Positioning and arrow keys are in site.js.
+   The circuit replaces the prerendered elements, which would close a menu that is already open. *@
+<button type="button" id="@_triggerId" class="@TriggerClass" popovertarget="@_listId" aria-haspopup="menu" aria-label="@Label"
+        disabled="@(!RendererInfo.IsInteractive)">
+    @Trigger
+</button>
+<div id="@_listId" class="menu" role="menu" aria-labelledby="@_triggerId" popover="auto" data-menu="@(AlignEnd ? "end" : "start")">
+    @ChildContent
+</div>
+
+@code {
+    private readonly string _triggerId = $"menu-{Guid.NewGuid():N}";
+    private readonly string _listId = $"menu-{Guid.NewGuid():N}";
+
+    [Parameter, EditorRequired]
+    public RenderFragment Trigger { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+
+    [Parameter]
+    public string? Label { get; set; }
+
+    [Parameter]
+    public string TriggerClass { get; set; } = "btn btn-ghost btn-icon";
+
+    [Parameter]
+    public bool AlignEnd { get; set; }
+}

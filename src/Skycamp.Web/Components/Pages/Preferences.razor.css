@@ -1,0 +1,72 @@
+.setting {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sc-space-4) var(--sc-space-8);
+    margin-top: var(--sc-space-5);
+    padding: var(--sc-space-6);
+}
+
+.themes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sc-space-3);
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.theme {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: var(--sc-space-2);
+    padding: var(--sc-space-2);
+    border: 2px solid var(--sc-border);
+    border-radius: var(--sc-radius-md);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.theme:hover {
+    border-color: var(--sc-border-strong);
+}
+
+.theme:has(:checked) {
+    border-color: var(--sc-accent);
+    background: var(--sc-accent-soft);
+}
+
+.theme:has(:focus-visible) {
+    outline: 2px solid var(--sc-focus);
+    outline-offset: 2px;
+}
+
+.theme input {
+    position: absolute;
+    opacity: 0;
+}
+
+.theme-swatch {
+    width: 6.5rem;
+    height: 4rem;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius-sm);
+}
+
+.swatch-light {
+    background: linear-gradient(90deg, #11302d 28%, #f5f6f4 28%);
+}
+
+.swatch-dark {
+    background: linear-gradient(90deg, #0a100f 28%, #1e2927 28%);
+}
+
+.swatch-system {
+    background: linear-gradient(90deg, #11302d 28%, #f5f6f4 28% 64%, #1e2927 64%);
+}
+
+.zone {
+    font-weight: 600;
+}

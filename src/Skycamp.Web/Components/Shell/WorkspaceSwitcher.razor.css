@@ -1,0 +1,50 @@
+::deep .workspace-trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--sc-space-3);
+    width: 100%;
+    min-height: 3.25rem;
+    padding: var(--sc-space-2);
+    border: 1px solid var(--sc-nav-border);
+    border-radius: var(--sc-radius-md);
+    background: var(--sc-nav-hover);
+    color: var(--sc-nav-text);
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+::deep .workspace-trigger:hover {
+    background: var(--sc-nav-active);
+}
+
+.workspace-initial {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--sc-radius-sm);
+    background: var(--sc-flame);
+    color: #2b1900;
+    font-weight: 700;
+}
+
+.workspace-name {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+}
+
+.workspace-caption {
+    font-size: var(--sc-size-xs);
+    line-height: 1.2;
+}
+
+.workspace-title {
+    overflow: hidden;
+    color: var(--sc-nav-text-strong);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

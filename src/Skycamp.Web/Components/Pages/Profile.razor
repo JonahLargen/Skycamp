@@ -1,6 +1,5 @@
 @page "/profile"
 @attribute [Authorize]
-@rendermode InteractiveServer
 
 @inject AuthenticationStateProvider AuthStateProvider
 
@@ -53,15 +52,6 @@
                                 </FluentStack>
                             }
                         </div>
-
-                        <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="8">
-                            <form method="post" action="/logout">
-                                <AntiforgeryToken />
-                                <FluentButton Type="ButtonType.Submit" Appearance="Appearance.Accent">
-                                    Logout
-                                </FluentButton>
-                            </form>
-                        </FluentStack>
                     </FluentStack>
                 </FluentCard>
 
