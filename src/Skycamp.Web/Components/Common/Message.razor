@@ -1,0 +1,38 @@
+<div class="message @(IsProblem ? "problem" : null)" role="@(IsProblem ? "alert" : null)">
+    <span class="message-icon" aria-hidden="true">
+        <FluentIcon Value="@Icon" Color="Color.Custom" CustomColor="currentColor" />
+    </span>
+    @if (IsPageHeading)
+    {
+        <h1 class="message-title">@Title</h1>
+    }
+    else
+    {
+        <p class="message-title">@Title</p>
+    }
+    <p class="message-text">@Text</p>
+    @if (ChildContent is not null)
+    {
+        <div class="message-actions">@ChildContent</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Icon Icon { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = null!;
+
+    [Parameter]
+    public string? Text { get; set; }
+
+    [Parameter]
+    public bool IsProblem { get; set; }
+
+    [Parameter]
+    public bool IsPageHeading { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}
