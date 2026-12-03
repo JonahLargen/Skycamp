@@ -182,6 +182,25 @@ public sealed class OutboxPublisherTests(ContainersFixture containers) : Databas
     }
 
     [Fact]
+    public async Task Outage_does_not_use_up_the_attempts_of_a_message()
+    {
+        var integrationEvent = TestEvents.TodoCreated(Guid.NewGuid());
+        await AddToOutboxAsync(integrationEvent);
+        _sender.Fault = _ => Outage;
+
+        for (var attempt = 1; attempt <= _options.MaxAttempts; attempt++)
+        {
+            await PublishAsync();
+            _time.Advance(_options.MaxRetryDelay);
+        }
+
+        _sender.Fault = _ => new ServiceBusException("bad", ServiceBusFailureReason.GeneralError);
+        await PublishAsync();
+
+        Assert.Null((await GetRowAsync(integrationEvent.EventId)).DeadLetteredOnUtc);
+    }
+
+    [Fact]
     public async Task Oversized_message_is_dead_lettered_without_blocking_its_project()
     {
         var project = Guid.NewGuid();

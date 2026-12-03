@@ -17,7 +17,7 @@ public abstract partial class IntegrationEventProcessor<TEvent, TConsumer>(
 {
     private const int MaxErrorPropertyLength = 1024;
 
-    private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan _maxRetryDelay = TimeSpan.FromSeconds(10);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -84,7 +84,7 @@ public abstract partial class IntegrationEventProcessor<TEvent, TConsumer>(
 
         try
         {
-            await Task.Delay(delay < MaxRetryDelay ? delay : MaxRetryDelay, timeProvider, cancellationToken);
+            await Task.Delay(delay < _maxRetryDelay ? delay : _maxRetryDelay, timeProvider, cancellationToken);
         }
         catch (OperationCanceledException)
         {

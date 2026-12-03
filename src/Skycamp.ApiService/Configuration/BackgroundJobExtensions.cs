@@ -35,7 +35,7 @@ public static class BackgroundJobExtensions
 
     public static IHostApplicationBuilder AddMessaging(this IHostApplicationBuilder builder)
     {
-        builder.AddAzureServiceBusClient(connectionName: "sbemulatorns");
+        builder.AddAzureServiceBusClient(connectionName: "messaging");
 
         builder.Services.AddOutboxMessaging();
 
