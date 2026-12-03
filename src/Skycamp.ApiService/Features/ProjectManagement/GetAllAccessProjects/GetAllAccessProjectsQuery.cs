@@ -1,16 +1,14 @@
 using FluentValidation;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Common.Cqrs;
+using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
-using Skycamp.ApiService.Data.Identity;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.GetAllAccessProjects;
 
 public sealed record GetAllAccessProjectsQuery : IQuery<GetAllAccessProjectsResult>
 {
     public required Guid WorkspaceId { get; init; }
-    public required string UserName { get; init; }
 }
 
 public sealed class GetAllAccessProjectsQueryValidator : AbstractValidator<GetAllAccessProjectsQuery>
@@ -18,9 +16,6 @@ public sealed class GetAllAccessProjectsQueryValidator : AbstractValidator<GetAl
     public GetAllAccessProjectsQueryValidator()
     {
         RuleFor(x => x.WorkspaceId)
-            .NotEmpty();
-
-        RuleFor(x => x.UserName)
             .NotEmpty();
     }
 }
@@ -40,29 +35,15 @@ public sealed record GetAllAccessProjectsResultProject
     public DateTime? ArchivedUtc { get; init; }
 }
 
-public sealed class GetAllAccessProjectsQueryHandler(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager) : FastEndpoints.CommandHandler<GetAllAccessProjectsQuery, GetAllAccessProjectsResult>, IQueryHandler<GetAllAccessProjectsQuery, GetAllAccessProjectsResult>
+public sealed class GetAllAccessProjectsQueryHandler(ApplicationDbContext dbContext, AccessGuard access) : IQueryHandler<GetAllAccessProjectsQuery, GetAllAccessProjectsResult>
 {
-    public override async Task<GetAllAccessProjectsResult> ExecuteAsync(GetAllAccessProjectsQuery query, CancellationToken ct = default)
+    public async Task<GetAllAccessProjectsResult> ExecuteAsync(GetAllAccessProjectsQuery query, CancellationToken ct = default)
     {
-        var user = await userManager.FindByNameAsync(query.UserName);
+        var (workspace, _, user) = await access.RequireWorkspaceAsync(query.WorkspaceId, Permission.ViewWorkspace, ct);
 
-        if (user == null)
-        {
-            ThrowError("User does not exist", statusCode: 500);
-        }
-
-        // Check if user is in the workspace
-        var workspaceUser = await dbContext.WorkspaceUsers
-            .FirstOrDefaultAsync(wu => wu.WorkspaceId == query.WorkspaceId && wu.UserId == user.Id, ct);
-
-        if (workspaceUser == null)
-        {
-            ThrowError("You do not have access to this workspace", statusCode: 403);
-        }
-
-        // Get all all-access projects in this workspace that the user is NOT already a member of
-        var allAccessProjects = await dbContext.Projects
-            .Where(p => p.WorkspaceId == query.WorkspaceId && p.IsAllAccess && !p.Users.Any(pu => pu.UserId == user.Id))
+        var projects = await dbContext.Projects
+            .Where(p => p.WorkspaceId == workspace.Id && p.IsAllAccess && !p.Users.Any(pu => pu.UserId == user.Id))
+            .OrderBy(p => p.Name)
             .Select(p => new GetAllAccessProjectsResultProject
             {
                 Id = p.Id,
@@ -72,12 +53,11 @@ public sealed class GetAllAccessProjectsQueryHandler(ApplicationDbContext dbCont
                 CreatedUtc = p.CreatedUtc,
                 ArchivedUtc = p.ArchivedUtc
             })
-            .OrderBy(p => p.Name)
             .ToListAsync(ct);
 
         return new GetAllAccessProjectsResult
         {
-            Projects = allAccessProjects
+            Projects = projects
         };
     }
 }

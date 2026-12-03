@@ -1,4 +1,6 @@
 using FastEndpoints;
+using FluentValidation;
+using Skycamp.ApiService.Common.Errors;
 using Skycamp.ApiService.Common.Tracing;
 using System.Diagnostics;
 
@@ -29,10 +31,10 @@ public sealed partial class TelemetryMiddleware<TMessage, TResult>(ILogger<Telem
 
             return result;
         }
-        catch (ValidationFailureException)
+        catch (Exception exception) when (exception is ValidationException or DomainException)
         {
             activity?.SetStatus(ActivityStatusCode.Error);
-            LogRejected(_kind, _name);
+            LogRejected(_kind, _name, (exception as DomainException)?.Error.Code ?? "validation-failed");
 
             throw;
         }
@@ -60,9 +62,8 @@ public sealed partial class TelemetryMiddleware<TMessage, TResult>(ILogger<Telem
     [LoggerMessage(LogLevel.Information, "Handled {Kind} {MessageName} in {ElapsedMilliseconds:0.0} ms")]
     private partial void LogHandled(string kind, string messageName, double elapsedMilliseconds);
 
-    // The failures carry the attempted values, which may be personal data.
-    [LoggerMessage(LogLevel.Information, "Rejected {Kind} {MessageName}")]
-    private partial void LogRejected(string kind, string messageName);
+    [LoggerMessage(LogLevel.Information, "Rejected {Kind} {MessageName} with {Code}")]
+    private partial void LogRejected(string kind, string messageName, string code);
 
     [LoggerMessage(LogLevel.Warning, "Failed {Kind} {MessageName} with {ExceptionType}")]
     private partial void LogFailed(string kind, string messageName, string exceptionType);

@@ -4,7 +4,7 @@ using Skycamp.ApiService.Data.ProjectManagement;
 
 namespace Skycamp.ApiService.IntegrationTests.Infrastructure;
 
-// Two unrelated workspaces. Every actor except Anonymous has a user, and Outsider owns the second workspace.
+// Two unrelated workspaces. Every actor except Anonymous and Stranger has a user, and Outsider owns the second workspace.
 public sealed class World
 {
     public const string TodoText = "Pitch the tents";
@@ -31,7 +31,7 @@ public sealed class World
     {
         Actor[] members = [Actor.Owner, Actor.Admin, Actor.Member, Actor.Viewer];
 
-        foreach (var actor in Enum.GetValues<Actor>().Where(a => a != Actor.Anonymous))
+        foreach (var actor in Enum.GetValues<Actor>().Where(a => a is not (Actor.Anonymous or Actor.Stranger)))
         {
             db.Users.Add(NewUser(actor));
         }
@@ -42,18 +42,18 @@ public sealed class World
 
         foreach (var actor in members)
         {
-            AddToWorkspace(workspace, actor, actor.ToString());
+            AddToWorkspace(workspace, actor, Enum.Parse<Role>(actor.ToString()));
         }
 
-        AddToWorkspace(workspace, Actor.Colleague, "Owner");
-        AddToWorkspace(foreignWorkspace, Actor.Outsider, "Owner");
+        AddToWorkspace(workspace, Actor.Colleague, Role.Owner);
+        AddToWorkspace(foreignWorkspace, Actor.Outsider, Role.Owner);
 
         var project = AddProject(workspace, ProjectName, members);
         var archived = AddProject(workspace, "Last season", members);
         archived.ArchivedUtc = DateTime.UtcNow;
 
         var foreignProject = AddProject(foreignWorkspace, "Rival camp", []);
-        AddToProject(foreignProject, Actor.Outsider, "Owner");
+        AddToProject(foreignProject, Actor.Outsider, Role.Owner);
 
         var todo = AddTodo(project, Actor.Owner);
         var foreignTodo = AddTodo(foreignProject, Actor.Outsider);
@@ -72,12 +72,12 @@ public sealed class World
             ForeignTodoId = foreignTodo.Id
         };
 
-        void AddToWorkspace(Workspace target, Actor actor, string role)
+        void AddToWorkspace(Workspace target, Actor actor, Role role)
         {
             db.Add(new WorkspaceUser { Workspace = target, UserId = UserId(actor), RoleName = role });
         }
 
-        void AddToProject(Project target, Actor actor, string role)
+        void AddToProject(Project target, Actor actor, Role role)
         {
             db.Add(new ProjectUser { Project = target, UserId = UserId(actor), RoleName = role });
         }
@@ -95,7 +95,7 @@ public sealed class World
 
             foreach (var actor in actors)
             {
-                AddToProject(created, actor, actor.ToString());
+                AddToProject(created, actor, Enum.Parse<Role>(actor.ToString()));
             }
 
             return created;

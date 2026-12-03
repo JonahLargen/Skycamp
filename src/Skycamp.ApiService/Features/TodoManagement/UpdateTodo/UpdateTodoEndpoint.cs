@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.TodoManagement.UpdateTodo;
 
@@ -39,8 +38,7 @@ public sealed class UpdateTodoEndpoint : MessageEndpoint<UpdateTodoRequest, Upda
             Text = r.Text,
             DueDate = r.DueDate,
             PrimaryAssigneeId = r.PrimaryAssigneeId,
-            Notes = r.Notes,
-            UpdateUserName = User.GetRequiredUserName()
+            Notes = r.Notes
         };
     }
 }

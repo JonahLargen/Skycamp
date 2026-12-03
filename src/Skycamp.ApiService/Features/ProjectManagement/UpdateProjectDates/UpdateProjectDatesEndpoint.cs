@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.UpdateProjectDates;
 
@@ -29,7 +28,6 @@ public sealed class UpdateProjectDatesEndpoint : MessageEndpointWithoutResponse<
         {
             ProjectId = r.ProjectId,
             WorkspaceId = r.WorkspaceId,
-            UpdateUserName = User.GetRequiredUserName(),
             StartDate = r.StartDate,
             EndDate = r.EndDate
         };

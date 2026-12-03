@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.GetWorkspaceUsers;
 
@@ -27,7 +26,6 @@ public sealed class GetWorkspaceUsersEndpoint : MessageEndpoint<GetWorkspaceUser
     {
         return new GetWorkspaceUsersQuery()
         {
-            UserName = User.GetRequiredUserName(),
             WorkspaceId = r.WorkspaceId
         };
     }
@@ -43,7 +41,7 @@ public sealed class GetWorkspaceUsersEndpoint : MessageEndpoint<GetWorkspaceUser
                 DisplayName = u.DisplayName,
                 Email = u.Email,
                 AvatarUrl = u.AvatarUrl,
-                RoleName = u.RoleName,
+                RoleName = u.RoleName.ToString(),
                 JoinedUtc = u.JoinedUtc
             }).ToList()
         };

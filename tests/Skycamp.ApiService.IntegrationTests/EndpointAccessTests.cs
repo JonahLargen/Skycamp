@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Skycamp.ApiService.Data.ProjectManagement;
 using Skycamp.ApiService.IntegrationTests.Infrastructure;
 using System.Net;
 
@@ -22,8 +23,7 @@ public sealed class EndpointAccessTests(ApiFixture fixture) : ApiTest(fixture)
         return data;
     }
 
-    public static TheoryData<string, HttpStatusCode> WorkspaceEndpoints() =>
-        [.. EndpointCatalog.All.Values.Where(e => e.UnknownWorkspace.HasValue).Select(e => (e.Name, e.UnknownWorkspace!.Value))];
+    public static TheoryData<string> WorkspaceEndpoints() => Names(e => e.HasWorkspace);
 
     public static TheoryData<string> ProjectEndpoints() => Names(e => e.HasProject);
 
@@ -58,16 +58,29 @@ public sealed class EndpointAccessTests(ApiFixture fixture) : ApiTest(fixture)
         if (expected != HttpStatusCode.OK)
         {
             Assert.Equal(before, await GetDatabaseStateAsync());
+            await AssertProblemAsync(response);
         }
+    }
+
+    // Only Colleague could otherwise tell a restricted project of their workspace from one that does not exist.
+    [Theory]
+    [MemberData(nameof(ProjectEndpoints))]
+    public async Task Restricted_project_is_not_found_by_workspace_members_outside_it(string endpoint)
+    {
+        await ExecuteSqlAsync("UPDATE projectmgmt.Projects SET IsAllAccess = 0");
+
+        var response = await SendAsync(Actor.Colleague, EndpointCatalog.All[endpoint], World.Own);
+
+        await AssertStatusAsync(HttpStatusCode.NotFound, response);
     }
 
     [Theory]
     [MemberData(nameof(WorkspaceEndpoints))]
-    public async Task Unknown_workspace_is_rejected(string endpoint, HttpStatusCode expected)
+    public async Task Unknown_workspace_is_not_found(string endpoint)
     {
         var response = await SendAsync(Actor.Owner, EndpointCatalog.All[endpoint], World.Own with { WorkspaceId = Guid.NewGuid() });
 
-        await AssertStatusAsync(expected, response);
+        await AssertStatusAsync(HttpStatusCode.NotFound, response);
     }
 
     [Theory]
@@ -120,22 +133,22 @@ public sealed class EndpointAccessTests(ApiFixture fixture) : ApiTest(fixture)
 
     [Theory]
     [MemberData(nameof(FlatProjectEndpoints))]
-    public async Task Foreign_project_is_forbidden(string endpoint)
+    public async Task Foreign_project_is_not_found(string endpoint)
     {
         var response = await SendAsync(Actor.Owner, EndpointCatalog.All[endpoint], World.Own with { ProjectId = World.ForeignProjectId });
 
-        await AssertStatusAsync(HttpStatusCode.Forbidden, response);
+        await AssertStatusAsync(HttpStatusCode.NotFound, response);
     }
 
     [Theory]
     [MemberData(nameof(TodoEndpoints))]
-    public async Task Foreign_todo_is_forbidden(string endpoint)
+    public async Task Foreign_todo_is_not_found(string endpoint)
     {
         var before = await GetDatabaseStateAsync();
 
         var response = await SendAsync(Actor.Owner, EndpointCatalog.All[endpoint], World.Own with { TodoId = World.ForeignTodoId });
 
-        await AssertStatusAsync(HttpStatusCode.Forbidden, response);
+        await AssertStatusAsync(HttpStatusCode.NotFound, response);
         Assert.Equal(before, await GetDatabaseStateAsync());
     }
 
@@ -158,7 +171,7 @@ public sealed class EndpointAccessTests(ApiFixture fixture) : ApiTest(fixture)
 
         var response = await SendAsync(Actor.Outsider, EndpointCatalog.All[endpoint], ids);
 
-        await AssertStatusAsync(HttpStatusCode.Forbidden, response);
+        await AssertStatusAsync(HttpStatusCode.NotFound, response);
     }
 
     [Fact]
@@ -168,7 +181,7 @@ public sealed class EndpointAccessTests(ApiFixture fixture) : ApiTest(fixture)
 
         var response = await SendAsync(Actor.Outsider, EndpointCatalog.All["UnarchiveProjectV1"], ids);
 
-        await AssertStatusAsync(HttpStatusCode.Forbidden, response);
+        await AssertStatusAsync(HttpStatusCode.NotFound, response);
     }
 
     private Task<HttpResponseMessage> SendAsync(Actor actor, EndpointCase endpoint, World.Ids ids) =>
@@ -182,7 +195,7 @@ public sealed class EndpointAccessTests(ApiFixture fixture) : ApiTest(fixture)
         {
             WorkspaceId = World.ForeignWorkspaceId,
             UserId = World.UserId(Actor.Owner),
-            RoleName = "Owner"
+            RoleName = Role.Owner
         });
 
         await db.SaveChangesAsync(Ct);

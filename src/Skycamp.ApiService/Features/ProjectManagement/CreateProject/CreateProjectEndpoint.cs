@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.CreateProject;
 
@@ -38,7 +37,6 @@ public sealed class CreateProjectEndpoint : MessageEndpoint<CreateProjectRequest
             WorkspaceId = r.WorkspaceId,
             Name = r.Name,
             Description = r.Description,
-            CreateUserName = User.GetRequiredUserName(),
             IsAllAccess = r.IsAllAccess
         };
     }

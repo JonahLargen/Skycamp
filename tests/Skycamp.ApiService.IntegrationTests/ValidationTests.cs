@@ -52,7 +52,7 @@ public sealed class ValidationTests(ApiFixture fixture) : ApiTest(fixture)
     };
 
     public static TheoryData<string> EndpointsWithRouteIds() =>
-        [.. EndpointCatalog.All.Values.Where(e => e.UnknownWorkspace.HasValue || e.HasProject || e.HasTodo).Select(e => e.Name)];
+        [.. EndpointCatalog.All.Values.Where(e => e.IsScoped).Select(e => e.Name)];
 
     [Theory]
     [MemberData(nameof(InvalidBodies))]
@@ -64,7 +64,8 @@ public sealed class ValidationTests(ApiFixture fixture) : ApiTest(fixture)
         var response = await SendAsync(endpoint.Allowed[0], endpoint.Method, endpoint.Path(World.Own), JsonNode.Parse(body));
 
         await AssertStatusAsync(HttpStatusCode.BadRequest, response);
-        Assert.Contains($"\"{field}\"", await response.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        var problem = await AssertProblemAsync(response, "validation-failed");
+        Assert.NotEqual(0, problem.GetProperty("errors").GetProperty(field).GetArrayLength());
         Assert.Equal(before, await GetDatabaseStateAsync());
     }
 

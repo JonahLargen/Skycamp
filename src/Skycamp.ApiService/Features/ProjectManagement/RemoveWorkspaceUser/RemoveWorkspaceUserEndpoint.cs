@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.RemoveWorkspaceUser;
 
@@ -27,7 +26,6 @@ public sealed class RemoveWorkspaceUserEndpoint : MessageEndpointWithoutResponse
     {
         return new RemoveWorkspaceUserCommand()
         {
-            CurrentUserName = User.GetRequiredUserName(),
             WorkspaceId = r.WorkspaceId,
             UserId = r.UserId
         };

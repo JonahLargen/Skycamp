@@ -1,9 +1,9 @@
 using FluentValidation;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Common.Cqrs;
+using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
-using Skycamp.ApiService.Data.Identity;
 using Skycamp.ApiService.Data.ProjectManagement;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.UpdateProjectUser;
@@ -14,7 +14,6 @@ public sealed record UpdateProjectUserCommand : ICommand
     public required Guid ProjectId { get; init; }
     public required string UserId { get; init; }
     public required string RoleName { get; init; }
-    public required string CurrentUserName { get; init; }
 }
 
 public sealed class UpdateProjectUserCommandValidator : AbstractValidator<UpdateProjectUserCommand>
@@ -32,86 +31,36 @@ public sealed class UpdateProjectUserCommandValidator : AbstractValidator<Update
 
         RuleFor(x => x.RoleName)
             .NotEmpty()
-            .Must(role => new[] { "Owner", "Admin", "Member", "Viewer" }.Contains(role))
-            .WithMessage("RoleName must be Owner, Admin, Member, or Viewer");
-
-        RuleFor(x => x.CurrentUserName)
-            .NotEmpty();
+            .IsRole();
     }
 }
 
-public sealed class UpdateProjectUserCommandHandler(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager) : FastEndpoints.CommandHandler<UpdateProjectUserCommand>, ICommandHandler<UpdateProjectUserCommand>
+public sealed class UpdateProjectUserCommandHandler(ApplicationDbContext dbContext, AccessGuard access) : ICommandHandler<UpdateProjectUserCommand>
 {
-    public override async Task ExecuteAsync(UpdateProjectUserCommand command, CancellationToken ct = default)
+    public async Task ExecuteAsync(UpdateProjectUserCommand command, CancellationToken ct = default)
     {
-        var currentUser = await userManager.FindByNameAsync(command.CurrentUserName);
-
-        if (currentUser == null)
-        {
-            ThrowError("Current user does not exist", statusCode: 500);
-        }
-
-        var projectExists = await dbContext.Projects
-            .AnyAsync(p => p.Id == command.ProjectId && p.WorkspaceId == command.WorkspaceId, ct);
-
-        if (!projectExists)
-        {
-            ThrowError("Project does not exist", statusCode: 404);
-        }
-
         await dbContext.LockProjectMembersAsync(command.ProjectId, ct);
 
-        // Check if current user has permission (Owner or Admin on the project)
-        var currentUserProject = await dbContext.ProjectUsers
-            .AsNoTracking()
-            .FirstOrDefaultAsync(pu => pu.ProjectId == command.ProjectId && pu.UserId == currentUser.Id, ct);
+        var (project, role, _) = await access.RequireProjectAsync(command.WorkspaceId, command.ProjectId, Permission.ManageProjectMembers, ct);
+        var newRole = Enum.Parse<Role>(command.RoleName);
 
-        if (currentUserProject is not { RoleName: "Owner" or "Admin" })
-        {
-            ThrowError("You do not have permission to update users in this project", statusCode: 403);
-        }
-
-        // Get the user to update
         var projectUser = await dbContext.ProjectUsers
-            .FirstOrDefaultAsync(pu => pu.ProjectId == command.ProjectId && pu.UserId == command.UserId, ct);
+            .FirstOrDefaultAsync(pu => pu.ProjectId == project.Id && pu.UserId == command.UserId, ct)
+            ?? throw new DomainException(ProjectErrors.MemberNotFound);
 
-        if (projectUser == null)
+        if (!PermissionPolicy.CanManage(role, projectUser.RoleName) || !PermissionPolicy.CanManage(role, newRole))
         {
-            ThrowError("User is not a member of this project", statusCode: 404);
+            throw new DomainException(ProjectErrors.OwnerProtected);
         }
 
-        // Admins cannot change Owner roles
-        if (currentUserProject.RoleName == "Admin" && projectUser.RoleName == "Owner")
+        if (projectUser.RoleName == Role.Owner
+            && newRole != Role.Owner
+            && !await dbContext.ProjectUsers.AnyAsync(u => u.ProjectId == project.Id && u.UserId != projectUser.UserId && u.RoleName == Role.Owner, ct))
         {
-            ThrowError("Admins cannot modify project Owners", statusCode: 403);
+            throw new DomainException(ProjectErrors.LastOwner);
         }
 
-        // Admins cannot promote users to Owner
-        if (currentUserProject.RoleName == "Admin" && command.RoleName == "Owner")
-        {
-            ThrowError("Admins cannot promote users to Owner", statusCode: 403);
-        }
-
-        // Validate role
-        var validRoles = new[] { "Owner", "Admin", "Member", "Viewer" };
-        if (!validRoles.Contains(command.RoleName))
-        {
-            ThrowError("Invalid role name", statusCode: 400);
-        }
-
-        // The last Owner has to stay
-        if (projectUser.RoleName == "Owner" && command.RoleName != "Owner")
-        {
-            var hasOtherOwner = await dbContext.ProjectUsers
-                .AnyAsync(u => u.ProjectId == command.ProjectId && u.UserId != projectUser.UserId && u.RoleName == "Owner", ct);
-
-            if (!hasOtherOwner)
-            {
-                ThrowError("A project must have at least one Owner", statusCode: 409);
-            }
-        }
-
-        projectUser.RoleName = command.RoleName;
+        projectUser.RoleName = newRole;
 
         await dbContext.SaveChangesAsync(ct);
     }

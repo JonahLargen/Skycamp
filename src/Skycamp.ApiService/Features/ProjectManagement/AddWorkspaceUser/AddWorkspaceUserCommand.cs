@@ -1,9 +1,9 @@
 using FluentValidation;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Common.Cqrs;
+using Skycamp.ApiService.Common.Errors;
+using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
-using Skycamp.ApiService.Data.Identity;
 using Skycamp.ApiService.Data.ProjectManagement;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.AddWorkspaceUser;
@@ -13,7 +13,6 @@ public sealed record AddWorkspaceUserCommand : ICommand
     public required Guid WorkspaceId { get; init; }
     public required string UserId { get; init; }
     public required string RoleName { get; init; }
-    public required string CurrentUserName { get; init; }
 }
 
 public sealed class AddWorkspaceUserCommandValidator : AbstractValidator<AddWorkspaceUserCommand>
@@ -28,75 +27,40 @@ public sealed class AddWorkspaceUserCommandValidator : AbstractValidator<AddWork
 
         RuleFor(x => x.RoleName)
             .NotEmpty()
-            .Must(role => new[] { "Owner", "Admin", "Member", "Viewer" }.Contains(role))
-            .WithMessage("RoleName must be Owner, Admin, Member, or Viewer");
-
-        RuleFor(x => x.CurrentUserName)
-            .NotEmpty();
+            .IsRole();
     }
 }
 
-public sealed class AddWorkspaceUserCommandHandler(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager, TimeProvider timeProvider) : FastEndpoints.CommandHandler<AddWorkspaceUserCommand>, ICommandHandler<AddWorkspaceUserCommand>
+public sealed class AddWorkspaceUserCommandHandler(ApplicationDbContext dbContext, AccessGuard access, TimeProvider timeProvider) : ICommandHandler<AddWorkspaceUserCommand>
 {
-    public override async Task ExecuteAsync(AddWorkspaceUserCommand command, CancellationToken ct = default)
+    public async Task ExecuteAsync(AddWorkspaceUserCommand command, CancellationToken ct = default)
     {
-        var currentUser = await userManager.FindByNameAsync(command.CurrentUserName);
+        var (workspace, role, _) = await access.RequireWorkspaceAsync(command.WorkspaceId, Permission.ManageWorkspaceMembers, ct);
+        var newRole = Enum.Parse<Role>(command.RoleName);
 
-        if (currentUser == null)
+        if (!PermissionPolicy.CanManage(role, newRole))
         {
-            ThrowError("Current user does not exist", statusCode: 500);
+            throw new DomainException(WorkspaceErrors.OwnerProtected);
         }
 
-        // Check if current user has permission (Owner or Admin)
-        var currentUserWorkspace = await dbContext.WorkspaceUsers
-            .AsNoTracking()
-            .FirstOrDefaultAsync(wu => wu.WorkspaceId == command.WorkspaceId && wu.UserId == currentUser.Id, ct);
-
-        if (currentUserWorkspace is not { RoleName: "Owner" or "Admin" })
+        if (!await dbContext.Users.AnyAsync(u => u.Id == command.UserId, ct))
         {
-            ThrowError("You do not have permission to add users to this workspace", statusCode: 403);
+            throw new DomainException(UserErrors.NotFound);
         }
 
-        // Admins cannot add Owners
-        if (currentUserWorkspace.RoleName == "Admin" && command.RoleName == "Owner")
+        if (await dbContext.WorkspaceUsers.AnyAsync(wu => wu.WorkspaceId == workspace.Id && wu.UserId == command.UserId, ct))
         {
-            ThrowError("Admins cannot add workspace Owners", statusCode: 403);
+            throw new DomainException(WorkspaceErrors.AlreadyMember);
         }
 
-        // Verify the user to add exists
-        var userToAdd = await userManager.FindByIdAsync(command.UserId);
-
-        if (userToAdd == null)
+        dbContext.WorkspaceUsers.Add(new WorkspaceUser
         {
-            ThrowError("User to add does not exist", statusCode: 404);
-        }
-
-        // Check if user is already in the workspace
-        var existingWorkspaceUser = await dbContext.WorkspaceUsers
-            .FirstOrDefaultAsync(wu => wu.WorkspaceId == command.WorkspaceId && wu.UserId == command.UserId, ct);
-
-        if (existingWorkspaceUser != null)
-        {
-            ThrowError("User is already a member of this workspace", statusCode: 400);
-        }
-
-        // Validate role
-        var validRoles = new[] { "Owner", "Admin", "Member", "Viewer" };
-        if (!validRoles.Contains(command.RoleName))
-        {
-            ThrowError("Invalid role name", statusCode: 400);
-        }
-
-        // Create new workspace user
-        var workspaceUser = new WorkspaceUser
-        {
-            WorkspaceId = command.WorkspaceId,
+            WorkspaceId = workspace.Id,
             UserId = command.UserId,
-            RoleName = command.RoleName,
+            RoleName = newRole,
             JoinedUtc = timeProvider.GetUtcNow().UtcDateTime
-        };
+        });
 
-        dbContext.WorkspaceUsers.Add(workspaceUser);
         await dbContext.SaveChangesAsync(ct);
     }
 }

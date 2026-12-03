@@ -12,7 +12,7 @@ public class ProjectUser
 
     public string UserId { get; set; } = null!;
 
-    public string RoleName { get; set; } = null!;
+    public Role RoleName { get; set; }
 
     public DateTime JoinedUtc { get; set; }
 
@@ -38,6 +38,9 @@ public class ProjectUserConfiguration : IEntityTypeConfiguration<ProjectUser>
         builder.HasIndex(pu => pu.UserId);
         builder.HasIndex(pu => pu.RoleName);
         builder.HasIndex(pu => pu.JoinedUtc);
+
+        builder.Property(pu => pu.RoleName)
+            .HasConversion<string>();
 
         builder.HasOne(pu => pu.User)
             .WithMany()

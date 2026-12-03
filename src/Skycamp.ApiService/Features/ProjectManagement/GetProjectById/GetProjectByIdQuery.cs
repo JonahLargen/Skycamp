@@ -1,9 +1,9 @@
 using FluentValidation;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Common.Cqrs;
+using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
-using Skycamp.ApiService.Data.Identity;
+using Skycamp.ApiService.Data.ProjectManagement;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.GetProjectById;
 
@@ -11,7 +11,6 @@ public sealed record GetProjectByIdQuery : IQuery<GetProjectByIdResult>
 {
     public required Guid WorkspaceId { get; init; }
     public required Guid ProjectId { get; init; }
-    public required string UserName { get; init; }
 }
 
 public sealed class GetProjectByIdQueryValidator : AbstractValidator<GetProjectByIdQuery>
@@ -23,9 +22,6 @@ public sealed class GetProjectByIdQueryValidator : AbstractValidator<GetProjectB
 
         RuleFor(x => x.ProjectId)
            .NotEmpty();
-
-        RuleFor(x => x.UserName)
-            .NotEmpty();
     }
 }
 
@@ -34,7 +30,7 @@ public sealed record GetProjectByIdResult
     public required Guid Id { get; init; }
     public required string Name { get; init; }
     public string? Description { get; init; }
-    public required string RoleName { get; init; }
+    public required Role RoleName { get; init; }
     public bool IsAllAccess { get; init; }
     public string? CreateUserId { get; init; }
     public string? CreateUserDisplayName { get; init; }
@@ -52,87 +48,49 @@ public sealed record GetProjectByIdResultUser
     public required string Id { get; init; }
     public string? UserName { get; init; }
     public string? DisplayName { get; init; }
-    public required string RoleName { get; init; }
+    public required Role RoleName { get; init; }
     public string? AvatarUrl { get; init; }
 }
 
-public sealed class GetProjectByIdQueryHandler(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager) : FastEndpoints.CommandHandler<GetProjectByIdQuery, GetProjectByIdResult>, IQueryHandler<GetProjectByIdQuery, GetProjectByIdResult>
+public sealed class GetProjectByIdQueryHandler(ApplicationDbContext dbContext, AccessGuard access) : IQueryHandler<GetProjectByIdQuery, GetProjectByIdResult>
 {
-    public override async Task<GetProjectByIdResult> ExecuteAsync(GetProjectByIdQuery query, CancellationToken ct = default)
+    public async Task<GetProjectByIdResult> ExecuteAsync(GetProjectByIdQuery query, CancellationToken ct = default)
     {
-        var user = await userManager.FindByNameAsync(query.UserName);
+        var (project, role, _) = await access.RequireProjectAsync(query.WorkspaceId, query.ProjectId, Permission.ViewProject, ct);
 
-        if (user == null)
-        {
-            ThrowError("User does not exist", statusCode: 500);
-        }
+        var createUserDisplayName = await dbContext.Users
+            .Where(u => u.Id == project.CreateUserId)
+            .Select(u => u.DisplayName)
+            .FirstOrDefaultAsync(ct);
 
-        var project = await dbContext.Projects
-            .Include(p => p.Users)
-            .Include(p => p.CreateUser)
-            .Where(p => p.WorkspaceId == query.WorkspaceId && p.Id == query.ProjectId)
-            .Select(p => new
+        var users = await dbContext.ProjectUsers
+            .Where(pu => pu.ProjectId == project.Id)
+            .Select(pu => new GetProjectByIdResultUser
             {
-                p.Id,
-                p.Name,
-                p.Description,
-                RoleName = p.Users
-                    .Where(u => u.UserId == user.Id)
-                    .Select(u => u.RoleName)
-                    .FirstOrDefault(),
-                p.IsAllAccess,
-                p.CreateUserId,
-                CreateUserDisplayName = p.CreateUser.DisplayName,
-                p.CreatedUtc,
-                p.LastUpdatedUtc,
-                p.Progress,
-                p.ArchivedUtc,
-                p.StartDate,
-                p.EndDate,
-                Users = p.Users.Select(u => new
-                {
-                    u.User.Id,
-                    u.User.UserName,
-                    u.User.DisplayName,
-                    u.RoleName,
-                    u.User.AvatarUrl
-                }).ToList()
+                Id = pu.User.Id,
+                UserName = pu.User.UserName,
+                DisplayName = pu.User.DisplayName,
+                RoleName = pu.RoleName,
+                AvatarUrl = pu.User.AvatarUrl
             })
-            .FirstOrDefaultAsync(cancellationToken: ct);
-
-        if (project == null)
-        {
-            ThrowError("Project does not exist", statusCode: 404);
-        }
-
-        if (project.RoleName == null)
-        {
-            ThrowError("You do not have access to this project", statusCode: 403);
-        }
+            .ToListAsync(ct);
 
         return new GetProjectByIdResult
         {
             Id = project.Id,
             Name = project.Name,
             Description = project.Description,
-            RoleName = project.RoleName,
+            RoleName = role,
             IsAllAccess = project.IsAllAccess,
             CreateUserId = project.CreateUserId,
-            CreateUserDisplayName = project.CreateUserDisplayName,
+            CreateUserDisplayName = createUserDisplayName,
             CreatedUtc = project.CreatedUtc,
             LastUpdatedUtc = project.LastUpdatedUtc,
             Progress = project.Progress,
             ArchivedUtc = project.ArchivedUtc,
             StartDate = project.StartDate,
             EndDate = project.EndDate,
-            Users = project.Users.Select(u => new GetProjectByIdResultUser
-            {
-                Id = u.Id,
-                UserName = u.UserName,
-                DisplayName = u.DisplayName,
-                RoleName = u.RoleName,
-                AvatarUrl = u.AvatarUrl
-            }).ToList()
+            Users = users
         };
     }
 }

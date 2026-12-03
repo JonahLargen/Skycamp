@@ -9,18 +9,21 @@ namespace Skycamp.ApiService.Data.ProjectManagement;
 public class ProjectRole
 {
     [Key]
-    public string Name { get; set; } = null!;
+    public Role Name { get; set; }
 }
 
 public class ProjectRoleConfiguration : IEntityTypeConfiguration<ProjectRole>
 {
     public void Configure(EntityTypeBuilder<ProjectRole> builder)
     {
+        builder.Property(r => r.Name)
+            .HasConversion<string>();
+
         builder.HasData(
-            new ProjectRole { Name = "Owner" },
-            new ProjectRole { Name = "Admin" },
-            new ProjectRole { Name = "Member" },
-            new ProjectRole { Name = "Viewer" }
+            new ProjectRole { Name = Role.Owner },
+            new ProjectRole { Name = Role.Admin },
+            new ProjectRole { Name = Role.Member },
+            new ProjectRole { Name = Role.Viewer }
         );
     }
 }

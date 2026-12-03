@@ -1,5 +1,4 @@
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.UnarchiveProject;
 
@@ -35,8 +34,7 @@ public sealed class UnarchiveProjectEndpoint : MessageEndpointWithoutRequest<Una
         return new UnarchiveProjectCommand
         {
             ProjectId = Route<Guid>("ProjectId"),
-            WorkspaceId = Route<Guid>("WorkspaceId"),
-            UnarchiveUserName = User.GetRequiredUserName(),
+            WorkspaceId = Route<Guid>("WorkspaceId")
         };
     }
 }

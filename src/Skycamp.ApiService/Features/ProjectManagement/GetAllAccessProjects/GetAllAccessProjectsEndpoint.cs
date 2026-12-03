@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.GetAllAccessProjects;
 
@@ -27,7 +26,6 @@ public sealed class GetAllAccessProjectsEndpoint : MessageEndpoint<GetAllAccessP
     {
         return new GetAllAccessProjectsQuery()
         {
-            UserName = User.GetRequiredUserName(),
             WorkspaceId = r.WorkspaceId
         };
     }

@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.GetProjectActivities;
 
@@ -43,7 +42,6 @@ public sealed class GetProjectActivitiesEndpoint : MessageEndpoint<GetProjectAct
         return new GetProjectActivitiesQuery
         {
             ProjectId = r.ProjectId,
-            UserName = User.GetRequiredUserName(),
             Limit = r.Limit ?? 20
         };
     }

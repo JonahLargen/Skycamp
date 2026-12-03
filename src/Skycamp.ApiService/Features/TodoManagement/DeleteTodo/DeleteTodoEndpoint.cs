@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.TodoManagement.DeleteTodo;
 
@@ -35,8 +34,7 @@ public sealed class DeleteTodoEndpoint : MessageEndpoint<DeleteTodoRequest, Dele
     {
         return new DeleteTodoCommand
         {
-            TodoId = r.TodoId,
-            DeleteUserName = User.GetRequiredUserName()
+            TodoId = r.TodoId
         };
     }
 }

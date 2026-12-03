@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.TodoManagement.ToggleTodoComplete;
 
@@ -35,8 +34,7 @@ public sealed class ToggleTodoCompleteEndpoint : MessageEndpointWithoutRequest<T
     {
         return new ToggleTodoCompleteCommand
         {
-            TodoId = Route<Guid>("TodoId"),
-            UserName = User.GetUserName()!
+            TodoId = Route<Guid>("TodoId")
         };
     }
 }

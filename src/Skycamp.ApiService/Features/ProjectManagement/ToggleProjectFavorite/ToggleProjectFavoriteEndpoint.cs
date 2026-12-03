@@ -1,5 +1,4 @@
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.ToggleProjectFavorite;
 
@@ -35,8 +34,7 @@ public sealed class ToggleProjectFavoriteEndpoint : MessageEndpointWithoutReques
         return new ToggleProjectFavoriteCommand
         {
             ProjectId = Route<Guid>("ProjectId"),
-            WorkspaceId = Route<Guid>("WorkspaceId"),
-            UserName = User.GetRequiredUserName(),
+            WorkspaceId = Route<Guid>("WorkspaceId")
         };
     }
 }

@@ -2,6 +2,7 @@ using Destructurama.Attributed;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Skycamp.ApiService.Common.Cqrs;
+using Skycamp.ApiService.Common.Errors;
 using Skycamp.ApiService.Data.Identity;
 
 namespace Skycamp.ApiService.Features.Users.SyncUser;
@@ -53,9 +54,9 @@ public sealed record SyncUserResult
     public required List<string> Roles { get; init; }
 }
 
-public sealed class SyncUserCommandHandler(UserManager<ApplicationUser> userManager, TimeProvider timeProvider) : FastEndpoints.CommandHandler<SyncUserCommand, SyncUserResult>, ICommandHandler<SyncUserCommand, SyncUserResult>
+public sealed class SyncUserCommandHandler(UserManager<ApplicationUser> userManager, TimeProvider timeProvider) : ICommandHandler<SyncUserCommand, SyncUserResult>
 {
-    public override async Task<SyncUserResult> ExecuteAsync(SyncUserCommand command, CancellationToken ct = default)
+    public async Task<SyncUserResult> ExecuteAsync(SyncUserCommand command, CancellationToken ct = default)
     {
         var created = false;
         ApplicationUser? user;
@@ -80,14 +81,14 @@ public sealed class SyncUserCommandHandler(UserManager<ApplicationUser> userMana
 
             if (!createResult.Succeeded)
             {
-                ThrowError("Failed to create user");
+                throw new DomainException(UserErrors.SyncFailed);
             }
 
             var addLoginResult = await userManager.AddLoginAsync(user, new UserLoginInfo(command.LoginProvider, command.ProviderKey, command.LoginProvider));
 
             if (!addLoginResult.Succeeded)
             {
-                ThrowError("Failed to add user login");
+                throw new DomainException(UserErrors.SyncFailed);
             }
 
             created = true;
@@ -104,7 +105,7 @@ public sealed class SyncUserCommandHandler(UserManager<ApplicationUser> userMana
 
             if (!updateResult.Succeeded)
             {
-                ThrowError("Failed to update user");
+                throw new DomainException(UserErrors.SyncFailed);
             }
         }
 

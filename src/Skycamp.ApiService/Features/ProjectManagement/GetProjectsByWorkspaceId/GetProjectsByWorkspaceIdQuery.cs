@@ -1,16 +1,15 @@
 using FluentValidation;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Common.Cqrs;
+using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
-using Skycamp.ApiService.Data.Identity;
+using Skycamp.ApiService.Data.ProjectManagement;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.GetProjectsByWorkspaceId;
 
 public sealed record GetProjectsByWorkspaceIdQuery : IQuery<GetProjectsByWorkspaceIdResult>
 {
     public required Guid WorkspaceId { get; init; }
-    public required string UserName { get; init; }
 }
 
 public sealed class GetProjectsByWorkspaceIdQueryValidator : AbstractValidator<GetProjectsByWorkspaceIdQuery>
@@ -18,9 +17,6 @@ public sealed class GetProjectsByWorkspaceIdQueryValidator : AbstractValidator<G
     public GetProjectsByWorkspaceIdQueryValidator()
     {
         RuleFor(x => x.WorkspaceId)
-            .NotEmpty();
-
-        RuleFor(x => x.UserName)
             .NotEmpty();
     }
 }
@@ -35,7 +31,7 @@ public sealed record GetProjectsByWorkspaceIdResultItem
     public required Guid Id { get; init; }
     public required string Name { get; init; }
     public string? Description { get; init; }
-    public required string RoleName { get; init; }
+    public required Role RoleName { get; init; }
     public bool IsAllAccess { get; init; }
     public string? CreateUserId { get; init; }
     public string? CreateUserDisplayName { get; init; }
@@ -54,25 +50,18 @@ public sealed record GetProjectsByWorkspaceIdResultItemUser
     public required string Id { get; init; }
     public string? UserName { get; init; }
     public string? DisplayName { get; init; }
-    public required string RoleName { get; init; }
+    public required Role RoleName { get; init; }
     public string? AvatarUrl { get; init; }
 }
 
-public sealed class GetProjectsByWorkspaceIdQueryHandler(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager) : FastEndpoints.CommandHandler<GetProjectsByWorkspaceIdQuery, GetProjectsByWorkspaceIdResult>, IQueryHandler<GetProjectsByWorkspaceIdQuery, GetProjectsByWorkspaceIdResult>
+public sealed class GetProjectsByWorkspaceIdQueryHandler(ApplicationDbContext dbContext, AccessGuard access) : IQueryHandler<GetProjectsByWorkspaceIdQuery, GetProjectsByWorkspaceIdResult>
 {
-    public override async Task<GetProjectsByWorkspaceIdResult> ExecuteAsync(GetProjectsByWorkspaceIdQuery query, CancellationToken ct = default)
+    public async Task<GetProjectsByWorkspaceIdResult> ExecuteAsync(GetProjectsByWorkspaceIdQuery query, CancellationToken ct = default)
     {
-        var user = await userManager.FindByNameAsync(query.UserName);
-
-        if (user == null)
-        {
-            ThrowError("User does not exist", statusCode: 500);
-        }
+        var (workspace, _, user) = await access.RequireWorkspaceAsync(query.WorkspaceId, Permission.ViewWorkspace, ct);
 
         var projects = await dbContext.ProjectUsers
-            .Include(p => p.Project)
-            .ThenInclude(p => p.CreateUser)
-            .Where(pu => pu.UserId == user.Id && pu.Project.WorkspaceId == query.WorkspaceId)
+            .Where(pu => pu.UserId == user.Id && pu.Project.WorkspaceId == workspace.Id)
             .OrderBy(pu => pu.Project.ArchivedUtc.HasValue)
             .ThenByDescending(pu => pu.IsFavorite)
             .ThenBy(pu => pu.Project.Name)
@@ -101,7 +90,7 @@ public sealed class GetProjectsByWorkspaceIdQueryHandler(ApplicationDbContext db
                     AvatarUrl = u.User.AvatarUrl
                 }).ToList()
             })
-            .ToListAsync(cancellationToken: ct);
+            .ToListAsync(ct);
 
         return new GetProjectsByWorkspaceIdResult
         {

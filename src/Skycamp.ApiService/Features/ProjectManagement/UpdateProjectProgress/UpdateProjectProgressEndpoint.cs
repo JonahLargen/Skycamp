@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.UpdateProjectProgress;
 
@@ -29,7 +28,6 @@ public sealed class UpdateProjectProgressEndpoint : MessageEndpointWithoutRespon
         {
             ProjectId = r.ProjectId,
             WorkspaceId = r.WorkspaceId,
-            UpdateUserName = User.GetRequiredUserName(),
             Progress = r.Progress
         };
     }

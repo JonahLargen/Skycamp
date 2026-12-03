@@ -1,6 +1,5 @@
 using FastEndpoints;
 using Skycamp.ApiService.Common.Endpoints;
-using Skycamp.ApiService.Common.Security;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.UpdateProject;
 
@@ -31,7 +30,6 @@ public sealed class UpdateProjectEndpoint : MessageEndpointWithoutResponse<Updat
             WorkspaceId = r.WorkspaceId,
             Name = r.Name,
             Description = r.Description,
-            UpdateUserName = User.GetRequiredUserName(),
             IsAllAccess = r.IsAllAccess
         };
     }

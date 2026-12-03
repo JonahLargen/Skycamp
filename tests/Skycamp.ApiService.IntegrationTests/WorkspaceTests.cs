@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Skycamp.ApiService.Data.ProjectManagement;
 using Skycamp.ApiService.IntegrationTests.Infrastructure;
 using System.Net;
 using System.Net.Http.Json;
@@ -75,8 +76,8 @@ public sealed class WorkspaceTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.DoesNotContain(member, await GetWorkspaceRolesAsync(World.WorkspaceId));
         Assert.DoesNotContain(member, await GetProjectRolesAsync(World.ProjectId));
         Assert.DoesNotContain(member, await GetProjectRolesAsync(World.ArchivedProjectId));
-        await AssertStatusAsync(HttpStatusCode.Forbidden, await SendAsync(Actor.Member, HttpMethod.Get, ProjectUrl));
-        await AssertStatusAsync(HttpStatusCode.Forbidden, await SendAsync(Actor.Member, HttpMethod.Get, ProjectTodosUrl));
+        await AssertStatusAsync(HttpStatusCode.NotFound, await SendAsync(Actor.Member, HttpMethod.Get, ProjectUrl));
+        await AssertStatusAsync(HttpStatusCode.NotFound, await SendAsync(Actor.Member, HttpMethod.Get, ProjectTodosUrl));
     }
 
     [Fact]
@@ -84,8 +85,8 @@ public sealed class WorkspaceTests(ApiFixture fixture) : ApiTest(fixture)
     {
         await using (var db = Fixture.CreateDbContext())
         {
-            db.WorkspaceUsers.Add(new() { WorkspaceId = World.ForeignWorkspaceId, UserId = World.UserId(Actor.Member), RoleName = "Viewer" });
-            db.ProjectUsers.Add(new() { ProjectId = World.ForeignProjectId, UserId = World.UserId(Actor.Member), RoleName = "Viewer" });
+            db.WorkspaceUsers.Add(new() { WorkspaceId = World.ForeignWorkspaceId, UserId = World.UserId(Actor.Member), RoleName = Role.Viewer });
+            db.ProjectUsers.Add(new() { ProjectId = World.ForeignProjectId, UserId = World.UserId(Actor.Member), RoleName = Role.Viewer });
             await db.SaveChangesAsync(Ct);
         }
 
