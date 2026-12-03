@@ -33,7 +33,6 @@ public class DeleteTodoCommandHandler : CommandHandler<DeleteTodoCommand, Delete
 
         var todo = await _dbContext.Todos
             .Include(t => t.Project)
-            .ThenInclude(p => p.Workspace)
             .FirstOrDefaultAsync(t => t.Id == command.TodoId, ct);
 
         if (todo == null)
@@ -41,10 +40,11 @@ public class DeleteTodoCommandHandler : CommandHandler<DeleteTodoCommand, Delete
             ThrowError("Todo does not exist", statusCode: 404);
         }
 
-        var workspaceUser = await _dbContext.WorkspaceUsers
-            .FirstOrDefaultAsync(wu => wu.WorkspaceId == todo.Project.WorkspaceId && wu.UserId == deleteUser.Id, ct);
+        var projectUser = await _dbContext.ProjectUsers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(pu => pu.ProjectId == todo.ProjectId && pu.UserId == deleteUser.Id, ct);
 
-        if (workspaceUser is not { RoleName: "Owner" or "Admin" or "Member" })
+        if (projectUser is not { RoleName: "Owner" or "Admin" or "Member" })
         {
             ThrowError("You do not have access to delete todos in this project", statusCode: 403);
         }

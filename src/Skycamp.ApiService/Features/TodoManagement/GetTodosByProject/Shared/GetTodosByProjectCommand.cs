@@ -38,10 +38,11 @@ public class GetTodosByProjectCommandHandler : CommandHandler<GetTodosByProjectC
             ThrowError("Project does not exist", statusCode: 404);
         }
 
-        var workspaceUser = await _dbContext.WorkspaceUsers
-            .FirstOrDefaultAsync(wu => wu.WorkspaceId == project.WorkspaceId && wu.UserId == user.Id, ct);
+        var projectUser = await _dbContext.ProjectUsers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(pu => pu.ProjectId == project.Id && pu.UserId == user.Id, ct);
 
-        if (workspaceUser == null)
+        if (projectUser == null)
         {
             ThrowError("You do not have access to this project", statusCode: 403);
         }

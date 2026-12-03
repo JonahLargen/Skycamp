@@ -77,6 +77,17 @@ public sealed class TodoTests(ApiFixture fixture) : ApiTest(fixture)
         await AssertStatusAsync(HttpStatusCode.NotFound, await SendAsync(Actor.Member, HttpMethod.Delete, TodoUrl));
     }
 
+    // Colleague owns the workspace, but only the project role counts.
+    [Fact]
+    public async Task Project_viewer_who_owns_the_workspace_can_read_but_not_write()
+    {
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(Actor.Colleague, HttpMethod.Post, $"{ProjectUrl}/join", new { }));
+
+        await AssertStatusAsync(HttpStatusCode.OK, await SendAsync(Actor.Colleague, HttpMethod.Get, ProjectTodosUrl));
+        await AssertStatusAsync(HttpStatusCode.Forbidden, await SendAsync(Actor.Colleague, HttpMethod.Post, ProjectTodosUrl, new { text = "Boil water" }));
+        await AssertStatusAsync(HttpStatusCode.Forbidden, await SendAsync(Actor.Colleague, HttpMethod.Delete, TodoUrl));
+    }
+
     private async Task<List<JsonElement>> GetTodosAsync() =>
         [.. (await GetJsonAsync(Actor.Viewer, ProjectTodosUrl)).GetProperty("todos").EnumerateArray()];
 }

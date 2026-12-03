@@ -33,7 +33,6 @@ public class UpdateTodoCommandHandler : CommandHandler<UpdateTodoCommand, Update
 
         var todo = await _dbContext.Todos
             .Include(t => t.Project)
-            .ThenInclude(p => p.Workspace)
             .Include(t => t.PrimaryAssignee)
             .FirstOrDefaultAsync(t => t.Id == command.TodoId, ct);
 
@@ -42,10 +41,11 @@ public class UpdateTodoCommandHandler : CommandHandler<UpdateTodoCommand, Update
             ThrowError("Todo does not exist", statusCode: 404);
         }
 
-        var workspaceUser = await _dbContext.WorkspaceUsers
-            .FirstOrDefaultAsync(wu => wu.WorkspaceId == todo.Project.WorkspaceId && wu.UserId == updateUser.Id, ct);
+        var projectUser = await _dbContext.ProjectUsers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(pu => pu.ProjectId == todo.ProjectId && pu.UserId == updateUser.Id, ct);
 
-        if (workspaceUser is not { RoleName: "Owner" or "Admin" or "Member" })
+        if (projectUser is not { RoleName: "Owner" or "Admin" or "Member" })
         {
             ThrowError("You do not have access to update todos in this project", statusCode: 403);
         }

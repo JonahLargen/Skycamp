@@ -33,7 +33,6 @@ public class CreateTodoCommandHandler : CommandHandler<CreateTodoCommand, Create
         }
 
         var project = await _dbContext.Projects
-            .Include(p => p.Workspace)
             .FirstOrDefaultAsync(p => p.Id == command.ProjectId, ct);
 
         if (project == null)
@@ -41,10 +40,11 @@ public class CreateTodoCommandHandler : CommandHandler<CreateTodoCommand, Create
             ThrowError("Project does not exist", statusCode: 404);
         }
 
-        var workspaceUser = await _dbContext.WorkspaceUsers
-            .FirstOrDefaultAsync(wu => wu.WorkspaceId == project.WorkspaceId && wu.UserId == createUser.Id, ct);
+        var projectUser = await _dbContext.ProjectUsers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(pu => pu.ProjectId == project.Id && pu.UserId == createUser.Id, ct);
 
-        if (workspaceUser is not { RoleName: "Owner" or "Admin" or "Member" })
+        if (projectUser is not { RoleName: "Owner" or "Admin" or "Member" })
         {
             ThrowError("You do not have access to create todos in this project", statusCode: 403);
         }

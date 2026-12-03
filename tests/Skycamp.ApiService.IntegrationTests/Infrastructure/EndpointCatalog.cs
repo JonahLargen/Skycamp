@@ -12,6 +12,7 @@ public static class EndpointCatalog
     private static readonly Actor[] _workspaceContributors = [Actor.Owner, Actor.Admin, Actor.Member, Actor.Colleague];
     private static readonly Actor[] _workspaceManagers = [Actor.Owner, Actor.Admin, Actor.Colleague];
     private static readonly Actor[] _projectMembers = [Actor.Owner, Actor.Admin, Actor.Member, Actor.Viewer];
+    private static readonly Actor[] _projectContributors = [Actor.Owner, Actor.Admin, Actor.Member];
     private static readonly Actor[] _projectManagers = [Actor.Owner, Actor.Admin];
 
     public static IReadOnlyDictionary<string, EndpointCase> All { get; } = new EndpointCase[]
@@ -117,24 +118,24 @@ public static class EndpointCatalog
             // Existing members have nothing to join.
             Overrides = _projectMembers.ToDictionary(a => a, _ => HttpStatusCode.BadRequest)
         },
-        new("GetProjectActivitiesV1", HttpMethod.Get, w => $"/projectmanagement/projects/{w.ProjectId}/activities", _workspaceMembers)
+        new("GetProjectActivitiesV1", HttpMethod.Get, w => $"/projectmanagement/projects/{w.ProjectId}/activities", _projectMembers)
         {
             HasProject = true
         },
 
         // Todos
-        new("GetTodosByProjectV1", HttpMethod.Get, w => $"/todomanagement/projects/{w.ProjectId}/todos", _workspaceMembers)
+        new("GetTodosByProjectV1", HttpMethod.Get, w => $"/todomanagement/projects/{w.ProjectId}/todos", _projectMembers)
         {
             HasProject = true
         },
-        new("CreateTodoV1", HttpMethod.Post, w => $"/todomanagement/projects/{w.ProjectId}/todos", _workspaceContributors,
+        new("CreateTodoV1", HttpMethod.Post, w => $"/todomanagement/projects/{w.ProjectId}/todos", _projectContributors,
             _ => new { text = "Boil water" })
         {
             HasProject = true
         },
-        new("UpdateTodoV1", HttpMethod.Put, Todo, _workspaceContributors, _ => new { text = "Boil water" }) { HasTodo = true },
-        new("ToggleTodoCompleteV1", HttpMethod.Post, w => $"{Todo(w)}/toggle-complete", _workspaceContributors) { HasTodo = true },
-        new("DeleteTodoV1", HttpMethod.Delete, Todo, _workspaceContributors) { HasTodo = true }
+        new("UpdateTodoV1", HttpMethod.Put, Todo, _projectContributors, _ => new { text = "Boil water" }) { HasTodo = true },
+        new("ToggleTodoCompleteV1", HttpMethod.Post, w => $"{Todo(w)}/toggle-complete", _projectContributors) { HasTodo = true },
+        new("DeleteTodoV1", HttpMethod.Delete, Todo, _projectContributors) { HasTodo = true }
     }.ToDictionary(c => c.Name);
 
     private static string Workspace(World.Ids w) => $"/projectmanagement/workspaces/{w.WorkspaceId}";
