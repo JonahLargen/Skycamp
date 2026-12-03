@@ -234,15 +234,28 @@ public sealed class OutboxPublisherTests(ContainersFixture containers) : Databas
     public async Task Saving_an_event_signals_the_publisher()
     {
         var signal = new OutboxSignal();
-        await using var dbContext = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseSqlServer(ConnectionString)
-            .AddInterceptors(new OutboxSignalInterceptor(signal))
-            .Options);
+        await using var dbContext = CreateSignallingDbContext(signal);
 
         dbContext.OutboxMessages.Add(OutboxMessage.Create(TestEvents.TodoCreated(Guid.NewGuid())));
         await dbContext.SaveChangesAsync(Cancellation);
 
         Assert.True(await signal.WaitAsync(Cancellation));
+    }
+
+    [Fact]
+    public async Task Event_saved_in_a_transaction_signals_the_publisher_on_commit()
+    {
+        var signal = new OutboxSignal();
+        await using var dbContext = CreateSignallingDbContext(signal);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(Cancellation);
+
+        dbContext.OutboxMessages.Add(OutboxMessage.Create(TestEvents.TodoCreated(Guid.NewGuid())));
+        await dbContext.SaveChangesAsync(Cancellation);
+        Assert.False(signal.IsPending);
+
+        await transaction.CommitAsync(Cancellation);
+
+        Assert.True(signal.IsPending);
     }
 
     [Fact]
@@ -322,6 +335,11 @@ public sealed class OutboxPublisherTests(ContainersFixture containers) : Databas
         await _services.DisposeAsync();
         await base.DisposeAsync();
     }
+
+    private ApplicationDbContext CreateSignallingDbContext(OutboxSignal signal) => new(new DbContextOptionsBuilder<ApplicationDbContext>()
+        .UseSqlServer(ConnectionString)
+        .AddInterceptors(new OutboxSignalInterceptor(signal))
+        .Options);
 
     private Task<int> PublishAsync() => RunPublisherAsync(Cancellation);
 

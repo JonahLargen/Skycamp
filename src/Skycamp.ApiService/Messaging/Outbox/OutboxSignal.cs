@@ -1,5 +1,7 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Skycamp.ApiService.Data.Messaging;
+using System.Data.Common;
 using System.Threading.Channels;
 
 namespace Skycamp.ApiService.Messaging;
@@ -11,32 +13,53 @@ public sealed class OutboxSignal
         FullMode = BoundedChannelFullMode.DropWrite
     });
 
+    public bool IsPending => _channel.Reader.Count > 0;
+
     public void Notify() => _channel.Writer.TryWrite(true);
 
     public ValueTask<bool> WaitAsync(CancellationToken cancellationToken) => _channel.Reader.ReadAsync(cancellationToken);
 }
 
-// Inside an explicit transaction this fires before the commit. The publisher then finds nothing and the recurring job
-// picks the message up.
-public sealed class OutboxSignalInterceptor(OutboxSignal signal) : SaveChangesInterceptor
+// Inside an explicit transaction the signal waits for the commit, because the publisher cannot see the row before it.
+public sealed class OutboxSignalInterceptor(OutboxSignal signal) : SaveChangesInterceptor, IDbTransactionInterceptor
 {
     public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
     {
-        NotifyIfStored(eventData);
+        NotifyUnlessInTransaction(eventData.Context);
 
         return result;
     }
 
     public override ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
     {
-        NotifyIfStored(eventData);
+        NotifyUnlessInTransaction(eventData.Context);
 
         return ValueTask.FromResult(result);
     }
 
-    private void NotifyIfStored(SaveChangesCompletedEventData eventData)
+    public void TransactionCommitted(DbTransaction transaction, TransactionEndEventData eventData)
     {
-        if (eventData.Context?.ChangeTracker.Entries<OutboxMessage>().Any() == true)
+        NotifyIfStored(eventData.Context);
+    }
+
+    public Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+    {
+        NotifyIfStored(eventData.Context);
+
+        return Task.CompletedTask;
+    }
+
+    private void NotifyUnlessInTransaction(DbContext? dbContext)
+    {
+        if (dbContext?.Database.CurrentTransaction is null)
+        {
+            NotifyIfStored(dbContext);
+        }
+    }
+
+    private void NotifyIfStored(DbContext? dbContext)
+    {
+        if (dbContext?.ChangeTracker.Entries<OutboxMessage>().Any() == true)
         {
             signal.Notify();
         }
