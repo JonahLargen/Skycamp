@@ -748,8 +748,6 @@ namespace Skycamp.ApiService.Migrations
                     b.HasIndex("DueDate")
                         .HasFilter("[IsCompleted] = 0 AND [PrimaryAssigneeId] IS NOT NULL");
 
-                    b.HasIndex("PrimaryAssigneeId");
-
                     b.HasIndex("ColumnId", "Rank")
                         .IsUnique();
 
@@ -760,6 +758,8 @@ namespace Skycamp.ApiService.Migrations
                     b.HasIndex("ProjectId", "DueDateSortKey");
 
                     b.HasIndex("ProjectId", "Text");
+
+                    b.HasIndex("PrimaryAssigneeId", "IsCompleted", "DueDateSortKey");
 
                     b.HasIndex("ProjectId", "IsCompleted", "Text");
 
