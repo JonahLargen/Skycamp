@@ -10,6 +10,7 @@
     <Project Path="tests/Skycamp.ApiService.IntegrationTests/Skycamp.ApiService.IntegrationTests.csproj" />
     <Project Path="tests/Skycamp.ApiService.Tests/Skycamp.ApiService.Tests.csproj" />
     <Project Path="tests/Skycamp.AppHost.Tests/Skycamp.AppHost.Tests.csproj" />
+    <Project Path="tests/Skycamp.ArchitectureTests/Skycamp.ArchitectureTests.csproj" />
     <Project Path="tests/Skycamp.Messaging.IntegrationTests/Skycamp.Messaging.IntegrationTests.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
