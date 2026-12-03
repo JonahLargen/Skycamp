@@ -4,7 +4,7 @@ namespace Skycamp.Web.Api.Projects;
 
 public sealed class ProjectsApiClient(HttpClient httpClient) : ApiClient(httpClient)
 {
-    public async Task<ApiResult<List<ProjectItem>>> ListAsync(Guid workspaceId, ProjectQuery query, CancellationToken cancellationToken = default)
+    public Task<ApiResult<List<ProjectItem>>> ListAsync(Guid workspaceId, ProjectQuery query, CancellationToken cancellationToken = default)
     {
         var url = QueryHelpers.AddQueryString($"{Url(workspaceId)}/v1", new Dictionary<string, string?>
         {
@@ -15,9 +15,7 @@ public sealed class ProjectsApiClient(HttpClient httpClient) : ApiClient(httpCli
             ["order"] = query.Sort is ProjectSort.LastUpdated or ProjectSort.Created ? "Desc" : "Asc"
         });
 
-        var result = await GetAsync<ProjectsResponse>(url, cancellationToken);
-
-        return result.IsSuccess ? result.Data.Projects : result.Error;
+        return GetAllAsync<ProjectsResponse, ProjectItem>(url, page => (page.Projects, page.NextCursor), cancellationToken);
     }
 
     public Task<ApiResult<ProjectDetails>> GetAsync(Guid workspaceId, Guid projectId, CancellationToken cancellationToken = default) =>
@@ -50,19 +48,18 @@ public sealed class ProjectsApiClient(HttpClient httpClient) : ApiClient(httpCli
     public Task<ApiResult> ToggleFavoriteAsync(Guid workspaceId, Guid projectId, CancellationToken cancellationToken = default) =>
         PostAsync($"{Url(workspaceId)}/{projectId}/toggle-favorite/v1", null, cancellationToken);
 
-    public async Task<ApiResult<List<AllAccessProject>>> ListAllAccessAsync(Guid workspaceId, CancellationToken cancellationToken = default)
-    {
-        var result = await GetAsync<AllAccessResponse>($"/projectmanagement/workspaces/{workspaceId}/all-access-projects/v1", cancellationToken);
-
-        return result.IsSuccess ? result.Data.Projects : result.Error;
-    }
+    public Task<ApiResult<List<AllAccessProject>>> ListAllAccessAsync(Guid workspaceId, CancellationToken cancellationToken = default) =>
+        GetAllAsync<AllAccessResponse, AllAccessProject>(
+            $"/projectmanagement/workspaces/{workspaceId}/all-access-projects/v1",
+            page => (page.Projects, page.NextCursor),
+            cancellationToken);
 
     public Task<ApiResult> JoinAsync(Guid workspaceId, Guid projectId, CancellationToken cancellationToken = default) =>
         PostAsync($"{Url(workspaceId)}/{projectId}/join/v1", null, cancellationToken);
 
     private static string Url(Guid workspaceId) => $"/projectmanagement/workspaces/{workspaceId}/projects";
 
-    private sealed record ProjectsResponse(List<ProjectItem> Projects);
+    private sealed record ProjectsResponse(List<ProjectItem> Projects, string? NextCursor);
 
-    private sealed record AllAccessResponse(List<AllAccessProject> Projects);
+    private sealed record AllAccessResponse(List<AllAccessProject> Projects, string? NextCursor);
 }

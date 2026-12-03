@@ -13,10 +13,12 @@ builder.Services.AddScoped<BrowserState>();
 builder.Services.AddScoped<WorkspaceContext>();
 builder.Services.AddScoped<TimeZoneService>();
 builder.Services.AddTransient<DashboardLoader>();
+builder.Services.AddTransient<RecentActivityLoader>();
 builder.Services.AddScoped<FeedConnectionFactory>();
 builder.Services.AddScoped<NotificationCenter>();
 
 builder.AddServiceDefaults();
+builder.AddTrustedProxies();
 builder.AddRedisClient("cache");
 
 builder.Services.AddRazorComponents()
@@ -29,13 +31,13 @@ builder.Services.AddRazorPages();
 
 builder.AddSkycampAuthentication();
 
-builder.Services.AddHttpClient();
 builder.Services.AddApiClients();
 
 builder.Services.AddFluentUIComponents();
 
 var app = builder.Build();
 
+app.UseTrustedProxies();
 app.UseSecurityHeaders();
 
 if (!app.Environment.IsDevelopment())

@@ -74,7 +74,7 @@ public static class OperationsExtensions
         return builder;
     }
 
-    // Runs first, and sets the headers when the response starts because error handling clears earlier ones.
+    // Runs before anything that could respond, and sets the headers when the response starts because error handling clears earlier ones.
     public static WebApplication UseSecurityHeaders(this WebApplication app)
     {
         if (!app.Environment.IsDevelopment())

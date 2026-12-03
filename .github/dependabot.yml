@@ -31,7 +31,16 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.Extensions.*"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "Serilog.Extensions.*"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "dotnet-ef"
+        update-types: ["version-update:semver-major"]
+      # Majors of these are upgraded by hand, together with the code and lock files that depend on them.
+      - dependency-name: "Aspire.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.FluentUI.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Serilog*"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions

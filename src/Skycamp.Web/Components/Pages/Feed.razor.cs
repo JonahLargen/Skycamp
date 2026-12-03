@@ -1,7 +1,4 @@
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
 using Skycamp.Contracts.Events;
-using Skycamp.Web.Authentication;
 using Skycamp.Web.Components.Common;
 using Skycamp.Web.Services;
 
@@ -9,21 +6,20 @@ namespace Skycamp.Web.Components.Pages;
 
 public sealed partial class Feed(
     FeedConnectionFactory connections,
-    DashboardLoader loader,
+    RecentActivityLoader loader,
     WorkspaceContext workspaces,
     TimeZoneService timeZone)
 {
     private const int MaxEvents = 200;
+    private const int MaxEarlier = 20;
 
     // Newest first.
     private readonly List<ProjectEvent> _events = [];
-    private LoadState<Dashboard> _earlier = LoadState.Loading<Dashboard>();
+    private readonly HashSet<Guid> _deleted = [];
+    private LoadState<RecentActivity> _earlier = LoadState.Loading<RecentActivity>();
     private FeedConnection? _connection;
     private FeedStatus _status;
     private Guid? _workspaceId;
-
-    [CascadingParameter]
-    private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
 
     private WorkspaceContext Workspaces => workspaces;
 
@@ -33,9 +29,8 @@ public sealed partial class Feed(
     {
         FeedStatus.Connecting => ("Connecting", ChipTone.Neutral),
         FeedStatus.Live => ("Live", ChipTone.Success),
-        FeedStatus.Reconnecting => ("Reconnecting", ChipTone.Warning),
-        FeedStatus.Denied => ("No access", ChipTone.Danger),
-        _ => ("Disconnected", ChipTone.Danger)
+        FeedStatus.Reconnecting => ("Reconnecting", ChipTone.Neutral),
+        _ => ("No access", ChipTone.Danger)
     };
 
     protected override void OnInitialized() => workspaces.Changed += OnWorkspaceChanged;
@@ -61,9 +56,17 @@ public sealed partial class Feed(
 
         _workspaceId = workspaces.Current?.Id;
         _events.Clear();
+        _deleted.Clear();
 
-        await Task.WhenAll(ConnectAsync(), LoadEarlierAsync());
+        _earlier = LoadState.Loading<RecentActivity>();
+
+        var loading = LoadEarlierAsync();
+        var connecting = ConnectAsync();
+
+        // Connecting takes as long as the hub is away, and the list does not have to wait for it.
+        await loading;
         StateHasChanged();
+        await connecting;
     }
 
     private async Task ConnectAsync()
@@ -88,6 +91,8 @@ public sealed partial class Feed(
             StateHasChanged();
         });
 
+        _connection.Resumed += () => InvokeAsync(LoadMissedAsync);
+
         await _connection.StartAsync(FeedScope.Workspace(workspace.Id), Disposed);
     }
 
@@ -98,11 +103,24 @@ public sealed partial class Feed(
             return;
         }
 
-        _earlier = LoadState.Loading<Dashboard>();
+        var result = await loader.LoadAsync(workspace.Id, MaxEarlier, Disposed);
 
-        var userId = (await AuthenticationState).User.FindFirst(SessionClaims.AppUserId)?.Value ?? "";
+        // A failed refresh leaves the last known list on screen.
+        if (workspace.Id == _workspaceId && (result.IsSuccess || _earlier.Data is null))
+        {
+            _earlier = LoadState.From(result);
+        }
+    }
 
-        _earlier = LoadState.From(await loader.LoadAsync(workspace.Id, userId, timeZone.Today, Disposed));
+    // The list has what happened while the hub was away, along with the events shown as live until then.
+    private async Task LoadMissedAsync()
+    {
+        var shown = _events.ToList();
+
+        await LoadEarlierAsync();
+
+        _events.RemoveAll(shown.Contains);
+        StateHasChanged();
     }
 
     // Sorting a column is not worth a line, and moving a card to the done column is announced as a completion.
@@ -115,6 +133,11 @@ public sealed partial class Feed(
         if (!IsNews(item) || _events.Any(known => known.EventId == item.EventId))
         {
             return;
+        }
+
+        if (item is ProjectDeletedEventV1)
+        {
+            _deleted.Add(item.ProjectId);
         }
 
         _events.Insert(0, item);

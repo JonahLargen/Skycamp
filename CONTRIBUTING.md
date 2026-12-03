@@ -14,6 +14,7 @@ dotnet format Skycamp.slnx --verify-no-changes
 - Branch from `main` as `feature/`, `fix/`, `chore/`, `test/` or `docs/` followed by a short name.
 - Builds treat warnings as errors. Suppress a rule only where it applies and say why.
 - Package versions live in `Directory.Packages.props`. Commit the updated `packages.lock.json` files with any package change.
+- Dependabot does not update the lock files of every project that gets a package through a reference, and the restore in CI then fails with NU1004. Run `dotnet restore Skycamp.slnx --force-evaluate` on its branch and push the lock files.
 - Add an EF Core migration when the model changes:
 
   ```bash

@@ -9,8 +9,6 @@ public sealed record LoadState<T>
     public T? Data { get; init; }
 
     public ApiError? Error { get; init; }
-
-    public bool IsLoading => Data is null && Error is null;
 }
 
 public static class LoadState

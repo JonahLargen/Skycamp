@@ -1,5 +1,8 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Skycamp.Web.Api.Notifications;
+using Skycamp.Web.Authentication;
 using Skycamp.Web.Components.Notifications;
 using Skycamp.Web.Services;
 using Skycamp.Web.Tests.Support;
@@ -63,6 +66,35 @@ public sealed class NotificationTests : ComponentTest
 
         Assert.False(result.IsSuccess);
         Assert.Equal(1, Center.UnreadCount);
+    }
+
+    [Fact]
+    public async Task Missed_notifications_are_loaded_when_the_hub_returns()
+    {
+        await using var server = new FeedServer();
+        await server.StartAsync();
+        OnList();
+        await using var center = new NotificationCenter(
+            Services.GetRequiredService<NotificationsApiClient>(),
+            new FeedConnectionFactory(
+                new ConfigurationBuilder().AddInMemoryCollection([new("services:apiservice:http:0", server.Url)]).Build(),
+                Services.GetRequiredService<CurrentUserTokenAccessor>(),
+                NullLogger<FeedConnection>.Instance));
+        await center.StartAsync();
+        await center.LoadAsync();
+        Assert.Equal(1, center.UnreadCount);
+
+        await server.StopAsync();
+        Api.On(HttpMethod.Get, "/notifications/unread-count/v1", new { count = 5 });
+        await server.StartAsync();
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+
+        while (center.UnreadCount != 5 || center.IsReconnecting)
+        {
+            await Task.Delay(20, timeout.Token);
+        }
     }
 
     private static NotificationItem Item() => new() { Id = _id, Type = "TodoAssigned", ActorDisplayName = "Bob", Subject = "Paint" };

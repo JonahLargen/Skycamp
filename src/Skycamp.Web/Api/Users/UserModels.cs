@@ -22,7 +22,6 @@ public sealed record UserProfile
     public string? DisplayName { get; init; }
     public string? Email { get; init; }
     public string? AvatarUrl { get; init; }
-    public DateTime CreatedUtc { get; init; }
 
     public string Name => DisplayName ?? Email ?? "Unknown user";
 }
