@@ -13,6 +13,7 @@ namespace Skycamp.EndToEndTests;
 public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
 {
     private IBrowserContext _context = null!;
+    private readonly List<string> _policyViolations = [];
     private IPage _page = null!;
 
     public async ValueTask InitializeAsync()
@@ -20,6 +21,15 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
         _context = await fixture.NewBrowserContextAsync();
         await _context.Tracing.StartAsync(new() { Screenshots = true, Snapshots = true });
         _page = await _context.NewPageAsync();
+        _page.Console += (_, message) =>
+        {
+            // The identity provider serves pages with a policy of its own.
+            if (message.Text.Contains("Content Security Policy", StringComparison.OrdinalIgnoreCase)
+                && _page.Url.StartsWith(fixture.WebAddress.ToString(), StringComparison.Ordinal))
+            {
+                _policyViolations.Add(message.Text);
+            }
+        };
     }
 
     public async ValueTask DisposeAsync()
@@ -29,6 +39,8 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
 
         await _context.Tracing.StopAsync(new() { Path = failed ? trace : null });
         await _context.DisposeAsync();
+
+        Assert.True(_policyViolations.Count == 0, string.Join(Environment.NewLine, _policyViolations));
     }
 
     [Fact]
@@ -190,6 +202,46 @@ public sealed class BrowserTests(SkycampFixture fixture) : IAsyncLifetime
         {
             await fixture.Keycloak.SetAccessTokenLifespanAsync(300, CancellationToken.None);
         }
+    }
+
+    [Fact]
+    public async Task Pages_send_security_headers()
+    {
+        var response = (await _page.GotoAsync("/"))!;
+
+        Assert.Contains("script-src 'self' 'sha256-", response.Headers["content-security-policy"]);
+        Assert.Equal("nosniff", response.Headers["x-content-type-options"]);
+        Assert.Equal("DENY", response.Headers["x-frame-options"]);
+    }
+
+    // Guards against a policy or a listener that never reports anything.
+    [Fact]
+    public async Task Injected_script_is_blocked_and_reported()
+    {
+        await _page.GotoAsync("/");
+
+        await _page.RunAndWaitForConsoleMessageAsync(
+            () => _page.EvaluateAsync("() => { const s = document.createElement('script'); s.textContent = 'window.injected = true'; document.body.append(s); }"),
+            new() { Predicate = message => message.Text.Contains("Content Security Policy", StringComparison.OrdinalIgnoreCase) });
+
+        Assert.False(await _page.EvaluateAsync<bool>("() => window.injected === true"));
+        Assert.NotEmpty(_policyViolations);
+        _policyViolations.Clear();
+    }
+
+    [Theory]
+    [InlineData("admin", 200)]
+    [InlineData("alice", 403)]
+    public async Task Job_dashboard_opens_for_admins_only(string userName, int expectedStatus)
+    {
+        await _page.GotoAsync(new Uri(fixture.ApiAddress, "/hangfire").ToString());
+        await _page.Locator("#username").FillAsync(userName);
+        await _page.Locator("#password").FillAsync($"{userName}-dev-password");
+        var response = await _page.RunAndWaitForResponseAsync(
+            () => _page.Locator("#kc-login").ClickAsync(),
+            r => r.Url.EndsWith("/hangfire", StringComparison.Ordinal));
+
+        Assert.Equal(expectedStatus, response.Status);
     }
 
     [Theory]

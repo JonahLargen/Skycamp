@@ -224,10 +224,11 @@ Skycamp requires several prerequisites to run locally, as it is a full-stack app
 
 ### Usage
 
-The `migrations` project applies EF Core migrations on every start. In Development it also adds sample workspaces, projects and todos for three local users. The users are defined in [`skycamp-realm.json`](src/Skycamp.AppHost/Keycloak/skycamp-realm.json), which is imported when the Keycloak container is created.
+The `migrations` project applies EF Core migrations on every start. In Development it also adds sample workspaces, projects and todos for three local users and an administrator. The users are defined in [`skycamp-realm.json`](src/Skycamp.AppHost/Keycloak/skycamp-realm.json), which is imported when the Keycloak container is created.
 
 | User | Password | Workspaces |
 |------|----------|------------|
+| `admin` | `admin-dev-password` | none, but opens the Hangfire dashboard |
 | `alice` | `alice-dev-password` | Product Studio, Facilities |
 | `bob` | `bob-dev-password` | Product Studio |
 | `carol` | `carol-dev-password` | Product Studio, Facilities |
@@ -235,6 +236,10 @@ The `migrations` project applies EF Core migrations on every start. In Developme
 1. Click "Login" on the home page and sign in as one of these users
 2. Go to "Workspaces" and select a workspace (the selection shows in the bottom left)
 3. Navigate to projects and open one to see its todos and activity
+
+The Hangfire dashboard is linked on the `apiservice` resource in the Aspire dashboard and asks for a sign-in.
+
+Outside Development, the API and the web app encrypt their data protection keys and do not start without a certificate. Set `DataProtection:CertificatePath` to a PKCS#12 file and `DataProtection:CertificatePassword` if it has a password. During a rotation, `DataProtection:PreviousCertificatePath` and `DataProtection:PreviousCertificatePassword` name the old one.
 
 Container passwords and client secrets are generated on the first run and stored in the AppHost user secrets. The database and Redis keep their data in Docker volumes; set `PersistData=false` to run without them.
 

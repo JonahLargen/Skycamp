@@ -4,6 +4,7 @@ internal static class KeycloakExtensions
 {
     public const string ApiAudience = "skycamp-api";
     public const string WebClientId = "skycamp-web";
+    public const string DashboardClientId = "skycamp-dashboard";
     public const string UserSyncClientId = "skycamp-user-sync";
 
     // The issuer contains the port, so sessions stored in Redis only survive a restart when it stays the same.
@@ -43,16 +44,22 @@ internal static class KeycloakExtensions
     public static ReferenceExpression GetAuthority(this IResourceBuilder<ContainerResource> keycloak) =>
         ReferenceExpression.Create($"{keycloak.GetEndpoint(HttpEndpoint)}/realms/{Realm}");
 
-    // Fills in the redirect URIs of the web client. An endpoint reference would resolve to a container network address,
+    // Fills in the redirect URIs of a client. An endpoint reference would resolve to a container network address,
     // but the browser follows these URIs, so run mode needs the address on the host.
-    public static void WithWebClient(this IResourceBuilder<ContainerResource> keycloak, IResourceBuilder<ProjectResource> web)
+    public static void WithClientUrl(this IResourceBuilder<ContainerResource> keycloak, string variable, IResourceBuilder<ProjectResource> client)
     {
         keycloak.WithEnvironment(context =>
         {
-            var https = web.GetEndpoint("https");
-            var endpoint = https.Exists ? https : web.GetEndpoint("http");
+            var endpoint = client.GetBrowserEndpoint();
 
-            context.EnvironmentVariables["SKYCAMP_WEB_URL"] = context.ExecutionContext.IsRunMode ? endpoint.Url : endpoint;
+            context.EnvironmentVariables[variable] = context.ExecutionContext.IsRunMode ? endpoint.Url : endpoint;
         });
+    }
+
+    public static EndpointReference GetBrowserEndpoint(this IResourceBuilder<ProjectResource> project)
+    {
+        var https = project.GetEndpoint("https");
+
+        return https.Exists ? https : project.GetEndpoint("http");
     }
 }

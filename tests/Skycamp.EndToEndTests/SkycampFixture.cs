@@ -62,6 +62,8 @@ public sealed class SkycampFixture : IAsyncLifetime
         _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Channel = "chrome" });
     }
 
+    public Uri ApiAddress => _app.GetEndpoint("apiservice", "http");
+
     public HttpClient CreateApiClient() => _app.CreateHttpClient("apiservice", "http");
 
     public async Task<int> CountIdempotentRequestsAsync(string responseContains, CancellationToken cancellationToken)

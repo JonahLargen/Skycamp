@@ -15,7 +15,7 @@ public static class OperationsExtensions
 {
     public const string HubPath = "/hubs";
 
-    private const string DashboardPath = "/hangfire";
+    public const string DashboardPath = "/hangfire";
     private const string SwaggerPath = "/swagger";
 
     private static readonly TimeSpan _healthTimeout = TimeSpan.FromSeconds(5);

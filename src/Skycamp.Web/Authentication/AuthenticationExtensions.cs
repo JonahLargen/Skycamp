@@ -27,7 +27,9 @@ public static class AuthenticationExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        services.AddDataProtection().SetApplicationName("skycamp-web");
+        services.AddDataProtection()
+            .SetApplicationName("skycamp-web")
+            .ProtectKeysAtRest(builder);
         services.AddOptions<KeyManagementOptions>()
             .Configure<IConnectionMultiplexer>((options, redis) =>
                 options.XmlRepository = new RedisXmlRepository(() => redis.GetDatabase(), "skycamp:data-protection"));

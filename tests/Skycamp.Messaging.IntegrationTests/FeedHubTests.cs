@@ -218,6 +218,20 @@ public sealed class FeedHubTests(ContainersFixture containers) : DatabaseTest(co
     private Task PushAsync(params Notification[] notifications) =>
         _app.Services.GetRequiredService<NotificationPusher>().PushAsync(notifications, Cancellation);
 
+    [Fact]
+    public async Task Event_is_dropped_while_redis_is_unreachable()
+    {
+        var (_, project, _) = await ArrangeAsync();
+        var services = new ServiceCollection().AddLogging().AddScoped<FeedBroadcaster>();
+        services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(ConnectionString));
+        services.AddFeedHub("127.0.0.1:1,connectTimeout=200,asyncTimeout=200");
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+
+        await scope.ServiceProvider.GetRequiredService<FeedBroadcaster>()
+            .HandleAsync(TestEvents.TodoCreated(project.Id, workspaceId: project.WorkspaceId), Cancellation);
+    }
+
     public override async ValueTask DisposeAsync()
     {
         await _replica.DisposeAsync();
