@@ -1,13 +1,11 @@
 namespace Skycamp.Contracts.Events;
 
-public class TodoTextEditedEventV1
+[EventType("todo.text-edited.v1")]
+public sealed record TodoTextEditedEventV1 : ProjectEvent
 {
-    public Guid Id { get; init; }
-    public Guid ProjectId { get; init; }
-    public string ProjectName { get; init; } = null!;
-    public string OldText { get; init; } = null!;
-    public string NewText { get; init; } = null!;
-    public string? UpdateUserId { get; init; }
-    public string? UpdateUserDisplayName { get; init; }
-    public DateTime UpdatedUtc { get; init; }
+    public required Guid TodoId { get; init; }
+
+    public required string OldText { get; init; }
+
+    public required string NewText { get; init; }
 }

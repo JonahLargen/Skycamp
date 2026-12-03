@@ -78,17 +78,19 @@ public class CreateTodoCommandHandler : CommandHandler<CreateTodoCommand, Create
 
         var outboxMessage = OutboxMessage.Create(new TodoCreatedEventV1()
         {
-            Id = todoResult.Entity.Id,
+            EventId = Guid.CreateVersion7(),
+            OccurredUtc = todoResult.Entity.CreatedUtc,
+            WorkspaceId = project.WorkspaceId,
             ProjectId = todoResult.Entity.ProjectId,
             ProjectName = project.Name,
+            ActorUserId = createUser.Id,
+            ActorDisplayName = createUser.DisplayName,
+            TodoId = todoResult.Entity.Id,
             Text = todoResult.Entity.Text,
             DueDate = todoResult.Entity.DueDate,
             PrimaryAssigneeId = todoResult.Entity.PrimaryAssigneeId,
             PrimaryAssigneeDisplayName = primaryAssignee?.DisplayName,
-            Notes = todoResult.Entity.Notes,
-            CreateUserId = createUser.Id,
-            CreateUserDisplayName = createUser.DisplayName,
-            CreatedUtc = todoResult.Entity.CreatedUtc
+            Notes = todoResult.Entity.Notes
         });
 
         await _dbContext.OutboxMessages.AddAsync(outboxMessage, ct);

@@ -79,14 +79,16 @@ public class UpdateTodoCommandHandler : CommandHandler<UpdateTodoCommand, Update
         {
             var textEditedEvent = OutboxMessage.Create(new TodoTextEditedEventV1()
             {
-                Id = todo.Id,
+                EventId = Guid.CreateVersion7(),
+                OccurredUtc = todo.LastUpdatedUtc,
+                WorkspaceId = todo.Project.WorkspaceId,
                 ProjectId = todo.ProjectId,
                 ProjectName = todo.Project.Name,
+                ActorUserId = updateUser.Id,
+                ActorDisplayName = updateUser.DisplayName,
+                TodoId = todo.Id,
                 OldText = oldText,
-                NewText = todo.Text,
-                UpdateUserId = updateUser.Id,
-                UpdateUserDisplayName = updateUser.DisplayName,
-                UpdatedUtc = todo.LastUpdatedUtc
+                NewText = todo.Text
             });
 
             await _dbContext.OutboxMessages.AddAsync(textEditedEvent, ct);
@@ -96,15 +98,17 @@ public class UpdateTodoCommandHandler : CommandHandler<UpdateTodoCommand, Update
         {
             var dueDateChangedEvent = OutboxMessage.Create(new TodoDueDateChangedEventV1()
             {
-                Id = todo.Id,
+                EventId = Guid.CreateVersion7(),
+                OccurredUtc = todo.LastUpdatedUtc,
+                WorkspaceId = todo.Project.WorkspaceId,
                 ProjectId = todo.ProjectId,
                 ProjectName = todo.Project.Name,
+                ActorUserId = updateUser.Id,
+                ActorDisplayName = updateUser.DisplayName,
+                TodoId = todo.Id,
                 Text = todo.Text,
                 OldDueDate = oldDueDate,
-                NewDueDate = todo.DueDate,
-                UpdateUserId = updateUser.Id,
-                UpdateUserDisplayName = updateUser.DisplayName,
-                UpdatedUtc = todo.LastUpdatedUtc
+                NewDueDate = todo.DueDate
             });
 
             await _dbContext.OutboxMessages.AddAsync(dueDateChangedEvent, ct);

@@ -51,13 +51,15 @@ public class DeleteTodoCommandHandler : CommandHandler<DeleteTodoCommand, Delete
 
         var outboxMessage = OutboxMessage.Create(new TodoDeletedEventV1()
         {
-            Id = todo.Id,
+            EventId = Guid.CreateVersion7(),
+            OccurredUtc = DateTime.UtcNow,
+            WorkspaceId = todo.Project.WorkspaceId,
             ProjectId = todo.ProjectId,
             ProjectName = todo.Project.Name,
-            Text = todo.Text,
-            DeleteUserId = deleteUser.Id,
-            DeleteUserDisplayName = deleteUser.DisplayName,
-            DeletedUtc = DateTime.UtcNow
+            ActorUserId = deleteUser.Id,
+            ActorDisplayName = deleteUser.DisplayName,
+            TodoId = todo.Id,
+            Text = todo.Text
         });
 
         _dbContext.Todos.Remove(todo);

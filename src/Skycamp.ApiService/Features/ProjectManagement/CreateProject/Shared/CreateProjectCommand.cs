@@ -69,15 +69,15 @@ public class CreateProjectCommandHandler : CommandHandler<CreateProjectCommand, 
 
         var outboxMessage = OutboxMessage.Create(new ProjectCreatedEventV1()
         {
-            CreatedUtc = projectResult.Entity.CreatedUtc,
-            Description = projectResult.Entity.Description,
-            Id = projectResult.Entity.Id,
-            IsAllAccess = projectResult.Entity.IsAllAccess,
-            LastUpdatedUtc = projectResult.Entity.LastUpdatedUtc,
-            Name = projectResult.Entity.Name,
+            EventId = Guid.CreateVersion7(),
+            OccurredUtc = projectResult.Entity.CreatedUtc,
             WorkspaceId = projectResult.Entity.WorkspaceId,
-            CreateUserId = createUser.Id,
-            CreateUserDisplayName = createUser.DisplayName
+            ProjectId = projectResult.Entity.Id,
+            ProjectName = projectResult.Entity.Name,
+            ActorUserId = createUser.Id,
+            ActorDisplayName = createUser.DisplayName,
+            Description = projectResult.Entity.Description,
+            IsAllAccess = projectResult.Entity.IsAllAccess
         });
 
         await _dbContext.OutboxMessages.AddAsync(outboxMessage, ct);
