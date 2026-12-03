@@ -22,6 +22,8 @@ public sealed class ApiFactory(string connectionString) : WebApplicationFactory<
 
     public SaveInterference Interference { get; } = new(connectionString);
 
+    public CommandRecorder Recorder { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         // Any environment other than Development keeps the host from loading user secrets.
@@ -44,7 +46,7 @@ public sealed class ApiFactory(string connectionString) : WebApplicationFactory<
             services.RemoveAll<ServiceBusClient>();
             services.AddSingleton<ServiceBusClient>(ServiceBus);
 
-            services.ConfigureDbContext<ApplicationDbContext>(options => options.AddInterceptors(Interference));
+            services.ConfigureDbContext<ApplicationDbContext>(options => options.AddInterceptors(Interference, Recorder));
 
             services.AddAuthentication(options =>
                 {
