@@ -1,0 +1,32 @@
+@typeparam TValue
+
+<div class="field">
+    <label class="field-label" for="@Id">
+        @Label
+        @if (Optional)
+        {
+            <span class="field-optional">optional</span>
+        }
+    </label>
+    @ChildContent(new FormFieldIds(Id, $"{Id}-error"))
+    <div id="@($"{Id}-error")" class="field-error">
+        <ValidationMessage For="For" />
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public Expression<Func<TValue>> For { get; set; } = null!;
+
+    [Parameter]
+    public bool Optional { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment<FormFieldIds> ChildContent { get; set; } = null!;
+}

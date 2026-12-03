@@ -4,9 +4,11 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Logging;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
+using Polly;
 using Serilog;
 using Serilog.Extensions.Logging;
 using System.Globalization;
@@ -48,12 +50,24 @@ public static class Extensions
 
         builder.Services.ConfigureHttpClientDefaults(http =>
         {
-            http.AddStandardResilienceHandler();
+            http.AddStandardResilienceHandler(RetryOnlyRepeatableRequests);
             http.AddServiceDiscovery();
         });
 
         return builder;
     }
+
+    // A request whose answer was lost may have been carried out. Sending it again would toggle back what it toggled.
+    private static void RetryOnlyRepeatableRequests(HttpStandardResilienceOptions options)
+    {
+        var shouldRetry = options.Retry.ShouldHandle;
+
+        options.Retry.ShouldHandle = arguments =>
+            arguments.Context.GetRequestMessage() is { } request && IsRepeatable(request) ? shouldRetry(arguments) : ValueTask.FromResult(false);
+    }
+
+    private static bool IsRepeatable(HttpRequestMessage request) =>
+        request.Method == HttpMethod.Get || request.Method == HttpMethod.Head || request.Headers.Contains("Idempotency-Key");
 
     public static TBuilder ConfigureOpenTelemetry<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {

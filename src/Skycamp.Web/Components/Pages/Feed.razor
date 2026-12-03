@@ -1,150 +1,66 @@
 @page "/feed"
-@page "/feed/{ProjectId:guid}"
 @attribute [Authorize]
+@inherits CancellableComponent
 @implements IAsyncDisposable
 
-@using Microsoft.AspNetCore.SignalR
-@using Skycamp.Contracts.Events
-@using Skycamp.Contracts.Feed
-@using Skycamp.Contracts.Serialization
-@using System.Text
+<PageTitle>Feed · Skycamp</PageTitle>
 
-@inject TimeZoneService TimeZoneService
-@inject WorkspaceStateService WorkspaceStateService
-@inject FeedConnectionFactory FeedConnectionFactory
-@inject ILogger<Feed> Logger
+<PageHeader Title="Feed" Description="@(Workspaces.Current is { } workspace ? $"Changes in {workspace.Name} as they happen." : null)">
+    <Actions>
+        @if (Workspaces.Current is not null)
+        {
+            <span class="status" role="status">
+                <Chip Tone="Status.Tone">@Status.Text</Chip>
+                @if (_status is FeedStatus.Disconnected)
+                {
+                    <AppButton OnClick="ConnectAsync">Reconnect</AppButton>
+                }
+            </span>
+        }
+    </Actions>
+</PageHeader>
 
-<PageTitle>Feed</PageTitle>
-
-<h3>Live Feed</h3>
-
-@if (status is not null)
+@if (Workspaces.Workspaces is { Count: 0 })
 {
-    <FluentMessageBar Intent="MessageIntent.Warning" AllowDismiss="false">
-        @status
-    </FluentMessageBar>
+    <NoWorkspace />
 }
-else if (messages.Count == 0)
+else
 {
-    <FluentMessageBar Intent="MessageIntent.Info" AllowDismiss="false">
-        Nothing yet. Waiting for a message...
-    </FluentMessageBar>
-}
-
-@if (messages.Count > 0)
-{
-    <FluentStack Orientation="Orientation.Vertical" VerticalGap="8">
-        @foreach (var message in messages)
-        {
-            <FluentCard @key="message.EventId">
-                <FluentStack Orientation="Orientation.Horizontal" VerticalAlignment="VerticalAlignment.Center">
-                    <FluentIcon Value="@(new Icons.Regular.Size20.Chat())" Color="Color.Accent" />
-                    <FluentLabel>@message.Text</FluentLabel>
-                </FluentStack>
-            </FluentCard>
-        }
-    </FluentStack>
-}
-
-@code {
-    private const int MaxMessages = 200;
-
-    private readonly List<(Guid EventId, string Text)> messages = [];
-    private HubConnection? connection;
-    private string? status;
-
-    [Parameter]
-    public Guid? ProjectId { get; set; }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!firstRender)
-        {
-            return;
-        }
-
-        connection = FeedConnectionFactory.Create();
-        connection.On<FeedMessage>(nameof(IFeedClient.ReceiveEvent), message => InvokeAsync(() => AddMessage(message)));
-        connection.Reconnecting += _ => SetStatusAsync("Connection lost. Reconnecting...");
-        connection.Closed += _ => SetStatusAsync("The live feed is disconnected. Reload the page to continue.");
-        // The server forgets group membership with the old connection.
-        connection.Reconnected += _ => InvokeAsync(JoinAsync);
-
-        try
-        {
-            await connection.StartAsync();
-            await JoinAsync();
-        }
-        catch (Exception exception)
-        {
-            Logger.LogWarning(exception, "Could not connect to the live feed");
-            await SetStatusAsync("The live feed is unavailable. Reload the page to try again.");
-        }
-    }
-
-    private async Task JoinAsync()
-    {
-        try
-        {
-            if (ProjectId is { } projectId)
+    <section class="card panel" aria-labelledby="live-title">
+        <h2 id="live-title">Live</h2>
+        <div role="log" aria-live="polite" aria-labelledby="live-title">
+            @if (_events.Count == 0)
             {
-                await connection!.InvokeAsync("JoinProject", projectId);
+                <p class="muted empty">Waiting for something to happen.</p>
             }
-            else if (await WorkspaceStateService.GetSelectedWorkspaceAsync() is { } workspace)
-            {
-                await connection!.InvokeAsync("JoinWorkspace", workspace.WorkspaceId);
-            }
-            else
-            {
-                await SetStatusAsync("Select a workspace to see its feed.");
-                return;
-            }
+            <ol class="entries">
+                @foreach (var item in _events)
+                {
+                    <li @key="item.EventId">
+                        <ActivityEntry Actor="@(item.ActorDisplayName ?? "Someone")" OccurredUtc="item.OccurredUtc"
+                                       Sentence="ActivitySentence.For(item, TimeZone.Today)" ProjectId="item.ProjectId" ProjectName="@item.ProjectName" />
+                    </li>
+                }
+            </ol>
+        </div>
+    </section>
 
-            await SetStatusAsync(null);
-        }
-        catch (HubException exception)
+    <LoadView State="_earlier" OnRetry="LoadEarlierAsync" Context="dashboard">
+        @if (dashboard.Activities.Count > 0)
         {
-            Logger.LogWarning(exception, "Could not join the live feed");
-            await SetStatusAsync("You do not have access to this feed.");
+            <section class="card panel" aria-labelledby="earlier-title">
+                <h2 id="earlier-title">Earlier</h2>
+                <ol class="entries">
+                    @foreach (var item in dashboard.Activities)
+                    {
+                        <li @key="item.Activity.Id">
+                            <ActivityEntry Actor="@item.Activity.UserName" AvatarUrl="@item.Activity.UserAvatar" OccurredUtc="item.Activity.Timestamp"
+                                           Sentence="ActivitySentence.For(item.Activity.ActivityType, item.Activity.Description)"
+                                           ProjectId="item.ProjectId" ProjectName="@item.ProjectName" />
+                        </li>
+                    }
+                </ol>
+            </section>
         }
-    }
-
-    private void AddMessage(FeedMessage message)
-    {
-        // Delivery is at least once.
-        if (messages.Any(m => m.EventId == message.EventId) || !IntegrationEventSerializer.IsKnownType(message.Type))
-        {
-            return;
-        }
-
-        if (IntegrationEventSerializer.Deserialize(message.Type, Encoding.UTF8.GetBytes(message.Payload)) is not ProjectEvent projectEvent)
-        {
-            return;
-        }
-
-        var occurred = TimeZoneService.ConvertFromUtc(projectEvent.OccurredUtc);
-
-        messages.Add((message.EventId, FeedFormatter.Format(projectEvent, occurred)));
-
-        if (messages.Count > MaxMessages)
-        {
-            messages.RemoveAt(0);
-        }
-
-        StateHasChanged();
-    }
-
-    private Task SetStatusAsync(string? value) => InvokeAsync(() =>
-    {
-        status = value;
-        StateHasChanged();
-    });
-
-    public async ValueTask DisposeAsync()
-    {
-        if (connection is not null)
-        {
-            await connection.DisposeAsync();
-        }
-    }
+    </LoadView>
 }

@@ -1,53 +1,70 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using Skycamp.Web.Api;
+using Skycamp.Web.Api.Workspaces;
 
 namespace Skycamp.Web.Services;
 
 // The workspaces of the signed-in user and which of them the pages show. One per circuit.
-public sealed class WorkspaceContext(ApplicationApiClient apiClient, BrowserState browser, IJSRuntime jsRuntime)
+public sealed class WorkspaceContext(WorkspacesApiClient apiClient, BrowserState browser, IJSRuntime jsRuntime)
 {
     private Task? _loading;
 
+    // Not raised by the first load, which everyone who needs the list awaits.
     public event Action? Changed;
 
     [PersistentState]
-    public List<GetWorkspacesResponseItem>? Workspaces { get; set; }
+    public List<WorkspaceItem>? Workspaces { get; set; }
 
-    public string? Error { get; private set; }
+    public ApiError? Error { get; private set; }
 
-    public GetWorkspacesResponseItem? Current =>
+    public WorkspaceItem? Current =>
         Workspaces?.FirstOrDefault(w => w.Id == browser.WorkspaceId) ?? Workspaces?.FirstOrDefault();
 
     // The shell and the page ask for the same list while they render.
-    public Task EnsureLoadedAsync() => Workspaces is not null ? Task.CompletedTask : _loading ??= ReloadAsync();
+    public Task EnsureLoadedAsync() => Workspaces is not null ? Task.CompletedTask : _loading ??= LoadAsync();
 
     public async Task ReloadAsync()
     {
-        try
-        {
-            var result = await apiClient.GetWorkspacesAsync();
+        await LoadAsync();
 
-            if (result.IsSuccess)
-            {
-                Workspaces = [.. result.Data.Workspaces.OrderBy(w => w.Name, StringComparer.CurrentCultureIgnoreCase)];
-            }
+        Changed?.Invoke();
+    }
 
-            Error = result.ErrorMessage;
-        }
-        finally
+    // Shows a workspace without remembering it for the next visit, which is possible while prerendering too.
+    public void Show(Guid workspaceId)
+    {
+        if (Current?.Id == workspaceId)
         {
-            _loading = null;
+            return;
         }
 
+        browser.WorkspaceId = workspaceId;
         Changed?.Invoke();
     }
 
     public async Task SelectAsync(Guid workspaceId)
     {
-        browser.WorkspaceId = workspaceId;
+        Show(workspaceId);
         await jsRuntime.InvokeVoidAsync("skycamp.rememberWorkspace", workspaceId);
+    }
 
-        Changed?.Invoke();
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var result = await apiClient.ListAsync();
+
+            if (result.IsSuccess)
+            {
+                Workspaces = [.. result.Data.OrderBy(w => w.Name, StringComparer.CurrentCultureIgnoreCase)];
+            }
+
+            Error = result.Error;
+        }
+        finally
+        {
+            _loading = null;
+        }
     }
 }

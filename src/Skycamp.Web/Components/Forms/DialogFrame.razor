@@ -1,0 +1,30 @@
+@inject IJSRuntime JS
+
+<div @onkeydown="OnKeyDownAsync">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+
+    // Escape does not reach the dialog, see DialogServiceExtensions.
+    [Parameter, EditorRequired]
+    public EventCallback OnEscape { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("skycamp.focusDialog");
+        }
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            await OnEscape.InvokeAsync();
+        }
+    }
+}

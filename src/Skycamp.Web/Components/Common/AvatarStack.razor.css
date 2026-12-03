@@ -1,0 +1,22 @@
+.stack {
+    display: flex;
+}
+
+.stack li {
+    display: inline-flex;
+    border: 2px solid var(--sc-surface);
+    border-radius: var(--sc-radius-pill);
+}
+
+.stack li + li {
+    margin-inline-start: -0.5rem;
+}
+
+.more {
+    align-items: center;
+    padding-inline: var(--sc-space-2);
+    background: var(--sc-surface-sunken);
+    color: var(--sc-text-muted);
+    font-size: var(--sc-size-xs);
+    font-weight: 600;
+}

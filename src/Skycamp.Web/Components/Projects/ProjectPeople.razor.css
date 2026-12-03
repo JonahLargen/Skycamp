@@ -1,0 +1,23 @@
+.add {
+    margin-bottom: var(--sc-space-4);
+    padding: var(--sc-space-4) var(--sc-space-5);
+}
+
+.add-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--sc-space-3);
+}
+
+.add-field,
+.add-role {
+    display: grid;
+    gap: var(--sc-space-1);
+    font-weight: 600;
+}
+
+.add-field {
+    flex: 1 1 14rem;
+    max-width: 24rem;
+}

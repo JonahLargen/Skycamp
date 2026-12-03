@@ -29,7 +29,7 @@
     };
 
     // string.GetHashCode differs between processes.
-    private int Tone => Name.Aggregate(0, (sum, c) => (sum * 31 + c) & 0xFFFF) % ToneCount;
+    private int Tone => Name.Aggregate(0, (sum, c) => (sum * 37 + c) & 0xFFFF) % ToneCount;
 
     private string Initials
     {

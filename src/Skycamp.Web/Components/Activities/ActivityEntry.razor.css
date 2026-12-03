@@ -1,0 +1,27 @@
+.entry {
+    display: flex;
+    gap: var(--sc-space-3);
+    padding-block: var(--sc-space-3);
+}
+
+.entry-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.entry-subject {
+    font-weight: 500;
+}
+
+.entry-subject::before {
+    content: "\201C";
+}
+
+.entry-subject::after {
+    content: "\201D";
+}
+
+.entry-time {
+    color: var(--sc-text-muted);
+    font-size: var(--sc-size-xs);
+}

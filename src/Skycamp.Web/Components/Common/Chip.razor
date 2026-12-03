@@ -1,0 +1,9 @@
+<span class="chip @Tone.ToString().ToLowerInvariant()">@ChildContent</span>
+
+@code {
+    [Parameter]
+    public ChipTone Tone { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+}

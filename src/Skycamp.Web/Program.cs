@@ -11,8 +11,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<BrowserState>();
 builder.Services.AddScoped<WorkspaceContext>();
-builder.Services.AddScoped<WorkspaceStateService>();
 builder.Services.AddScoped<TimeZoneService>();
+builder.Services.AddTransient<DashboardLoader>();
 builder.Services.AddScoped<FeedConnectionFactory>();
 
 builder.AddServiceDefaults();

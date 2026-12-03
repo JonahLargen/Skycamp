@@ -9,7 +9,23 @@
 
     window.skycamp = {
         timeZone,
-        rememberWorkspace: id => setCookie('skycamp.workspace', id)
+        rememberWorkspace: id => setCookie('skycamp.workspace', id),
+        // Fluent focuses the first focusable element of a dialog when it opens, so this waits for the next frame. Someone
+        // who already went to a field keeps it.
+        focusDialog: () => requestAnimationFrame(() => {
+            if (!document.activeElement?.matches('fluent-dialog :is(input, select, textarea)')) {
+                document.querySelector('fluent-dialog:last-of-type [autofocus]')?.focus();
+            }
+        }),
+        focusInvalid: () => document.querySelector('[aria-invalid="true"]')?.focus(),
+        copy: async text => {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch {
+                return false;
+            }
+        }
     };
 
     // Lets the server render dates in the zone of the browser.

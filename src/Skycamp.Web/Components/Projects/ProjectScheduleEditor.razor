@@ -1,0 +1,44 @@
+@inherits VersionedEditor<ProjectScheduleForm>
+@implements IDialogContentComponent<ProjectScheduleContent>
+@inject ProjectsApiClient Projects
+@inject TimeZoneService TimeZone
+
+<DialogForm Title="Project dates" EditContext="EditContext" Error="@Error" Saving="Saving" Conflict="Conflict"
+            OnSubmit="SubmitAsync" OnResolve="ResolveAsync" OnClose="CancelAsync">
+    <div class="dates">
+        <FormField Id="project-start" Label="Start" For="() => Model.StartDate">
+            <InputDate @bind-Value="Model.StartDate" id="@context.Input" class="input" aria-describedby="@context.Error" autofocus />
+        </FormField>
+        <FormField Id="project-end" Label="End" For="() => Model.EndDate">
+            <InputDate @bind-Value="Model.EndDate" id="@context.Input" class="input" aria-describedby="@context.Error" />
+        </FormField>
+    </div>
+    <p class="muted">Clear both to remove the dates.</p>
+</DialogForm>
+
+@code {
+    [Parameter]
+    public ProjectScheduleContent Content { get; set; } = null!;
+
+    protected override void OnInitialized() => Start(ProjectScheduleForm.From(Content.Project), Content.Project.Version);
+
+    protected override Task<ApiResult> SaveAsync(ProjectScheduleForm model, string? version, CancellationToken cancellationToken) =>
+        model is { StartDate: { } start, EndDate: { } end }
+            ? Projects.UpdateDatesAsync(Content.WorkspaceId, Content.Project.Id, version!, new ProjectDatesRequest(start, end), cancellationToken)
+            : Projects.ClearDatesAsync(Content.WorkspaceId, Content.Project.Id, version!, cancellationToken);
+
+    protected override async Task<ApiResult<Versioned<ProjectScheduleForm>>> LoadLatestAsync(CancellationToken cancellationToken)
+    {
+        var result = await Projects.GetAsync(Content.WorkspaceId, Content.Project.Id, cancellationToken);
+
+        return result.IsSuccess ? new Versioned<ProjectScheduleForm>(ProjectScheduleForm.From(result.Data), result.Data.Version) : result.Error;
+    }
+
+    protected override IReadOnlyList<ConflictField> Compare(ProjectScheduleForm theirs, ProjectScheduleForm mine) =>
+    [
+        new("Start", Format(theirs.StartDate), Format(mine.StartDate)),
+        new("End", Format(theirs.EndDate), Format(mine.EndDate))
+    ];
+
+    private string? Format(DateOnly? date) => date is { } day ? DateText.Day(day, TimeZone.Today) : null;
+}

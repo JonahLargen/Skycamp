@@ -1,0 +1,130 @@
+@inherits CancellableComponent
+@inject ProjectMembersApiClient ProjectMembers
+@inject WorkspaceMembersApiClient WorkspaceMembers
+@inject IDialogService Dialogs
+@inject IToastService ToastService
+
+@if (Roles.CanManage(Project.RoleName))
+{
+    <div class="add card">
+        <LoadView State="_candidates" OnRetry="LoadCandidatesAsync" Context="candidates">
+            @if (candidates.Count == 0)
+            {
+                <p class="muted">Everyone in the workspace is in this project.</p>
+            }
+            else
+            {
+                <div class="add-form">
+                    <label class="add-field">
+                        <span>Add from workspace</span>
+                        <select class="input" @bind="_userId">
+                            <option value="">Choose a person</option>
+                            @foreach (var candidate in candidates)
+                            {
+                                <option value="@candidate.UserId">@candidate.Name</option>
+                            }
+                        </select>
+                    </label>
+                    <label class="add-role">
+                        <span>Role</span>
+                        <select class="input" @bind="_role">
+                            @foreach (var role in Roles.AssignableBy(Project.RoleName))
+                            {
+                                <option value="@role">@role</option>
+                            }
+                        </select>
+                    </label>
+                    <AppButton Primary="true" Disabled="string.IsNullOrEmpty(_userId)" Busy="_adding" OnClick="AddAsync">Add</AppButton>
+                </div>
+            }
+        </LoadView>
+    </div>
+}
+
+<MemberList Members="Members" ActorRole="@Project.RoleName" OnChangeRole="ChangeRoleAsync" OnRemove="RemoveAsync" />
+
+@code {
+    private LoadState<List<WorkspaceMember>> _candidates = LoadState.Loading<List<WorkspaceMember>>();
+    private string? _userId;
+    private string _role = Roles.Member;
+    private bool _adding;
+
+    [Parameter, EditorRequired]
+    public Guid WorkspaceId { get; set; }
+
+    [Parameter, EditorRequired]
+    public ProjectDetails Project { get; set; } = null!;
+
+    // Reloads the project, which holds the people.
+    [Parameter, EditorRequired]
+    public EventCallback OnChanged { get; set; }
+
+    private IReadOnlyList<MemberRow> Members =>
+        [.. Project.Users.Select(user => new MemberRow(user.Id, user.Name, null, user.AvatarUrl, user.RoleName))];
+
+    // The form is of no use before the circuit runs, so prerendering leaves the list to it.
+    protected override Task OnInitializedAsync() =>
+        RendererInfo.IsInteractive && Roles.CanManage(Project.RoleName) ? LoadCandidatesAsync() : Task.CompletedTask;
+
+    private async Task LoadCandidatesAsync()
+    {
+        var result = await WorkspaceMembers.ListAsync(WorkspaceId, Disposed);
+        var known = Project.Users.Select(user => user.Id).ToHashSet();
+
+        _candidates = result.IsSuccess
+            ? LoadState.Ready<List<WorkspaceMember>>([.. result.Data.Where(member => !known.Contains(member.UserId)).OrderBy(member => member.Name)])
+            : LoadState.Failed<List<WorkspaceMember>>(result.Error);
+    }
+
+    private async Task AddAsync()
+    {
+        _adding = true;
+        var result = await ProjectMembers.AddAsync(WorkspaceId, Project.Id, new MemberRequest(_userId!, _role), Disposed);
+        _adding = false;
+
+        if (!result.IsSuccess)
+        {
+            ToastService.ShowError(result.Error.Message);
+            return;
+        }
+
+        _userId = null;
+        _role = Roles.Member;
+        ToastService.ShowSuccess("Added to the project.");
+        await RefreshAsync();
+    }
+
+    private async Task<ApiResult> ChangeRoleAsync(MemberRow member, string role)
+    {
+        var result = await ProjectMembers.ChangeRoleAsync(WorkspaceId, Project.Id, member.UserId, role, Disposed);
+
+        if (result.IsSuccess)
+        {
+            ToastService.ShowSuccess($"{member.Name} is now {role}.");
+            await OnChanged.InvokeAsync();
+        }
+
+        return result;
+    }
+
+    private async Task RemoveAsync(MemberRow member)
+    {
+        var confirmed = await Dialogs.ConfirmAsync(
+            $"Remove {member.Name}?",
+            "They lose access to this project.",
+            "Remove",
+            cancellationToken => ProjectMembers.RemoveAsync(WorkspaceId, Project.Id, member.UserId, cancellationToken));
+
+        if (confirmed)
+        {
+            ToastService.ShowSuccess($"{member.Name} was removed.");
+            await RefreshAsync();
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        await OnChanged.InvokeAsync();
+        await LoadCandidatesAsync();
+    }
+}

@@ -52,11 +52,14 @@ public sealed class RedisUserSessionStore(
 
     public async Task<IAsyncDisposable> AcquireRefreshLockAsync(string key, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         RedisKey lockKey = $"{KeyPrefix}{key}:refresh";
         RedisValue token = Guid.NewGuid().ToString("N");
         var deadline = timeProvider.GetUtcNow() + _lockDuration;
 
-        while (!await Database.LockTakeAsync(lockKey, token, _lockDuration).WaitAsync(cancellationToken))
+        // Not cancellable while Redis answers. A lock that is taken but not returned keeps everyone waiting until it expires.
+        while (!await Database.LockTakeAsync(lockKey, token, _lockDuration))
         {
             if (timeProvider.GetUtcNow() >= deadline)
             {

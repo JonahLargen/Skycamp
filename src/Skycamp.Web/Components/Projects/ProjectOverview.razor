@@ -1,0 +1,178 @@
+@inherits CancellableComponent
+@inject TodosApiClient Todos
+@inject ActivitiesApiClient Activities
+@inject TimeZoneService TimeZone
+
+<div class="overview">
+    <section class="card panel schedule" aria-labelledby="schedule-title">
+        <div class="panel-header">
+            <h2 id="schedule-title">Progress</h2>
+            @if (CanEdit)
+            {
+                <AppButton OnClick="OnEditProgress">Update progress</AppButton>
+            }
+        </div>
+        <div class="schedule-progress">
+            <span class="percent">@Project.Progress.ToString("P0")</span>
+            <ProgressBar Value="Project.Progress" />
+        </div>
+        <div class="schedule-bottom">
+            <dl class="dates">
+                <div>
+                    <dt>Start</dt>
+                    <dd>@Format(Project.StartDate)</dd>
+                </div>
+                <div>
+                    <dt>End</dt>
+                    <dd>@Format(Project.EndDate)</dd>
+                </div>
+                @if (TimeLeft is not null)
+                {
+                    <div>
+                        <dt>Time left</dt>
+                        <dd>@TimeLeft</dd>
+                    </div>
+                }
+            </dl>
+            @if (CanEdit)
+            {
+                <AppButton Icon="@(new Icons.Regular.Size16.CalendarEdit())" OnClick="OnEditDates">Edit dates</AppButton>
+            }
+        </div>
+    </section>
+
+    <section class="card panel people" aria-labelledby="people-title">
+        <div class="panel-header">
+            <h2 id="people-title">People</h2>
+            <a href="@($"/projects/{Project.Id}/people")">See all</a>
+        </div>
+        <ul class="people-list">
+            @foreach (var person in Project.Users.Take(5))
+            {
+                <li @key="person.Id">
+                    <Avatar Name="@person.Name" ImageUrl="@person.AvatarUrl" />
+                    <span class="person-name">@person.Name</span>
+                    <span class="muted">@person.RoleName</span>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="card panel" aria-labelledby="next-title">
+        <div class="panel-header">
+            <h2 id="next-title">Next todos</h2>
+            <a href="@($"/projects/{Project.Id}/todos")">All todos</a>
+        </div>
+        <LoadView State="_state" OnRetry="LoadAsync" Context="data">
+            @if (data.Todos.Count == 0)
+            {
+                <p class="muted">Nothing is open.</p>
+            }
+            else
+            {
+                <ul class="next">
+                    @foreach (var todo in data.Todos)
+                    {
+                        <li @key="todo.Id">
+                            <span class="next-text">@todo.Text</span>
+                            @if (todo.DueDate is { } due)
+                            {
+                                <Chip Tone="@(due < TimeZone.Today ? ChipTone.Danger : due == TimeZone.Today ? ChipTone.Warning : ChipTone.Neutral)">
+                                    @DateText.RelativeDay(due, TimeZone.Today)
+                                </Chip>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </LoadView>
+    </section>
+
+    <section class="card panel" aria-labelledby="recent-title">
+        <div class="panel-header">
+            <h2 id="recent-title">Recent activity</h2>
+            <a href="@($"/projects/{Project.Id}/activity")">All activity</a>
+        </div>
+        <LoadView State="_state" OnRetry="LoadAsync" Context="data">
+            @if (data.Activities.Count == 0)
+            {
+                <p class="muted">Nothing has happened yet.</p>
+            }
+            else
+            {
+                <ol class="recent">
+                    @foreach (var activity in data.Activities)
+                    {
+                        <li @key="activity.Id">
+                            <ActivityEntry Actor="@activity.UserName" AvatarUrl="@activity.UserAvatar" OccurredUtc="activity.Timestamp"
+                                           Sentence="ActivitySentence.For(activity.ActivityType, activity.Description)" />
+                        </li>
+                    }
+                </ol>
+            }
+        </LoadView>
+    </section>
+</div>
+
+@code {
+    private LoadState<OverviewData> _state = LoadState.Loading<OverviewData>();
+
+    [Parameter, EditorRequired]
+    public ProjectDetails Project { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnEditProgress { get; set; }
+
+    [Parameter]
+    public EventCallback OnEditDates { get; set; }
+
+    [PersistentState]
+    public OverviewData? Prerendered { get; set; }
+
+    private bool CanEdit => Project.ArchivedUtc is null && Roles.CanManage(Project.RoleName);
+
+    private string? TimeLeft => (Project.EndDate?.DayNumber - TimeZone.Today.DayNumber) switch
+    {
+        null => null,
+        < -1 and { } days => $"{-days} days over",
+        -1 => "1 day over",
+        0 => "Ends today",
+        1 => "1 day",
+        { } days => $"{days} days"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Prerendered is { } prerendered)
+        {
+            Prerendered = null;
+            _state = LoadState.Ready(prerendered);
+            return;
+        }
+
+        await LoadAsync();
+
+        if (!RendererInfo.IsInteractive)
+        {
+            Prerendered = _state.Data;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _state = LoadState.Loading<OverviewData>();
+
+        var todos = Todos.ListAsync(Project.Id, new TodoQuery { Status = TodoStatus.Open, Sort = TodoSort.DueDate, Limit = 5 }, cancellationToken: Disposed);
+        var activities = Activities.ListAsync(Project.Id, 5, cancellationToken: Disposed);
+
+        await Task.WhenAll(todos, activities);
+
+        _state = ((await todos).Error ?? (await activities).Error) is { } error
+            ? LoadState.Failed<OverviewData>(error)
+            : LoadState.Ready(new OverviewData((await todos).Data!.Todos, (await activities).Data!.Activities));
+    }
+
+    private string Format(DateOnly? date) => date is { } day ? DateText.Day(day, TimeZone.Today) : "Not set";
+
+    public sealed record OverviewData(List<TodoItem> Todos, List<ActivityItem> Activities);
+}

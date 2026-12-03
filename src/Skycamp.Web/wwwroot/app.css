@@ -117,7 +117,8 @@ main:focus {
     background: var(--sc-surface-sunken);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled="true"] {
     opacity: 0.55;
     cursor: not-allowed;
 }
@@ -171,9 +172,77 @@ main:focus {
     color: var(--sc-text-muted);
 }
 
+.input {
+    width: 100%;
+    min-height: 2.25rem;
+    padding: var(--sc-space-1) var(--sc-space-3);
+    border: 1px solid var(--sc-border-strong);
+    border-radius: var(--sc-radius-sm);
+    background: var(--sc-surface);
+    color: var(--sc-text);
+    font: inherit;
+    font-weight: 400;
+}
+
+textarea.input {
+    padding-block: var(--sc-space-2);
+    resize: vertical;
+}
+
+.input::placeholder {
+    color: var(--sc-text-muted);
+    opacity: 1;
+}
+
+.input:focus-visible {
+    outline-offset: -1px;
+}
+
+.input.invalid {
+    border-color: var(--sc-danger);
+}
+
+.input:disabled {
+    opacity: 0.6;
+}
+
+.check {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: var(--sc-space-2);
+    cursor: pointer;
+}
+
+.check input {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0.125rem 0 0;
+    accent-color: var(--sc-accent);
+}
+
+.check strong,
+.check .muted {
+    display: block;
+}
+
 .validation-message {
     color: var(--sc-danger);
     font-size: var(--sc-size-sm);
+}
+
+/* Dialogs bring their own heading and buttons. Fluent still renders an empty, focusable header. */
+fluent-dialog > .fluent-dialog-header.stack-horizontal,
+fluent-dialog > .fluent-dialog-footer.stack-horizontal {
+    display: none;
+}
+
+fluent-dialog::part(control) {
+    padding: var(--sc-space-6);
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius-lg);
+    background: var(--sc-surface);
+    box-shadow: var(--sc-shadow-3);
 }
 
 @media (prefers-reduced-motion: reduce) {

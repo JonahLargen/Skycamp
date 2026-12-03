@@ -1,0 +1,94 @@
+@inherits CancellableComponent
+@implements IDialogContentComponent<AddMemberContent>
+@inject WorkspaceMembersApiClient MembersClient
+@inject UserDirectoryApiClient UserDirectory
+
+<DialogForm Title="Add member" SubmitText="@(_found is null ? "Find person" : "Add member")" EditContext="_editContext" Error="@_error" Saving="_busy"
+            OnSubmit="SubmitAsync" OnClose="() => Dialog.CancelAsync()">
+    <FormField Id="member-code" Label="Share code" For="() => _form.ShareCode">
+        <InputText @bind-Value="_form.ShareCode" @bind-Value:after="Forget" id="@context.Input" class="input" aria-describedby="@($"{context.Error} member-code-help")"
+                   aria-required="true" autocomplete="off" autofocus />
+        <p id="member-code-help" class="muted">People find their share code on their profile page.</p>
+    </FormField>
+
+    @if (_found is not null)
+    {
+        <div class="found" role="status">
+            <Avatar Name="@_found.Name" ImageUrl="@_found.AvatarUrl" />
+            <div>
+                <p class="found-name">@_found.Name</p>
+                <p class="muted">@_found.Email</p>
+            </div>
+        </div>
+        <FormField Id="member-role" Label="Role" For="() => _form.RoleName">
+            <InputSelect @bind-Value="_form.RoleName" id="@context.Input" class="input">
+                @foreach (var role in Roles.AssignableBy(Content.ActorRole))
+                {
+                    <option value="@role">@role</option>
+                }
+            </InputSelect>
+        </FormField>
+    }
+</DialogForm>
+
+@code {
+    private readonly AddMemberForm _form = new();
+    private EditContext _editContext = null!;
+    private UserProfile? _found;
+    private string? _error;
+    private bool _busy;
+
+    [Parameter]
+    public AddMemberContent Content { get; set; } = null!;
+
+    [CascadingParameter]
+    public FluentDialog Dialog { get; set; } = null!;
+
+    protected override void OnInitialized() => _editContext = new EditContext(_form);
+
+    // Another code needs another look at who is added.
+    private void Forget()
+    {
+        if (_found?.Id != _form.ShareCode.Trim())
+        {
+            _found = null;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        _busy = true;
+        _error = null;
+
+        try
+        {
+            await (_found is null ? FindAsync() : AddAsync(_found));
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task FindAsync()
+    {
+        var result = await UserDirectory.GetUserByIdAsync(_form.ShareCode.Trim(), Disposed);
+
+        _found = result.Data;
+        _error = result.Error?.Kind == ApiErrorKind.NotFound ? "Nobody has this share code." : result.Error?.Message;
+    }
+
+    private async Task AddAsync(UserProfile user)
+    {
+        var result = await MembersClient.AddAsync(Content.WorkspaceId, new MemberRequest(user.Id, _form.RoleName), Disposed);
+
+        if (result.IsSuccess)
+        {
+            await Dialog.CloseAsync();
+        }
+        else
+        {
+            _error = result.Error.Message;
+        }
+    }
+}

@@ -1,0 +1,74 @@
+@inherits CancellableComponent
+@implements IDialogContentComponent<JoinProjectContent>
+@inject ProjectsApiClient Projects
+@inject IToastService ToastService
+
+<DialogFrame OnEscape="CloseAsync">
+    <div class="join">
+        <div class="join-header">
+            <h2>Open projects</h2>
+            <AppButton Ghost="true" Label="Close" Icon="@(new Icons.Regular.Size20.Dismiss())" OnClick="CloseAsync" autofocus />
+        </div>
+        <p class="muted">Anyone in the workspace can join these projects.</p>
+
+        <LoadView State="_state" OnRetry="LoadAsync" Context="projects">
+            @if (projects.Count == 0)
+            {
+                <Message Icon="@(new Icons.Regular.Size24.Globe())" Title="No open projects" Text="You have joined all of them, or there are none yet." />
+            }
+            else
+            {
+                <ul class="join-list">
+                    @foreach (var project in projects)
+                    {
+                        <li @key="project.Id">
+                            <div>
+                                <h3>@project.Name</h3>
+                                <p class="muted">@project.Description</p>
+                            </div>
+                            <AppButton Busy="_joining == project.Id" OnClick="() => JoinAsync(project)" Label="@($"Join {project.Name}")">Join</AppButton>
+                        </li>
+                    }
+                </ul>
+            }
+        </LoadView>
+    </div>
+</DialogFrame>
+
+@code {
+    private LoadState<List<AllAccessProject>> _state = LoadState.Loading<List<AllAccessProject>>();
+    private Guid? _joining;
+
+    [Parameter]
+    public JoinProjectContent Content { get; set; } = null!;
+
+    [CascadingParameter]
+    public FluentDialog Dialog { get; set; } = null!;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _state = LoadState.Loading<List<AllAccessProject>>();
+        _state = LoadState.From(await Projects.ListAllAccessAsync(Content.WorkspaceId, Disposed));
+    }
+
+    private async Task JoinAsync(AllAccessProject project)
+    {
+        _joining = project.Id;
+        var result = await Projects.JoinAsync(Content.WorkspaceId, project.Id, Disposed);
+        _joining = null;
+
+        if (result.IsSuccess)
+        {
+            ToastService.ShowSuccess($"You joined {project.Name}.");
+            await Dialog.CloseAsync();
+        }
+        else
+        {
+            ToastService.ShowError(result.Error.Message);
+        }
+    }
+
+    private Task CloseAsync() => Dialog.CancelAsync();
+}

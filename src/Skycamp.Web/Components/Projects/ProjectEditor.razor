@@ -1,0 +1,51 @@
+@inherits VersionedEditor<ProjectForm>
+@implements IDialogContentComponent<ProjectEditorContent>
+@inject ProjectsApiClient Projects
+
+<DialogForm Title="@(Content.ProjectId is null ? "New project" : "Edit project")" SubmitText="@(Content.ProjectId is null ? "Create project" : "Save")"
+            EditContext="EditContext" Error="@Error" Saving="Saving" Conflict="Conflict"
+            OnSubmit="SubmitAsync" OnResolve="ResolveAsync" OnClose="CancelAsync">
+    <FormField Id="project-name" Label="Name" For="() => Model.Name">
+        <InputText @bind-Value="Model.Name" id="@context.Input" class="input" aria-describedby="@context.Error" aria-required="true" maxlength="100" autofocus />
+    </FormField>
+    <FormField Id="project-description" Label="Description" Optional="true" For="() => Model.Description">
+        <InputTextArea @bind-Value="Model.Description" id="@context.Input" class="input" aria-describedby="@context.Error" rows="3" maxlength="500" />
+    </FormField>
+    <label class="check">
+        <InputCheckbox @bind-Value="Model.IsAllAccess" />
+        <span>
+            <strong>Open to the workspace</strong>
+            <span class="muted">Everyone in the workspace can join without being invited.</span>
+        </span>
+    </label>
+</DialogForm>
+
+@code {
+    [Parameter]
+    public ProjectEditorContent Content { get; set; } = null!;
+
+    protected override void OnInitialized() => Start(Content.Form, Content.Version);
+
+    protected override async Task<ApiResult> SaveAsync(ProjectForm model, string? version, CancellationToken cancellationToken)
+    {
+        var request = new ProjectRequest(model.Name.Trim(), model.Description?.Trim(), model.IsAllAccess);
+
+        return Content.ProjectId is { } projectId
+            ? await Projects.UpdateAsync(Content.WorkspaceId, projectId, version!, request, cancellationToken)
+            : await Projects.CreateAsync(Content.WorkspaceId, request, cancellationToken);
+    }
+
+    protected override async Task<ApiResult<Versioned<ProjectForm>>> LoadLatestAsync(CancellationToken cancellationToken)
+    {
+        var result = await Projects.GetAsync(Content.WorkspaceId, Content.ProjectId!.Value, cancellationToken);
+
+        return result.IsSuccess ? new Versioned<ProjectForm>(ProjectForm.From(result.Data), result.Data.Version) : result.Error;
+    }
+
+    protected override IReadOnlyList<ConflictField> Compare(ProjectForm theirs, ProjectForm mine) =>
+    [
+        new("Name", theirs.Name, mine.Name),
+        new("Description", theirs.Description, mine.Description),
+        new("Open to the workspace", theirs.IsAllAccess ? "Yes" : "No", mine.IsAllAccess ? "Yes" : "No")
+    ];
+}

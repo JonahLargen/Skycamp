@@ -1,0 +1,16 @@
+.confirm {
+    display: grid;
+    gap: var(--sc-space-2);
+    color: var(--sc-text);
+}
+
+.confirm-error {
+    color: var(--sc-danger);
+}
+
+.confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--sc-space-2);
+    margin-top: var(--sc-space-4);
+}

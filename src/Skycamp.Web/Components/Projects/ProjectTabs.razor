@@ -1,0 +1,16 @@
+<nav class="tabs" aria-label="Project">
+    <ul>
+        <li><NavLink class="tab" href="@Url" Match="NavLinkMatch.All">Overview</NavLink></li>
+        <li><NavLink class="tab" href="@($"{Url}/todos")">Todos</NavLink></li>
+        <li><NavLink class="tab" href="@($"{Url}/board")">Board</NavLink></li>
+        <li><NavLink class="tab" href="@($"{Url}/activity")">Activity</NavLink></li>
+        <li><NavLink class="tab" href="@($"{Url}/people")">People</NavLink></li>
+    </ul>
+</nav>
+
+@code {
+    [Parameter, EditorRequired]
+    public Guid ProjectId { get; set; }
+
+    private string Url => $"/projects/{ProjectId}";
+}

@@ -1,0 +1,8 @@
+<Message Icon="@(new Icons.Regular.Size24.Board())" Title="No board yet" Text="The todos of this project are listed on the Todos tab.">
+    <a class="btn" href="@($"/projects/{Project.Id}/todos")">Go to todos</a>
+</Message>
+
+@code {
+    [Parameter, EditorRequired]
+    public ProjectDetails Project { get; set; } = null!;
+}

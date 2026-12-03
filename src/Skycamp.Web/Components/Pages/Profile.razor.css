@@ -1,0 +1,34 @@
+.profile,
+.share {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sc-space-5);
+    padding: var(--sc-space-6);
+    overflow-wrap: anywhere;
+}
+
+.share {
+    justify-content: space-between;
+    margin-top: var(--sc-space-4);
+}
+
+.roles {
+    display: flex;
+    gap: var(--sc-space-2);
+    margin-top: var(--sc-space-2);
+}
+
+.share-code {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sc-space-3);
+}
+
+.share-code code {
+    padding: var(--sc-space-2) var(--sc-space-3);
+    border-radius: var(--sc-radius-sm);
+    background: var(--sc-surface-sunken);
+    font-size: var(--sc-size-base);
+}
