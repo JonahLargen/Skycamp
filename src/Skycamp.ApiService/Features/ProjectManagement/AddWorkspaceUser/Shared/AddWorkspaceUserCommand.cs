@@ -40,6 +40,12 @@ public class AddWorkspaceUserCommandHandler : CommandHandler<AddWorkspaceUserCom
             ThrowError("You do not have permission to add users to this workspace", statusCode: 403);
         }
 
+        // Admins cannot add Owners
+        if (currentUserWorkspace.RoleName == "Admin" && command.RoleName == "Owner")
+        {
+            ThrowError("Admins cannot add workspace Owners", statusCode: 403);
+        }
+
         // Verify the user to add exists
         var userToAdd = await _userManager.FindByIdAsync(command.UserIdToAdd);
 

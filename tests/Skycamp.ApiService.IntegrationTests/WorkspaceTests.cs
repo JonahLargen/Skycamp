@@ -134,6 +134,7 @@ public sealed class WorkspaceTests(ApiFixture fixture) : ApiTest(fixture)
         await AssertStatusAsync(HttpStatusCode.Forbidden, await ChangeRoleAsync(Actor.Admin, Actor.Owner, "Viewer"));
         await AssertStatusAsync(HttpStatusCode.Forbidden, await ChangeRoleAsync(Actor.Admin, Actor.Viewer, "Owner"));
         await AssertStatusAsync(HttpStatusCode.Forbidden, await ChangeRoleAsync(Actor.Admin, Actor.Admin, "Owner"));
+        await AssertStatusAsync(HttpStatusCode.Forbidden, await AddAsync(Actor.Admin, Actor.Outsider, "Owner"));
         await AssertStatusAsync(HttpStatusCode.Forbidden, await RemoveAsync(Actor.Admin, Actor.Owner));
 
         Assert.Equal(before, await GetDatabaseStateAsync());

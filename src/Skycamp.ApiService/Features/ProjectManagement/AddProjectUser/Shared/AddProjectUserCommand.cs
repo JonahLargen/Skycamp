@@ -50,6 +50,12 @@ public class AddProjectUserCommandHandler : CommandHandler<AddProjectUserCommand
             ThrowError("You do not have permission to add users to this project", statusCode: 403);
         }
 
+        // Admins cannot add Owners
+        if (currentUserProject.RoleName == "Admin" && command.RoleName == "Owner")
+        {
+            ThrowError("Admins cannot add project Owners", statusCode: 403);
+        }
+
         // Verify the user to add is in the workspace
         var workspaceUser = await _dbContext.WorkspaceUsers
             .AsNoTracking()
