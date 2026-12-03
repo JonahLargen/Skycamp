@@ -46,6 +46,9 @@ public sealed class CreateProjectCommandHandler(ApplicationDbContext dbContext, 
 {
     public async Task<CreateProjectResult> ExecuteAsync(CreateProjectCommand command, CancellationToken ct = default)
     {
+        // Keeps the member from being removed from the workspace until this is committed.
+        await dbContext.LockWorkspaceMembersAsync(command.WorkspaceId, ct);
+
         var (workspace, _, user) = await access.RequireWorkspaceAsync(command.WorkspaceId, Permission.CreateProjects, ct);
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
