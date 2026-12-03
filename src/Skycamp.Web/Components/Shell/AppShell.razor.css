@@ -39,6 +39,16 @@
     color: var(--sc-nav-text-strong);
 }
 
+.sidebar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.topbar-end {
+    margin-inline-start: auto;
+}
+
 .nav-list {
     display: grid;
     gap: 2px;

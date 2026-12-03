@@ -13,13 +13,17 @@
             <BrandMark Size="26" />
             <span>Skycamp</span>
         </a>
+        <div class="topbar-end"><NotificationBell /></div>
     </header>
 
     <aside id="sidebar" class="sidebar" aria-label="Sidebar" popover="auto" data-drawer>
-        <a class="brand" href="/">
-            <BrandMark />
-            <span>Skycamp</span>
-        </a>
+        <div class="sidebar-top">
+            <a class="brand" href="/">
+                <BrandMark />
+                <span>Skycamp</span>
+            </a>
+            <NotificationBell />
+        </div>
 
         <WorkspaceSwitcher />
 
@@ -40,6 +44,8 @@
             <UserMenu />
         </div>
     </aside>
+
+    <NotificationPanel />
 
     @* A page built for another time zone starts over once the zone is known. *@
     <main id="main" class="content" tabindex="-1" @key="Browser.TimeZoneId">

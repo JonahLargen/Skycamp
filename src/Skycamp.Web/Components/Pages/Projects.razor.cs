@@ -23,6 +23,7 @@ public sealed partial class Projects(
     private LoadState<List<ProjectItem>> _state = LoadState.Loading<List<ProjectItem>>();
     private (Guid? WorkspaceId, ProjectQuery? Query) _loaded;
     private string? _search;
+    private string? _appliedSearch;
     private int _searchVersion;
     private int _visible = PageSize;
 
@@ -65,7 +66,12 @@ public sealed partial class Projects(
 
     protected override async Task OnParametersSetAsync()
     {
-        _search = SearchParameter;
+        // What is being typed is ahead of the address, so only an address that came from elsewhere replaces it.
+        if (SearchParameter != _appliedSearch)
+        {
+            _appliedSearch = SearchParameter;
+            _search = SearchParameter;
+        }
 
         await workspaces.EnsureLoadedAsync();
         await LoadIfNeededAsync();
@@ -133,16 +139,16 @@ public sealed partial class Projects(
         }
     }
 
-    private async Task OnSearchAsync(ChangeEventArgs e)
+    private async Task OnSearchAsync()
     {
-        _search = e.Value?.ToString();
         var version = ++_searchVersion;
 
         await Task.Delay(_searchDelay, Disposed);
 
         if (version == _searchVersion)
         {
-            SetQuery("q", string.IsNullOrWhiteSpace(_search) ? null : _search);
+            _appliedSearch = string.IsNullOrWhiteSpace(_search) ? null : _search;
+            SetQuery("q", _appliedSearch);
         }
     }
 

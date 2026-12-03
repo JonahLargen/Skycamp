@@ -14,6 +14,7 @@ builder.Services.AddScoped<WorkspaceContext>();
 builder.Services.AddScoped<TimeZoneService>();
 builder.Services.AddTransient<DashboardLoader>();
 builder.Services.AddScoped<FeedConnectionFactory>();
+builder.Services.AddScoped<NotificationCenter>();
 
 // Add service defaults & Aspire client integrations.
 builder.AddServiceDefaults();

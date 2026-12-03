@@ -8,6 +8,8 @@ using Microsoft.Extensions.Time.Testing;
 using Microsoft.FluentUI.AspNetCore.Components;
 using Skycamp.Web.Api.Activities;
 using Skycamp.Web.Api.Boards;
+using Skycamp.Web.Api.Comments;
+using Skycamp.Web.Api.Notifications;
 using Skycamp.Web.Api.Projects;
 using Skycamp.Web.Api.Todos;
 using Skycamp.Web.Api.Workspaces;
@@ -37,6 +39,9 @@ public abstract class ComponentTest : BunitContext
         Services.AddTransient(_ => new ProjectsApiClient(Api.CreateClient()));
         Services.AddTransient(_ => new ProjectMembersApiClient(Api.CreateClient()));
         Services.AddTransient(_ => new TodosApiClient(Api.CreateClient()));
+        Services.AddTransient(_ => new CommentsApiClient(Api.CreateClient()));
+        Services.AddTransient(_ => new NotificationsApiClient(Api.CreateClient()));
+        Services.AddSingleton<NotificationCenter>();
         Services.AddTransient(_ => new BoardsApiClient(Api.CreateClient()));
         Services.AddTransient(_ => new ActivitiesApiClient(Api.CreateClient()));
 

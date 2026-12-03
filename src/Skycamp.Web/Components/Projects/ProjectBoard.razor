@@ -21,7 +21,7 @@
                         <li @key="card.Id">
                             <BoardCard Card="card" Column="column" Columns="board.Columns" Index="i" CanEdit="CanEdit"
                                        OnMove="position => MoveFromMenuAsync(card.Id, position)"
-                                       OnEdit="() => EditCardAsync(card)" OnDelete="() => DeleteCardAsync(card)" />
+                                       OnComments="() => ShowCommentsAsync(card)" OnEdit="() => EditCardAsync(card)" OnDelete="() => DeleteCardAsync(card)" />
                         </li>
                     }
                 </BoardColumnView>

@@ -6,7 +6,7 @@
         <button type="button" aria-pressed="@(Pressed(_showCompleted))" @onclick="() => ShowAsync(completed: true)">Completed</button>
     </div>
     <input type="search" class="input toolbar-search" placeholder="Search todos" aria-label="Search todos" maxlength="100"
-           value="@_search" @oninput="OnSearchAsync" />
+           @bind="_search" @bind:event="oninput" @bind:after="OnSearchAsync" />
     <label class="check">
         <input type="checkbox" checked="@_mineOnly" @onchange="ToggleMineAsync" />
         <span>Assigned to me</span>
@@ -54,6 +54,7 @@
                         <li @key="todo.Id">
                             <TodoRow Todo="todo" Disabled="@(!CanEdit || _pending.Contains(todo.Id))" OnToggle="() => ToggleAsync(todo)">
                                 <Actions>
+                                    <AppButton Ghost="true" Label="@($"Comments on {todo.Text}")" Icon="@(new Icons.Regular.Size20.Chat())" OnClick="() => ShowCommentsAsync(todo)" />
                                     @if (CanEdit)
                                     {
                                         <Menu Label="@($"Actions for {todo.Text}")" AlignEnd="true">

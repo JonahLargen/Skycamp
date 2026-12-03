@@ -1,0 +1,74 @@
+@inherits CancellableComponent
+@inject NotificationsApiClient Notifications
+@inject BrowserState Browser
+@inject IToastService ToastService
+
+<LoadView State="_state" OnRetry="LoadAsync" Context="preferences">
+    <fieldset class="types" aria-labelledby="notifications-setting">
+        @foreach (var (type, label) in NotificationText.Types)
+        {
+            <label class="check">
+                <input type="checkbox" checked="@IsEnabled(preferences, type)" disabled="@(_saving || !RendererInfo.IsInteractive)" @onchange="() => ToggleAsync(preferences, type)" />
+                <span>@label</span>
+            </label>
+        }
+    </fieldset>
+</LoadView>
+
+@code {
+    private LoadState<NotificationPreferences> _state = LoadState.Loading<NotificationPreferences>();
+    private bool _saving;
+
+    [PersistentState]
+    public NotificationPreferences? Prerendered { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Prerendered is { } prerendered)
+        {
+            Prerendered = null;
+            _state = LoadState.Ready(prerendered);
+            return;
+        }
+
+        await LoadAsync();
+
+        if (!RendererInfo.IsInteractive)
+        {
+            Prerendered = _state.Data;
+        }
+    }
+
+    private static bool IsEnabled(NotificationPreferences preferences, string type) =>
+        preferences.Types.FirstOrDefault(preference => preference.Type == type)?.IsEnabled != false;
+
+    private async Task LoadAsync()
+    {
+        _state = LoadState.Loading<NotificationPreferences>();
+        _state = LoadState.From(await Notifications.GetPreferencesAsync(Disposed));
+    }
+
+    private async Task ToggleAsync(NotificationPreferences before, string type)
+    {
+        var after = before with
+        {
+            TimeZoneId = Browser.TimeZoneId ?? before.TimeZoneId,
+            Types = [.. NotificationText.Types.Select(t => new NotificationPreference(t.Type, IsEnabled(before, t.Type) != (t.Type == type)))]
+        };
+
+        _state = LoadState.Ready(after);
+        _saving = true;
+
+        // Reminders are sent by the day of the stored time zone.
+        var request = new NotificationPreferencesRequest(after.TimeZoneId, [.. after.Types.Where(t => !t.IsEnabled).Select(t => t.Type)]);
+        var result = await Notifications.UpdatePreferencesAsync(request, Disposed);
+
+        _saving = false;
+
+        if (!result.IsSuccess)
+        {
+            _state = LoadState.Ready(before);
+            ToastService.ShowError(result.Error.Message);
+        }
+    }
+}

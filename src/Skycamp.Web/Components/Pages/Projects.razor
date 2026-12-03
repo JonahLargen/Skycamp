@@ -25,7 +25,7 @@ else
 {
     <div class="filters" role="search" aria-label="Projects">
         <input type="search" class="input filter-search" placeholder="Search projects" aria-label="Search projects" maxlength="100"
-               value="@_search" @oninput="OnSearchAsync" />
+               @bind="_search" @bind:event="oninput" @bind:after="OnSearchAsync" />
         <select class="input" aria-label="Show" value="@ShowValue" @onchange="OnShowChanged">
             <option value="active">Active</option>
             <option value="favorites">Favorites</option>

@@ -32,6 +32,14 @@
     <p class="zone">@TimeZone.DisplayName</p>
 </section>
 
+<section class="card setting" aria-labelledby="notifications-setting">
+    <div>
+        <h2 id="notifications-setting">Notifications</h2>
+        <p class="muted">Tell me when</p>
+    </div>
+    <NotificationSettings />
+</section>
+
 @code {
     private static readonly (string Value, string Label)[] _themes = [("system", "System"), ("light", "Light"), ("dark", "Dark")];
 

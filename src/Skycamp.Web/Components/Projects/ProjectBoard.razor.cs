@@ -7,6 +7,7 @@ using Skycamp.Web.Api.Boards;
 using Skycamp.Web.Api.Projects;
 using Skycamp.Web.Api.Todos;
 using Skycamp.Web.Components.Boards;
+using Skycamp.Web.Components.Comments;
 using Skycamp.Web.Components.Common;
 using Skycamp.Web.Components.Forms;
 using Skycamp.Web.Components.Todos;
@@ -170,6 +171,11 @@ public sealed partial class ProjectBoard(
             _sending.Release();
         }
     }
+
+    private async Task ShowCommentsAsync(TodoItem card) => await dialogs.ShowAsync<CommentsDialog>(
+        new CommentsContent(Project, card.Id, card.Text, card.Notes),
+        "Comments",
+        "40rem");
 
     private async Task AddCardAsync(BoardColumn column)
     {

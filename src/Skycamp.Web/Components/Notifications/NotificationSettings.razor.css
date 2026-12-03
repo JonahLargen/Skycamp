@@ -1,0 +1,7 @@
+.types {
+    display: grid;
+    gap: var(--sc-space-3);
+    margin: 0;
+    padding: 0;
+    border: 0;
+}

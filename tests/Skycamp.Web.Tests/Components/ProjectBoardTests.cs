@@ -91,7 +91,7 @@ public sealed class ProjectBoardTests : ComponentTest
 
         var board = RenderBoard("Viewer");
 
-        Assert.Empty(board.FindAll("button, [role=menu]"));
+        Assert.Empty(board.FindAll("[role=menu]"));
         Assert.All(board.FindAll("[data-card-id]"), card => Assert.Equal("false", card.GetAttribute("draggable")));
     }
 

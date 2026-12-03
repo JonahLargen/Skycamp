@@ -5,6 +5,7 @@ using Skycamp.Web.Api;
 using Skycamp.Web.Api.Projects;
 using Skycamp.Web.Api.Todos;
 using Skycamp.Web.Authentication;
+using Skycamp.Web.Components.Comments;
 using Skycamp.Web.Components.Common;
 using Skycamp.Web.Components.Forms;
 using Skycamp.Web.Components.Todos;
@@ -28,11 +29,16 @@ public sealed partial class ProjectTodos(
     private string? _search;
     private string? _userId;
     private string? _announcement;
+    private Guid? _shownTodoId;
     private int _requestVersion;
     private int _searchVersion;
 
     [Parameter, EditorRequired]
     public ProjectDetails Project { get; set; } = null!;
+
+    // Notifications link to a todo.
+    [SupplyParameterFromQuery(Name = "todo")]
+    private Guid? LinkedTodoId { get; set; }
 
     [PersistentState]
     public TodoPage? Prerendered { get; set; }
@@ -71,6 +77,30 @@ public sealed partial class ProjectTodos(
         if (!RendererInfo.IsInteractive)
         {
             Prerendered = _state.Data;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (LinkedTodoId is { } todoId && todoId != _shownTodoId && _state.Data is not null)
+        {
+            _shownTodoId = todoId;
+            var linked = _state.Data.Todos.FirstOrDefault(todo => todo.Id == todoId);
+
+            if (linked is null)
+            {
+                var found = await todosClient.FindAsync(Project.Id, todoId, "", Disposed);
+
+                if (!found.IsSuccess)
+                {
+                    toasts.ShowError(found.Error.Message);
+                    return;
+                }
+
+                linked = found.Data;
+            }
+
+            await ShowCommentsAsync(linked);
         }
     }
 
@@ -138,9 +168,8 @@ public sealed partial class ProjectTodos(
         await ReloadAsync();
     }
 
-    private async Task OnSearchAsync(ChangeEventArgs e)
+    private async Task OnSearchAsync()
     {
-        _search = e.Value?.ToString();
         var version = ++_searchVersion;
 
         await Task.Delay(_searchDelay, Disposed);
@@ -205,6 +234,11 @@ public sealed partial class ProjectTodos(
             _state = LoadState.Ready(page with { Todos = [.. page.Todos.Select(t => t.Id == todo.Id ? todo : t)] });
         }
     }
+
+    private async Task ShowCommentsAsync(TodoItem todo) => await dialogs.ShowAsync<CommentsDialog>(
+        new CommentsContent(Project, todo.Id, todo.Text, todo.Notes),
+        "Comments",
+        "40rem");
 
     private async Task AddAsync()
     {
