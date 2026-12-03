@@ -16,8 +16,19 @@ public static class BackgroundJobExtensions
             .UseRecommendedSerializerSettings()
             .UseSqlServerStorage(builder.Configuration.GetConnectionString("sqldb")));
         builder.Services.AddHangfireServer();
+
+        var hasSignIn = builder.AddDashboardSignIn(OperationsExtensions.DashboardPath);
+
         builder.Services.AddAuthorizationBuilder()
-            .AddPolicy(DashboardPolicy, policy => policy.RequireRole("Admin"));
+            .AddPolicy(DashboardPolicy, policy =>
+            {
+                policy.RequireRole("Admin");
+
+                if (hasSignIn)
+                {
+                    policy.AddAuthenticationSchemes(DashboardSignInExtensions.CookieScheme);
+                }
+            });
 
         return builder;
     }
