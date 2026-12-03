@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.IntegrationTests.Infrastructure;
 using Skycamp.Contracts.Events;
+using Skycamp.Contracts.Serialization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -26,13 +28,12 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
 
         var created = await SingleEventAsync<ProjectCreatedEventV1>();
 
-        Assert.Equal(id, created.Id);
-        Assert.Equal(World.WorkspaceId, created.WorkspaceId);
-        Assert.Equal("Summit push", created.Name);
+        Assert.Equal(id, created.ProjectId);
+        Assert.Equal("Summit push", created.ProjectName);
         Assert.Equal("Top", created.Description);
         Assert.True(created.IsAllAccess);
-        Assert.Equal(World.UserId(Actor.Member), created.CreateUserId);
-        Assert.Equal("The Member", created.CreateUserDisplayName);
+        Assert.Equal(World.UserId(Actor.Member), created.ActorUserId);
+        Assert.Equal("The Member", created.ActorDisplayName);
     }
 
     [Fact]
@@ -48,7 +49,7 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
 
         var created = await SingleEventAsync<TodoCreatedEventV1>();
 
-        Assert.Equal(id, created.Id);
+        Assert.Equal(id, created.TodoId);
         Assert.Equal(World.ProjectId, created.ProjectId);
         Assert.Equal(World.ProjectName, created.ProjectName);
         Assert.Equal("Boil water", created.Text);
@@ -56,7 +57,7 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal(World.UserId(Actor.Viewer), created.PrimaryAssigneeId);
         Assert.Equal("The Viewer", created.PrimaryAssigneeDisplayName);
         Assert.Equal("Use the stream", created.Notes);
-        Assert.Equal(World.UserId(Actor.Member), created.CreateUserId);
+        Assert.Equal(World.UserId(Actor.Member), created.ActorUserId);
     }
 
     [Fact]
@@ -66,10 +67,10 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
 
         var edited = await SingleEventAsync<TodoTextEditedEventV1>();
 
-        Assert.Equal(World.TodoId, edited.Id);
+        Assert.Equal(World.TodoId, edited.TodoId);
         Assert.Equal(World.TodoText, edited.OldText);
         Assert.Equal("Boil water", edited.NewText);
-        Assert.Equal(World.UserId(Actor.Member), edited.UpdateUserId);
+        Assert.Equal(World.UserId(Actor.Member), edited.ActorUserId);
     }
 
     [Fact]
@@ -79,7 +80,7 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
 
         var changed = await SingleEventAsync<TodoDueDateChangedEventV1>();
 
-        Assert.Equal(World.TodoId, changed.Id);
+        Assert.Equal(World.TodoId, changed.TodoId);
         Assert.Equal(World.TodoDueDate, changed.OldDueDate);
         Assert.Null(changed.NewDueDate);
     }
@@ -90,7 +91,7 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
         await UpdateTodoAsync(new { text = "Boil water" });
 
         Assert.Equal(
-            [typeof(TodoDueDateChangedEventV1).FullName, typeof(TodoTextEditedEventV1).FullName],
+            ["todo.due-date-changed.v1", "todo.text-edited.v1"],
             (await GetOutboxAsync()).Select(m => m.Type).Order());
     }
 
@@ -113,10 +114,10 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
         await SendOkAsync(HttpMethod.Post, $"{TodoUrl}/toggle-complete");
         var uncompleted = await SingleEventAsync<TodoUncompletedEventV1>();
 
-        Assert.Equal(World.TodoId, completed.Id);
-        Assert.Equal(World.UserId(Actor.Member), completed.CompletedByUserId);
-        Assert.Equal(World.TodoId, uncompleted.Id);
-        Assert.Equal(World.UserId(Actor.Member), uncompleted.UncompletedByUserId);
+        Assert.Equal(World.TodoId, completed.TodoId);
+        Assert.Equal(World.UserId(Actor.Member), completed.ActorUserId);
+        Assert.Equal(World.TodoId, uncompleted.TodoId);
+        Assert.Equal(World.UserId(Actor.Member), uncompleted.ActorUserId);
     }
 
     [Fact]
@@ -126,9 +127,9 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
 
         var deleted = await SingleEventAsync<TodoDeletedEventV1>();
 
-        Assert.Equal(World.TodoId, deleted.Id);
+        Assert.Equal(World.TodoId, deleted.TodoId);
         Assert.Equal(World.TodoText, deleted.Text);
-        Assert.Equal(World.UserId(Actor.Member), deleted.DeleteUserId);
+        Assert.Equal(World.UserId(Actor.Member), deleted.ActorUserId);
     }
 
     [Theory]
@@ -210,12 +211,17 @@ public sealed class OutboxTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     private async Task<TEvent> SingleEventAsync<TEvent>()
+        where TEvent : ProjectEvent
     {
         var message = Assert.Single(await GetOutboxAsync());
 
-        Assert.Equal(typeof(TEvent).FullName, message.Type);
+        var integrationEvent = Assert.IsType<TEvent>(
+            IntegrationEventSerializer.Deserialize(message.Type, Encoding.UTF8.GetBytes(message.Payload)));
 
-        return JsonSerializer.Deserialize<TEvent>(message.Payload, JsonSerializerOptions.Web)!;
+        Assert.Equal(message.Id, integrationEvent.EventId);
+        Assert.Equal(World.WorkspaceId, integrationEvent.WorkspaceId);
+
+        return integrationEvent;
     }
 
     private async Task<HttpResponseMessage> SendOkAsync(HttpMethod method, string path, object? body = null)
