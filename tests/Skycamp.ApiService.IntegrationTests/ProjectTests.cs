@@ -11,7 +11,8 @@ public sealed class ProjectTests(ApiFixture fixture) : ApiTest(fixture)
 {
     public static TheoryData<string> VersionedWrites() =>
     [
-        "UpdateProjectV1", "UpdateProjectDatesV1", "DeleteProjectDatesV1", "UpdateProjectProgressV1", "ArchiveProjectV1", "UnarchiveProjectV1"
+        "UpdateProjectV1", "UpdateProjectDatesV1", "DeleteProjectDatesV1", "UpdateProjectProgressV1", "ArchiveProjectV1", "UnarchiveProjectV1",
+        "DeleteProjectV1", "DeleteWorkspaceV1"
     ];
 
     [Fact]

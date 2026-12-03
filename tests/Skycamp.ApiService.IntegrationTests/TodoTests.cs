@@ -129,6 +129,22 @@ public sealed class TodoTests(ApiFixture fixture) : ApiTest(fixture)
         await AssertStatusAsync(HttpStatusCode.BadRequest, await SendAsync(Actor.Owner, HttpMethod.Post, ProjectTodosUrl, body));
     }
 
+    [Theory]
+    [InlineData("UpdateTodoV1")]
+    [InlineData("ToggleTodoCompleteV1")]
+    [InlineData("DeleteTodoV1")]
+    public async Task Concurrent_change_is_a_conflict_and_emits_nothing(string endpointName)
+    {
+        var endpoint = EndpointCatalog.All[endpointName];
+        Fixture.Factory.Interference.BeforeNextSave("UPDATE projectmgmt.Todos SET Notes = 'Written by someone else'");
+
+        var response = await SendAsync(Actor.Member, endpoint.Method, endpoint.Path(World.Own), endpoint.Body?.Invoke(World.Own));
+
+        await AssertStatusAsync(HttpStatusCode.Conflict, response);
+        Assert.Equal("Written by someone else", Assert.Single(await GetTodosAsync()).GetProperty("notes").GetString());
+        Assert.Empty(await GetOutboxAsync());
+    }
+
     private async Task<List<JsonElement>> GetTodosAsync() =>
         [.. (await GetJsonAsync(Actor.Viewer, ProjectTodosUrl)).GetProperty("todos").EnumerateArray()];
 }

@@ -55,7 +55,14 @@ public class DeleteWorkspaceCommandHandler : CommandHandler<DeleteWorkspaceComma
         _dbContext.WorkspaceUsers.RemoveRange(_dbContext.WorkspaceUsers.Where(wu => wu.WorkspaceId == workspace.Id));
         _dbContext.Workspaces.Remove(workspace);
 
-        await _dbContext.SaveChangesAsync(ct);
+        try
+        {
+            await _dbContext.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            ThrowError("Workspace was updated by another process. Please retry.", statusCode: 409);
+        }
     }
 }
 

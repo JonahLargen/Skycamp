@@ -62,7 +62,15 @@ public class DeleteTodoCommandHandler : CommandHandler<DeleteTodoCommand, Delete
 
         _dbContext.Todos.Remove(todo);
         await _dbContext.OutboxMessages.AddAsync(outboxMessage, ct);
-        await _dbContext.SaveChangesAsync(ct);
+
+        try
+        {
+            await _dbContext.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            ThrowError("Todo was updated by another process. Please retry.", statusCode: 409);
+        }
 
         return new DeleteTodoResult
         {

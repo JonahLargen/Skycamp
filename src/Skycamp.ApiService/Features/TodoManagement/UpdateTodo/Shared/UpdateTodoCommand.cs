@@ -110,7 +110,14 @@ public class UpdateTodoCommandHandler : CommandHandler<UpdateTodoCommand, Update
             await _dbContext.OutboxMessages.AddAsync(dueDateChangedEvent, ct);
         }
 
-        await _dbContext.SaveChangesAsync(ct);
+        try
+        {
+            await _dbContext.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            ThrowError("Todo was updated by another process. Please retry.", statusCode: 409);
+        }
 
         return new UpdateTodoResult
         {
