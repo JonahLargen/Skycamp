@@ -27,12 +27,12 @@
                 <FluentValidationMessage For="@(() => Content.Description)" />
             </FluentGridItem>
             <FluentGridItem xs="12">
-                <VerticalAlign>
+                <div>
                     <FluentCheckbox @bind-Value="@Content.IsAllAccess">
                         Is All Access?
                     </FluentCheckbox>
                     <FluentIcon Id="fiIsAllAccess" Value="@(new Icons.Regular.Size16.QuestionCircle())" />
-                </VerticalAlign>
+                </div>
                 <FluentTooltip Anchor="fiIsAllAccess">
                     If yes, all users in the workspace can join this project without being invited.
                 </FluentTooltip>

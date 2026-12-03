@@ -1,0 +1,21 @@
+::deep .nav-item {
+    display: flex;
+    align-items: center;
+    gap: var(--sc-space-3);
+    min-height: 2.5rem;
+    padding: var(--sc-space-1) var(--sc-space-3);
+    border-radius: var(--sc-radius-sm);
+    color: var(--sc-nav-text);
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color var(--sc-motion-fast);
+}
+
+::deep .nav-item:hover {
+    background: var(--sc-nav-hover);
+}
+
+::deep .nav-item.active {
+    background: var(--sc-nav-active);
+    color: var(--sc-nav-text-strong);
+}

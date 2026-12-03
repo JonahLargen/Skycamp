@@ -1,47 +1,42 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Navigation
 
-<FluentLayout>
-    <FluentHeader>
-        Skycamp
+<a href="#main" class="skip-link" data-skip-link>Skip to content</a>
 
-        <FluentSpacer />
+<AuthorizeView>
+    <Authorized>
+        <AppShell>
+            @PageBody
+        </AppShell>
+    </Authorized>
+    <NotAuthorized>
+        <PublicShell>
+            @PageBody
+        </PublicShell>
+    </NotAuthorized>
+</AuthorizeView>
 
-        <FluentStack Orientation="Orientation.Horizontal" HorizontalAlignment="HorizontalAlignment.End" VerticalAlignment="VerticalAlignment.Center">
-            <div style="width: 32px; display: flex; justify-content: center;">
-                <FluentAnchor Appearance="Appearance.Hypertext"
-                              Href="https://github.com/JonahLargen/Skycamp" Target="_blank" Rel="noreferrer noopener"
-                              title="Source on GitHub" aria-label="Source on GitHub">
-                    <FluentIcon Value="@(new CustomIcons.Size20.GitHub())" Color="Color.FillInverse" />
-                </FluentAnchor>
-            </div>
+@code {
+    private ErrorBoundary? _errorBoundary;
 
-            <NotificationCenter />
-
-            <SiteSettings />
-        </FluentStack>
-    </FluentHeader>
-    <FluentStack Class="main" Orientation="Orientation.Horizontal" Width="100%">
-        <NavMenu />
-        <FluentBodyContent Class="body-content">
-            <div class="content">
+    private RenderFragment PageBody =>
+        @<ErrorBoundary @ref="_errorBoundary">
+            <ChildContent>
                 @Body
-            </div>
-        </FluentBodyContent>
-    </FluentStack>
-    <FluentFooter>
-        <SkycampFooter @rendermode=InteractiveServer />
-    </FluentFooter>
-</FluentLayout>
+            </ChildContent>
+            <ErrorContent>
+                <Message Icon="@(new Icons.Regular.Size24.ErrorCircle())" Title="This page stopped working" IsProblem="true" IsPageHeading="true"
+                         Text="The rest of Skycamp still works. Your last change may not have been saved.">
+                    <button type="button" class="btn btn-primary" @onclick="() => _errorBoundary?.Recover()">Try again</button>
+                    <a class="btn" href="/">Go to home</a>
+                </Message>
+            </ErrorContent>
+        </ErrorBoundary>;
 
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
 
-<div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
-</div>
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _errorBoundary?.Recover();
 
-<SessionMonitor @rendermode=InteractiveServer />
-<FluentToastProvider @rendermode=InteractiveServer />
-<FluentDialogProvider @rendermode=InteractiveServer />
-<FluentTooltipProvider @rendermode=InteractiveServer />
-<FluentMenuProvider @rendermode=InteractiveServer />
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+}

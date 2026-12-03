@@ -1,0 +1,19 @@
+<header class="public-header">
+    <a class="brand" href="/">
+        <BrandMark />
+        <span>Skycamp</span>
+    </a>
+    <nav aria-label="Main">
+        <a class="btn btn-ghost" href="https://github.com/JonahLargen/Skycamp">Source</a>
+        <a class="btn btn-primary" href="/login">Sign in</a>
+    </nav>
+</header>
+
+<main id="main" tabindex="-1">
+    @ChildContent
+</main>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,39 @@
+::deep .user-trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--sc-space-3);
+    width: 100%;
+    padding: var(--sc-space-2);
+    border: 0;
+    border-radius: var(--sc-radius-md);
+    background: transparent;
+    color: var(--sc-nav-text);
+    text-align: start;
+    cursor: pointer;
+}
+
+::deep .user-trigger:hover {
+    background: var(--sc-nav-hover);
+}
+
+.user-text {
+    display: grid;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.user-name {
+    color: var(--sc-nav-text-strong);
+    font-weight: 600;
+}
+
+.user-email {
+    font-size: var(--sc-size-xs);
+}
+
+.user-name,
+.user-email {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

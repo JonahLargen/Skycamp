@@ -1,0 +1,115 @@
+.shell {
+    display: grid;
+    grid-template-columns: var(--sc-sidebar-width) minmax(0, 1fr);
+    min-height: 100dvh;
+}
+
+.sidebar {
+    position: sticky;
+    inset: 0 auto auto 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sc-space-5);
+    width: var(--sc-sidebar-width);
+    height: 100dvh;
+    margin: 0;
+    padding: var(--sc-space-5) var(--sc-space-3) var(--sc-space-3);
+    overflow-y: auto;
+    border: 0;
+    border-inline-end: 1px solid var(--sc-nav-border);
+    background: var(--sc-nav-bg);
+    color: var(--sc-nav-text);
+    --sc-focus: #74dfd1;
+}
+
+.brand,
+.topbar-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sc-space-3);
+    font-family: var(--sc-font-display);
+    font-size: var(--sc-size-lg);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+}
+
+.brand {
+    padding-inline: var(--sc-space-2);
+    color: var(--sc-nav-text-strong);
+}
+
+.nav-list {
+    display: grid;
+    gap: 2px;
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    padding-top: var(--sc-space-3);
+    border-top: 1px solid var(--sc-nav-border);
+}
+
+.topbar {
+    display: none;
+}
+
+.content {
+    min-width: 0;
+    width: 100%;
+    max-width: var(--sc-content-width);
+    margin-inline: auto;
+    padding: var(--sc-space-8) var(--sc-space-8) var(--sc-space-16);
+}
+
+@media (max-width: 60rem) {
+    .shell {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+    }
+
+    .topbar {
+        position: sticky;
+        z-index: 10;
+        top: 0;
+        display: flex;
+        align-items: center;
+        gap: var(--sc-space-2);
+        padding: var(--sc-space-2) var(--sc-space-3);
+        border-bottom: 1px solid var(--sc-border);
+        background: var(--sc-surface);
+    }
+
+    .topbar-brand {
+        color: var(--sc-text);
+        font-size: var(--sc-size-md);
+    }
+
+    .sidebar {
+        position: fixed;
+        width: min(18rem, 85vw);
+    }
+
+    .sidebar:not(:popover-open) {
+        display: none;
+    }
+
+    .sidebar:popover-open {
+        animation: slide-in var(--sc-motion);
+        box-shadow: var(--sc-shadow-3);
+    }
+
+    .sidebar::backdrop {
+        background: rgb(8 20 18 / 55%);
+    }
+
+    .content {
+        padding: var(--sc-space-6) var(--sc-space-4) var(--sc-space-12);
+    }
+}
+
+@keyframes slide-in {
+    from {
+        transform: translateX(-100%);
+    }
+}

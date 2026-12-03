@@ -1,0 +1,56 @@
+.reconnect {
+    width: min(22rem, calc(100vw - 2rem));
+    padding: var(--sc-space-8) var(--sc-space-6);
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius-lg);
+    background: var(--sc-surface);
+    color: var(--sc-text);
+    text-align: center;
+    box-shadow: var(--sc-shadow-3);
+}
+
+.reconnect::backdrop {
+    background: rgb(8 20 18 / 55%);
+}
+
+.reconnect-title {
+    font-family: var(--sc-font-display);
+    font-size: var(--sc-size-lg);
+    font-weight: 650;
+}
+
+.reconnect .btn {
+    margin-top: var(--sc-space-4);
+}
+
+.reconnect-pulse {
+    width: 0.75rem;
+    height: 0.75rem;
+    margin: 0 auto var(--sc-space-4);
+    border-radius: var(--sc-radius-pill);
+    background: var(--sc-flame);
+    animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    50% {
+        opacity: 0.35;
+        transform: scale(1.6);
+    }
+}
+
+.when-retrying,
+.when-failed,
+.when-rejected,
+.when-paused {
+    display: none;
+}
+
+.components-reconnect-show .when-retrying,
+.components-reconnect-retrying .when-retrying,
+.components-reconnect-failed .when-failed,
+.components-reconnect-rejected .when-rejected,
+.components-reconnect-paused .when-paused,
+.components-reconnect-resume-failed .when-rejected {
+    display: revert;
+}
