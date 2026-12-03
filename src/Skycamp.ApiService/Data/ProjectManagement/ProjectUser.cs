@@ -14,7 +14,7 @@ public class ProjectUser
 
     public string RoleName { get; set; } = null!;
 
-    public DateTime JoinedUtc { get; set; } = DateTime.UtcNow;
+    public DateTime JoinedUtc { get; set; }
 
     public bool IsFavorite { get; set; }
 

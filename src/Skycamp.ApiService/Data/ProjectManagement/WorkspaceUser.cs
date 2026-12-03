@@ -14,7 +14,7 @@ public class WorkspaceUser
 
     public string RoleName { get; set; } = null!;
 
-    public DateTime JoinedUtc { get; set; } = DateTime.UtcNow;
+    public DateTime JoinedUtc { get; set; }
 
     [ForeignKey(nameof(UserId))]
     public ApplicationUser User { get; set; } = null!;

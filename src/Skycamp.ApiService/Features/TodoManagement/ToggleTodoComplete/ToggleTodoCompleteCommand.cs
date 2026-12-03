@@ -1,0 +1,121 @@
+using FluentValidation;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Skycamp.ApiService.Common.Cqrs;
+using Skycamp.ApiService.Data;
+using Skycamp.ApiService.Data.Identity;
+using Skycamp.ApiService.Data.Messaging;
+using Skycamp.Contracts.Events;
+
+namespace Skycamp.ApiService.Features.TodoManagement.ToggleTodoComplete;
+
+public sealed record ToggleTodoCompleteCommand : ICommand<ToggleTodoCompleteResult>
+{
+    public required Guid TodoId { get; set; }
+    public required string UserName { get; set; }
+}
+
+public sealed class ToggleTodoCompleteCommandValidator : AbstractValidator<ToggleTodoCompleteCommand>
+{
+    public ToggleTodoCompleteCommandValidator()
+    {
+        RuleFor(x => x.TodoId)
+            .NotEmpty();
+
+        RuleFor(x => x.UserName)
+            .NotEmpty();
+    }
+}
+
+public sealed record ToggleTodoCompleteResult
+{
+    public required bool IsCompleted { get; set; }
+}
+
+public sealed class ToggleTodoCompleteCommandHandler(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager, TimeProvider timeProvider) : FastEndpoints.CommandHandler<ToggleTodoCompleteCommand, ToggleTodoCompleteResult>, ICommandHandler<ToggleTodoCompleteCommand, ToggleTodoCompleteResult>
+{
+    public override async Task<ToggleTodoCompleteResult> ExecuteAsync(ToggleTodoCompleteCommand command, CancellationToken ct = default)
+    {
+        var user = await userManager.FindByNameAsync(command.UserName);
+
+        if (user == null)
+        {
+            ThrowError("User does not exist", statusCode: 500);
+        }
+
+        var todo = await dbContext.Todos
+            .Include(t => t.Project)
+            .FirstOrDefaultAsync(t => t.Id == command.TodoId, ct);
+
+        if (todo == null)
+        {
+            ThrowError("Todo does not exist", statusCode: 404);
+        }
+
+        var projectUser = await dbContext.ProjectUsers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(pu => pu.ProjectId == todo.ProjectId && pu.UserId == user.Id, ct);
+
+        if (projectUser is not { RoleName: "Owner" or "Admin" or "Member" })
+        {
+            ThrowError("You do not have access to update todos in this project", statusCode: 403);
+        }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        todo.IsCompleted = !todo.IsCompleted;
+        todo.CompletedUtc = todo.IsCompleted ? now : null;
+        todo.LastUpdatedUtc = now;
+
+        dbContext.Todos.Update(todo);
+
+        // Publish appropriate event
+        if (todo.IsCompleted)
+        {
+            var completedEvent = OutboxMessage.Create(new TodoCompletedEventV1()
+            {
+                EventId = Guid.CreateVersion7(),
+                OccurredUtc = now,
+                WorkspaceId = todo.Project.WorkspaceId,
+                ProjectId = todo.ProjectId,
+                ProjectName = todo.Project.Name,
+                ActorUserId = user.Id,
+                ActorDisplayName = user.DisplayName,
+                TodoId = todo.Id,
+                Text = todo.Text
+            });
+
+            await dbContext.OutboxMessages.AddAsync(completedEvent, ct);
+        }
+        else
+        {
+            var uncompletedEvent = OutboxMessage.Create(new TodoUncompletedEventV1()
+            {
+                EventId = Guid.CreateVersion7(),
+                OccurredUtc = now,
+                WorkspaceId = todo.Project.WorkspaceId,
+                ProjectId = todo.ProjectId,
+                ProjectName = todo.Project.Name,
+                ActorUserId = user.Id,
+                ActorDisplayName = user.DisplayName,
+                TodoId = todo.Id,
+                Text = todo.Text
+            });
+
+            await dbContext.OutboxMessages.AddAsync(uncompletedEvent, ct);
+        }
+
+        try
+        {
+            await dbContext.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            ThrowError("Todo was updated by another process. Please retry.", statusCode: 409);
+        }
+
+        return new ToggleTodoCompleteResult
+        {
+            IsCompleted = todo.IsCompleted
+        };
+    }
+}

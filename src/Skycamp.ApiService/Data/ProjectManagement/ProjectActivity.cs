@@ -29,7 +29,7 @@ public class ProjectActivity
     [MaxLength(500)]
     public string? UserAvatarUrl { get; set; }
 
-    public DateTime OccurredUtc { get; set; } = DateTime.UtcNow;
+    public DateTime OccurredUtc { get; set; }
 
     [ForeignKey(nameof(ProjectId))]
     public Project Project { get; set; } = null!;

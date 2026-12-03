@@ -1,0 +1,48 @@
+using Hangfire;
+using Skycamp.ApiService.Jobs;
+using Skycamp.ApiService.Messaging;
+
+namespace Skycamp.ApiService.Configuration;
+
+public static class BackgroundJobExtensions
+{
+    public static IHostApplicationBuilder AddBackgroundJobs(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddHangfire(configuration => configuration
+            .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+            .UseSimpleAssemblyNameTypeSerializer()
+            .UseRecommendedSerializerSettings()
+            .UseSqlServerStorage(builder.Configuration.GetConnectionString("sqldb")));
+        builder.Services.AddHangfireServer();
+
+        return builder;
+    }
+
+    public static IHostApplicationBuilder AddMessaging(this IHostApplicationBuilder builder)
+    {
+        builder.AddAzureServiceBusClient(connectionName: "sbemulatorns");
+
+        builder.Services.AddOutboxMessaging();
+
+        return builder;
+    }
+
+    public static WebApplication UseBackgroundJobs(this WebApplication app)
+    {
+        app.UseHangfireDashboard();
+
+        var jobs = app.Services.GetRequiredService<IRecurringJobManager>();
+
+        jobs.AddOrUpdate<OutboxPublisherJob>(
+            "OutboxPublisherJob",
+            job => job.PublishUnprocessedMessagesAsync(CancellationToken.None),
+            "*/5 * * * * *");
+
+        jobs.AddOrUpdate<OutboxCleanupJob>(
+            "OutboxCleanupJob",
+            job => job.DeleteExpiredMessagesAsync(CancellationToken.None),
+            Cron.Hourly());
+
+        return app;
+    }
+}

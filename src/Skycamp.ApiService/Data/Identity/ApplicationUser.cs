@@ -11,7 +11,7 @@ public class ApplicationUser : IdentityUser
     [MaxLength(256)]
     public string? AvatarUrl { get; set; }
 
-    public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedUtc { get; set; }
 
     public DateTime? LastLoginUtc { get; set; }
 }
