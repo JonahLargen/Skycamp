@@ -1,0 +1,143 @@
+using Skycamp.ApiService.Data;
+using Skycamp.ApiService.Data.Identity;
+using Skycamp.ApiService.Data.ProjectManagement;
+
+namespace Skycamp.ApiService.IntegrationTests.Infrastructure;
+
+// Two unrelated workspaces. Every actor except Anonymous has a user, and Outsider owns the second workspace.
+public sealed class World
+{
+    public const string TodoText = "Pitch the tents";
+    public const string ProjectName = "Base camp";
+
+    public static readonly DateOnly TodoDueDate = new(2030, 6, 1);
+
+    public Guid WorkspaceId { get; private init; }
+    public Guid ProjectId { get; private init; }
+    public Guid ArchivedProjectId { get; private init; }
+    public Guid TodoId { get; private init; }
+
+    public Guid ForeignWorkspaceId { get; private init; }
+    public Guid ForeignProjectId { get; private init; }
+    public Guid ForeignTodoId { get; private init; }
+
+    public Ids Own => new(WorkspaceId, ProjectId, ArchivedProjectId, TodoId);
+
+    public static string UserId(Actor actor) => $"user-{actor}";
+
+    public static string Subject(Actor actor) => $"auth0|{actor}";
+
+    public static async Task<World> SeedAsync(ApplicationDbContext db, CancellationToken ct)
+    {
+        Actor[] members = [Actor.Owner, Actor.Admin, Actor.Member, Actor.Viewer];
+
+        foreach (var actor in Enum.GetValues<Actor>().Where(a => a != Actor.Anonymous))
+        {
+            db.Users.Add(NewUser(actor));
+        }
+
+        var workspace = new Workspace { Name = "Expedition", CreateUserId = UserId(Actor.Owner) };
+        var foreignWorkspace = new Workspace { Name = "Rivals", CreateUserId = UserId(Actor.Outsider) };
+        db.AddRange(workspace, foreignWorkspace);
+
+        foreach (var actor in members)
+        {
+            AddToWorkspace(workspace, actor, actor.ToString());
+        }
+
+        AddToWorkspace(workspace, Actor.Colleague, "Owner");
+        AddToWorkspace(foreignWorkspace, Actor.Outsider, "Owner");
+
+        var project = AddProject(workspace, ProjectName, members);
+        var archived = AddProject(workspace, "Last season", members);
+        archived.ArchivedUtc = DateTime.UtcNow;
+
+        var foreignProject = AddProject(foreignWorkspace, "Rival camp", []);
+        AddToProject(foreignProject, Actor.Outsider, "Owner");
+
+        var todo = AddTodo(project, Actor.Owner);
+        var foreignTodo = AddTodo(foreignProject, Actor.Outsider);
+        AddTodo(archived, Actor.Owner);
+
+        await db.SaveChangesAsync(ct);
+
+        return new World
+        {
+            WorkspaceId = workspace.Id,
+            ProjectId = project.Id,
+            ArchivedProjectId = archived.Id,
+            TodoId = todo.Id,
+            ForeignWorkspaceId = foreignWorkspace.Id,
+            ForeignProjectId = foreignProject.Id,
+            ForeignTodoId = foreignTodo.Id
+        };
+
+        void AddToWorkspace(Workspace target, Actor actor, string role)
+        {
+            db.Add(new WorkspaceUser { Workspace = target, UserId = UserId(actor), RoleName = role });
+        }
+
+        void AddToProject(Project target, Actor actor, string role)
+        {
+            db.Add(new ProjectUser { Project = target, UserId = UserId(actor), RoleName = role });
+        }
+
+        Project AddProject(Workspace target, string name, Actor[] actors)
+        {
+            var created = new Project
+            {
+                Workspace = target,
+                Name = name,
+                IsAllAccess = true,
+                CreateUserId = UserId(target == workspace ? Actor.Owner : Actor.Outsider)
+            };
+            db.Add(created);
+
+            foreach (var actor in actors)
+            {
+                AddToProject(created, actor, actor.ToString());
+            }
+
+            return created;
+        }
+
+        Todo AddTodo(Project target, Actor creator)
+        {
+            var created = new Todo
+            {
+                Project = target,
+                Text = TodoText,
+                DueDate = TodoDueDate,
+                CreateUserId = UserId(creator),
+                PrimaryAssigneeId = UserId(creator)
+            };
+            db.Add(created);
+
+            db.Add(new ProjectActivity
+            {
+                Project = target,
+                ActivityType = "TodoCreated",
+                Message = "created a todo",
+                UserId = UserId(creator)
+            });
+
+            return created;
+        }
+    }
+
+    private static ApplicationUser NewUser(Actor actor)
+    {
+        var name = Subject(actor);
+
+        return new ApplicationUser
+        {
+            Id = UserId(actor),
+            UserName = name,
+            NormalizedUserName = name.ToUpperInvariant(),
+            Email = $"{actor}@example.test",
+            DisplayName = $"The {actor}"
+        };
+    }
+
+    public sealed record Ids(Guid WorkspaceId, Guid ProjectId, Guid ArchivedProjectId, Guid TodoId);
+}

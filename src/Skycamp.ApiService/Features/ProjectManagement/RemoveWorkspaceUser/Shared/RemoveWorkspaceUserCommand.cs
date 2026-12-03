@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Identity;
+using Skycamp.ApiService.Data.ProjectManagement;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.RemoveWorkspaceUser.Shared;
 
@@ -28,6 +29,10 @@ public class RemoveWorkspaceUserCommandHandler : CommandHandler<RemoveWorkspaceU
         {
             ThrowError("Current user does not exist", statusCode: 500);
         }
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(ct);
+
+        await _dbContext.LockWorkspaceMembersAsync(command.WorkspaceId, ct);
 
         // Check if current user has permission (Owner or Admin)
         var currentUserWorkspace = await _dbContext.WorkspaceUsers
@@ -54,6 +59,18 @@ public class RemoveWorkspaceUserCommandHandler : CommandHandler<RemoveWorkspaceU
             ThrowError("Admins cannot remove workspace Owners", statusCode: 403);
         }
 
+        // The last Owner has to stay
+        if (workspaceUser.RoleName == "Owner")
+        {
+            var hasOtherOwner = await _dbContext.WorkspaceUsers
+                .AnyAsync(u => u.WorkspaceId == command.WorkspaceId && u.UserId != workspaceUser.UserId && u.RoleName == "Owner", ct);
+
+            if (!hasOtherOwner)
+            {
+                ThrowError("A workspace must have at least one Owner", statusCode: 409);
+            }
+        }
+
         // Remove user from all projects in this workspace
         var projectUsers = await _dbContext.ProjectUsers
             .Where(pu => pu.Project.WorkspaceId == command.WorkspaceId && pu.UserId == command.UserIdToRemove)
@@ -65,6 +82,7 @@ public class RemoveWorkspaceUserCommandHandler : CommandHandler<RemoveWorkspaceU
         _dbContext.WorkspaceUsers.Remove(workspaceUser);
 
         await _dbContext.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 }
 

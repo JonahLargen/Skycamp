@@ -7,6 +7,7 @@
     <Project Path="src/Skycamp.Web/Skycamp.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Skycamp.ApiService.IntegrationTests/Skycamp.ApiService.IntegrationTests.csproj" />
     <Project Path="tests/Skycamp.AppHost.Tests/Skycamp.AppHost.Tests.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">

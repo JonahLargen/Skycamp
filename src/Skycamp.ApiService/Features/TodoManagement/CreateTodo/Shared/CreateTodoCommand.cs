@@ -33,7 +33,6 @@ public class CreateTodoCommandHandler : CommandHandler<CreateTodoCommand, Create
         }
 
         var project = await _dbContext.Projects
-            .Include(p => p.Workspace)
             .FirstOrDefaultAsync(p => p.Id == command.ProjectId, ct);
 
         if (project == null)
@@ -41,18 +40,28 @@ public class CreateTodoCommandHandler : CommandHandler<CreateTodoCommand, Create
             ThrowError("Project does not exist", statusCode: 404);
         }
 
-        var workspaceUser = await _dbContext.WorkspaceUsers
-            .FirstOrDefaultAsync(wu => wu.WorkspaceId == project.WorkspaceId && wu.UserId == createUser.Id, ct);
+        var projectUser = await _dbContext.ProjectUsers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(pu => pu.ProjectId == project.Id && pu.UserId == createUser.Id, ct);
 
-        if (workspaceUser is not { RoleName: "Owner" or "Admin" or "Member" })
+        if (projectUser is not { RoleName: "Owner" or "Admin" or "Member" })
         {
             ThrowError("You do not have access to create todos in this project", statusCode: 403);
         }
 
         ApplicationUser? primaryAssignee = null;
+
         if (!string.IsNullOrEmpty(command.PrimaryAssigneeId))
         {
-            primaryAssignee = await _userManager.FindByIdAsync(command.PrimaryAssigneeId);
+            primaryAssignee = await _dbContext.ProjectUsers
+                .Where(pu => pu.ProjectId == project.Id && pu.UserId == command.PrimaryAssigneeId)
+                .Select(pu => pu.User)
+                .FirstOrDefaultAsync(ct);
+
+            if (primaryAssignee == null)
+            {
+                ThrowError("Assignee must be a member of the project", statusCode: 400);
+            }
         }
 
         var todoResult = await _dbContext.Todos.AddAsync(new Todo
@@ -60,7 +69,7 @@ public class CreateTodoCommandHandler : CommandHandler<CreateTodoCommand, Create
             ProjectId = command.ProjectId,
             Text = command.Text.Trim(),
             DueDate = command.DueDate,
-            PrimaryAssigneeId = command.PrimaryAssigneeId,
+            PrimaryAssigneeId = primaryAssignee?.Id,
             Notes = command.Notes?.Trim(),
             CreateUserId = createUser.Id,
             CreatedUtc = DateTime.UtcNow,

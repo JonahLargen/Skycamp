@@ -1,0 +1,81 @@
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Respawn;
+using Respawn.Graph;
+using Skycamp.ApiService.Data;
+using Testcontainers.MsSql;
+
+namespace Skycamp.ApiService.IntegrationTests.Infrastructure;
+
+public sealed class ApiFixture : IAsyncLifetime
+{
+    private readonly MsSqlContainer _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+    private Respawner _respawner = null!;
+    private string _connectionString = null!;
+
+    public ApiFactory Factory { get; private set; } = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        var ct = TestContext.Current.CancellationToken;
+
+        await _container.StartAsync(ct);
+
+        _connectionString = new SqlConnectionStringBuilder(_container.GetConnectionString())
+        {
+            InitialCatalog = "skycamp"
+        }.ConnectionString;
+
+        await using (var db = CreateDbContext())
+        {
+            await db.Database.MigrateAsync(ct);
+        }
+
+        Factory = new ApiFactory(_connectionString);
+
+        // Starting the host creates the Hangfire schema.
+        _ = Factory.Server;
+
+        await using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync(ct);
+
+        _respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
+        {
+            DbAdapter = DbAdapter.SqlServer,
+            SchemasToExclude = ["HangFire"],
+            TablesToIgnore =
+            [
+                new Table("dbo", "__EFMigrationsHistory"),
+                new Table("projectmgmt", "ProjectRoles"),
+                new Table("projectmgmt", "WorkspaceRoles")
+            ]
+        });
+    }
+
+    public async Task ResetAsync()
+    {
+        Factory.ServiceBus.Sent.Clear();
+        Factory.Interference.Reset();
+
+        await using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await _respawner.ResetAsync(connection);
+    }
+
+    public ApplicationDbContext CreateDbContext()
+    {
+        return new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlServer(_connectionString)
+            .Options);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Factory is not null)
+        {
+            await Factory.DisposeAsync();
+        }
+
+        await _container.DisposeAsync();
+    }
+}

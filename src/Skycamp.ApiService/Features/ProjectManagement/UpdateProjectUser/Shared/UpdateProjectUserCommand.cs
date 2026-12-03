@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Identity;
+using Skycamp.ApiService.Data.ProjectManagement;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.UpdateProjectUser.Shared;
 
@@ -28,6 +29,18 @@ public class UpdateProjectUserCommandHandler : CommandHandler<UpdateProjectUserC
         {
             ThrowError("Current user does not exist", statusCode: 500);
         }
+
+        var projectExists = await _dbContext.Projects
+            .AnyAsync(p => p.Id == command.ProjectId && p.WorkspaceId == command.WorkspaceId, ct);
+
+        if (!projectExists)
+        {
+            ThrowError("Project does not exist", statusCode: 404);
+        }
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(ct);
+
+        await _dbContext.LockProjectMembersAsync(command.ProjectId, ct);
 
         // Check if current user has permission (Owner or Admin on the project)
         var currentUserProject = await _dbContext.ProjectUsers
@@ -67,9 +80,22 @@ public class UpdateProjectUserCommandHandler : CommandHandler<UpdateProjectUserC
             ThrowError("Invalid role name", statusCode: 400);
         }
 
+        // The last Owner has to stay
+        if (projectUser.RoleName == "Owner" && command.RoleName != "Owner")
+        {
+            var hasOtherOwner = await _dbContext.ProjectUsers
+                .AnyAsync(u => u.ProjectId == command.ProjectId && u.UserId != projectUser.UserId && u.RoleName == "Owner", ct);
+
+            if (!hasOtherOwner)
+            {
+                ThrowError("A project must have at least one Owner", statusCode: 409);
+            }
+        }
+
         projectUser.RoleName = command.RoleName;
 
         await _dbContext.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 }
 

@@ -59,7 +59,14 @@ public class DeleteProjectCommandHandler : CommandHandler<DeleteProjectCommand>
 
         _dbContext.Projects.Remove(project);
 
-        await _dbContext.SaveChangesAsync(ct);
+        try
+        {
+            await _dbContext.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            ThrowError("Project was updated by another process. Please retry.", statusCode: 409);
+        }
     }
 }
 

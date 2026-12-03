@@ -63,7 +63,7 @@ jobs:
           dotnet reportgenerator \
             "-reports:artifacts/test-results/**/*.cobertura.xml" \
             "-targetdir:artifacts/coverage" \
-            "-assemblyfilters:+Skycamp.*;-*.Tests" \
+            "-assemblyfilters:+Skycamp.*;-*Tests" \
             "-filefilters:-*/Migrations/*;-*/obj/*" \
             "-reporttypes:MarkdownSummaryGithub;Cobertura"
           cat artifacts/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"

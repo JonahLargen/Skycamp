@@ -33,7 +33,6 @@ public class ToggleTodoCompleteCommandHandler : CommandHandler<ToggleTodoComplet
 
         var todo = await _dbContext.Todos
             .Include(t => t.Project)
-            .ThenInclude(p => p.Workspace)
             .FirstOrDefaultAsync(t => t.Id == command.TodoId, ct);
 
         if (todo == null)
@@ -41,10 +40,11 @@ public class ToggleTodoCompleteCommandHandler : CommandHandler<ToggleTodoComplet
             ThrowError("Todo does not exist", statusCode: 404);
         }
 
-        var workspaceUser = await _dbContext.WorkspaceUsers
-            .FirstOrDefaultAsync(wu => wu.WorkspaceId == todo.Project.WorkspaceId && wu.UserId == user.Id, ct);
+        var projectUser = await _dbContext.ProjectUsers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(pu => pu.ProjectId == todo.ProjectId && pu.UserId == user.Id, ct);
 
-        if (workspaceUser is not { RoleName: "Owner" or "Admin" or "Member" })
+        if (projectUser is not { RoleName: "Owner" or "Admin" or "Member" })
         {
             ThrowError("You do not have access to update todos in this project", statusCode: 403);
         }
@@ -88,7 +88,14 @@ public class ToggleTodoCompleteCommandHandler : CommandHandler<ToggleTodoComplet
             await _dbContext.OutboxMessages.AddAsync(uncompletedEvent, ct);
         }
 
-        await _dbContext.SaveChangesAsync(ct);
+        try
+        {
+            await _dbContext.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            ThrowError("Todo was updated by another process. Please retry.", statusCode: 409);
+        }
 
         return new ToggleTodoCompleteResult
         {
