@@ -162,6 +162,20 @@ public sealed class IntegrationEventContractTests
                 ActorDisplayName = "Ada"
             },
             $$"""{{{Envelope}}}"""),
+        ["project.deleted.v1"] = (
+            new ProjectDeletedEventV1
+            {
+                EventId = EventId,
+                OccurredUtc = OccurredUtc,
+                WorkspaceId = WorkspaceId,
+                ProjectId = ProjectId,
+                ProjectName = "Apollo",
+                ActorUserId = "user-1",
+                ActorDisplayName = "Ada",
+                IsAllAccess = true,
+                MemberUserIds = ["user-1", "user-2"]
+            },
+            $$"""{{{Envelope}},"isAllAccess":true,"memberUserIds":["user-1","user-2"]}"""),
         ["project.role-changed.v1"] = (
             new ProjectRoleChangedEventV1
             {
@@ -275,7 +289,8 @@ public sealed class IntegrationEventContractTests
 
         var actual = IntegrationEventSerializer.Deserialize(typeName, Encoding.UTF8.GetBytes(json));
 
-        Assert.Equal(expected, actual);
+        Assert.Equal(expected.GetType(), actual.GetType());
+        Assert.Equivalent(expected, actual, strict: true);
         Assert.Equal(DateTimeKind.Utc, actual.OccurredUtc.Kind);
     }
 

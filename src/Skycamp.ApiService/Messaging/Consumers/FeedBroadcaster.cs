@@ -20,6 +20,12 @@ public sealed partial class FeedBroadcaster(
     {
         var userIds = await GetRecipientsAsync(integrationEvent, cancellationToken);
 
+        if (integrationEvent is ProjectDeletedEventV1 deleted)
+        {
+            // Meant for this class, and not everyone in the workspace may see who the members were.
+            integrationEvent = deleted with { MemberUserIds = [] };
+        }
+
         if (userIds.Count == 0)
         {
             return;
@@ -50,6 +56,11 @@ public sealed partial class FeedBroadcaster(
 
     private async Task<List<string>> GetRecipientsAsync(ProjectEvent integrationEvent, CancellationToken cancellationToken)
     {
+        if (integrationEvent is ProjectDeletedEventV1 deleted)
+        {
+            return await GetRecipientsOfDeletionAsync(deleted, cancellationToken);
+        }
+
         var members = dbContext.ProjectUsers
             .Where(pu => pu.ProjectId == integrationEvent.ProjectId)
             .Select(pu => pu.UserId);
@@ -63,6 +74,22 @@ public sealed partial class FeedBroadcaster(
         }
 
         return await members.ToListAsync(cancellationToken);
+    }
+
+    // Only workspace members can belong to a project, unless the workspace is gone as well.
+    private async Task<List<string>> GetRecipientsOfDeletionAsync(ProjectDeletedEventV1 deleted, CancellationToken cancellationToken)
+    {
+        var workspaceMembers = await dbContext.WorkspaceUsers
+            .Where(wu => wu.WorkspaceId == deleted.WorkspaceId)
+            .Select(wu => wu.UserId)
+            .ToListAsync(cancellationToken);
+
+        return workspaceMembers switch
+        {
+            [] => [.. deleted.MemberUserIds],
+            _ when deleted.IsAllAccess => workspaceMembers,
+            _ => [.. workspaceMembers.Intersect(deleted.MemberUserIds)]
+        };
     }
 
     [LoggerMessage(LogLevel.Warning, "Event {EventId} was not pushed to the live feed")]

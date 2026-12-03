@@ -64,6 +64,18 @@ internal static class TestEvents
         ActorDisplayName = "Ada"
     };
 
+    public static ProjectDeletedEventV1 ProjectDeleted(Guid workspaceId, Guid projectId, bool isAllAccess, params string[] memberIds) => new()
+    {
+        EventId = Guid.CreateVersion7(),
+        OccurredUtc = Start,
+        WorkspaceId = workspaceId,
+        ProjectId = projectId,
+        ProjectName = "Apollo",
+        ActorDisplayName = "Ada",
+        IsAllAccess = isAllAccess,
+        MemberUserIds = memberIds
+    };
+
     public static ProjectRoleChangedEventV1 ProjectRoleChanged(Project project, string? actorId, string userId) => new()
     {
         EventId = Guid.CreateVersion7(),

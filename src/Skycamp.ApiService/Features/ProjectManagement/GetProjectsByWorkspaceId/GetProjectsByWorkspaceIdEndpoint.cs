@@ -4,7 +4,7 @@ using Skycamp.ApiService.Common.Http;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.GetProjectsByWorkspaceId;
 
-public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectsByWorkspaceIdRequest, GetProjectsByWorkspaceIdResponse, GetProjectsByWorkspaceIdQuery, GetProjectsByWorkspaceIdResult>
+public sealed class GetProjectsByWorkspaceIdEndpoint : MessageEndpoint<GetProjectsByWorkspaceIdRequest, GetProjectsByWorkspaceIdResponse, GetProjectsByWorkspaceIdQuery, GetProjectsByWorkspaceIdResult>
 {
     public override void Configure()
     {
@@ -18,8 +18,8 @@ public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectsByWorksp
 
         Summary(s =>
         {
-            s.Summary = "Get all projects by workspace ID";
-            s.Description = "Retrieves all projects within a specific workspace.";
+            s.Summary = "Get projects by workspace ID";
+            s.Description = "Retrieves the projects of a workspace that the caller belongs to, one page at a time.";
         });
     }
 
@@ -32,7 +32,9 @@ public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectsByWorksp
             IsFavorite = r.IsFavorite,
             Search = string.IsNullOrWhiteSpace(r.Search) ? null : r.Search.Trim(),
             Sort = r.Sort ?? ProjectSort.Default,
-            IsDescending = r.Order == ProjectSortOrder.Desc
+            IsDescending = r.Order == ProjectSortOrder.Desc,
+            Limit = r.Limit ?? 100,
+            Cursor = r.Cursor
         };
     }
 
@@ -40,6 +42,7 @@ public sealed class GetProjectByIdEndpoint : MessageEndpoint<GetProjectsByWorksp
     {
         return new GetProjectsByWorkspaceIdResponse
         {
+            NextCursor = e.NextCursor,
             Projects = e.Projects.Select(w => new GetProjectsByWorkspaceIdResponseItem
             {
                 Id = w.Id,
@@ -78,11 +81,14 @@ public sealed record GetProjectsByWorkspaceIdRequest
     public string? Search { get; init; }
     public ProjectSort? Sort { get; init; }
     public ProjectSortOrder? Order { get; init; }
+    public int? Limit { get; init; }
+    public string? Cursor { get; init; }
 }
 
 public sealed record GetProjectsByWorkspaceIdResponse
 {
     public required List<GetProjectsByWorkspaceIdResponseItem> Projects { get; init; }
+    public string? NextCursor { get; init; }
 }
 
 public sealed record GetProjectsByWorkspaceIdResponseItem

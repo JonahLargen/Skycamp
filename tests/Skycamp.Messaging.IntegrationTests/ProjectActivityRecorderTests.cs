@@ -66,7 +66,7 @@ public sealed class ProjectActivityRecorderTests(ContainersFixture containers) :
     }
 
     [Fact]
-    public async Task Comment_edits_and_moves_within_a_column_or_with_a_completion_are_not_recorded()
+    public async Task Comment_edits_deletions_and_moves_within_a_column_or_with_a_completion_are_not_recorded()
     {
         var (project, integrationEvent) = await ArrangeAsync();
         var moved = TestEvents.TodoMoved(project.Id, "Launch", integrationEvent.ActorUserId, At(1));
@@ -74,6 +74,7 @@ public sealed class ProjectActivityRecorderTests(ContainersFixture containers) :
         await RecordAsync(moved with { ToColumnId = moved.FromColumnId });
         await RecordAsync(moved with { EventId = Guid.CreateVersion7(), ChangedCompletion = true });
         await RecordAsync(TestEvents.CommentEdited(project, integrationEvent.ActorUserId, Guid.NewGuid()));
+        await RecordAsync(TestEvents.ProjectDeleted(project.WorkspaceId, project.Id, isAllAccess: false));
 
         Assert.Empty(await GetActivitiesAsync(project.Id));
     }

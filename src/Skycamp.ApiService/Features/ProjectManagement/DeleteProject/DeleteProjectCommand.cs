@@ -3,6 +3,7 @@ using Skycamp.ApiService.Common.Cqrs;
 using Skycamp.ApiService.Common.Http;
 using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
+using Skycamp.ApiService.Data.ProjectManagement;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.DeleteProject;
 
@@ -25,20 +26,14 @@ public sealed class DeleteProjectCommandValidator : AbstractValidator<DeleteProj
     }
 }
 
-public sealed class DeleteProjectCommandHandler(ApplicationDbContext dbContext, AccessGuard access) : ICommandHandler<DeleteProjectCommand>
+public sealed class DeleteProjectCommandHandler(ApplicationDbContext dbContext, AccessGuard access, TimeProvider timeProvider) : ICommandHandler<DeleteProjectCommand>
 {
     public async Task ExecuteAsync(DeleteProjectCommand command, CancellationToken ct = default)
     {
-        var (project, _, _) = await access.RequireProjectAsync(command.WorkspaceId, command.ProjectId, Permission.DeleteProject, ct);
+        var (project, _, user) = await access.RequireProjectAsync(command.WorkspaceId, command.ProjectId, Permission.DeleteProject, ct);
 
         command.ExpectedVersion.Require(project.RowVersion);
 
-        // Activities and comments can be many, and the database deletes them along with their parents.
-        dbContext.Todos.RemoveRange(dbContext.Todos.Where(t => t.ProjectId == project.Id));
-        dbContext.BoardColumns.RemoveRange(dbContext.BoardColumns.Where(c => c.ProjectId == project.Id));
-        dbContext.ProjectUsers.RemoveRange(dbContext.ProjectUsers.Where(pu => pu.ProjectId == project.Id));
-        dbContext.Projects.Remove(project);
-
-        await dbContext.SaveChangesAsync(ct);
+        await dbContext.DeleteProjectsAsync([project], user.Id, user.DisplayName, timeProvider.GetUtcNow().UtcDateTime, ct);
     }
 }

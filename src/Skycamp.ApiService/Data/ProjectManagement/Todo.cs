@@ -93,6 +93,9 @@ public class TodoConfiguration : IEntityTypeConfiguration<Todo>
         builder.HasIndex(t => new { t.ProjectId, t.DueDateSortKey });
         builder.HasIndex(t => new { t.ProjectId, t.CreatedUtc });
 
+        // Serves the todos of one assignee across projects.
+        builder.HasIndex(t => new { t.PrimaryAssigneeId, t.IsCompleted, t.DueDateSortKey });
+
         // Serves the reminders, which look at all projects.
         builder.HasIndex(t => t.DueDate)
             .HasFilter("[IsCompleted] = 0 AND [PrimaryAssigneeId] IS NOT NULL");

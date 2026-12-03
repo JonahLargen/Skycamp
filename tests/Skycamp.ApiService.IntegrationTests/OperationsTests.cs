@@ -247,21 +247,6 @@ public sealed class OperationsTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.All(await db.Projects.Select(p => p.Users.Any(u => u.RoleName == Role.Owner)).ToListAsync(Ct), Assert.True);
     }
 
-    private async Task WaitUntilBlockedOrDoneAsync(Task task)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(30));
-        await using var db = Fixture.CreateDbContext();
-        await using var connection = new SqlConnection(db.Database.GetConnectionString());
-        await connection.OpenAsync(timeout.Token);
-        await using var command = new SqlCommand("SELECT COUNT(*) FROM sys.dm_exec_requests WHERE blocking_session_id > 0 AND database_id = DB_ID()", connection);
-
-        while (!task.IsCompleted && (int)(await command.ExecuteScalarAsync(timeout.Token))! == 0)
-        {
-            await Task.Delay(20, timeout.Token);
-        }
-    }
-
     private ApiFactory CreateFactory(params (string Key, string Value)[] settings) =>
         Fixture.CreateFactory(settings: settings.ToDictionary(s => s.Key, s => s.Value));
 

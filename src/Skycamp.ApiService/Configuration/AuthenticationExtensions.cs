@@ -12,6 +12,7 @@ public static class AuthenticationExtensions
 {
     public static IHostApplicationBuilder AddApiAuthentication(this IHostApplicationBuilder builder)
     {
+        builder.Services.AddSingleton<ILookupNormalizer, SubjectNormalizer>();
         builder.Services.AddIdentityCore<ApplicationUser>(options =>
             {
                 options.User.AllowedUserNameCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+|";

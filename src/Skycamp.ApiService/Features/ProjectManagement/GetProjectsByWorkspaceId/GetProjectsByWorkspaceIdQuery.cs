@@ -1,10 +1,11 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Skycamp.ApiService.Common.Cqrs;
+using Skycamp.ApiService.Common.Paging;
 using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.ProjectManagement;
-using System.Linq.Expressions;
+using System.Text.Json;
 
 namespace Skycamp.ApiService.Features.ProjectManagement.GetProjectsByWorkspaceId;
 
@@ -32,6 +33,10 @@ public sealed record GetProjectsByWorkspaceIdQuery : IQuery<GetProjectsByWorkspa
     public string? Search { get; init; }
     public ProjectSort Sort { get; init; }
     public bool IsDescending { get; init; }
+    public int Limit { get; init; } = 100;
+    public string? Cursor { get; init; }
+
+    public string Scope(string userId) => $"projects:{userId}:{JsonSerializer.Serialize(this with { Cursor = null, Limit = 0 })}";
 }
 
 public sealed class GetProjectsByWorkspaceIdQueryValidator : AbstractValidator<GetProjectsByWorkspaceIdQuery>
@@ -54,12 +59,16 @@ public sealed class GetProjectsByWorkspaceIdQueryValidator : AbstractValidator<G
 
         RuleFor(x => x.Search)
             .MaximumLength(100);
+
+        RuleFor(x => x.Limit)
+            .InclusiveBetween(1, 100);
     }
 }
 
 public sealed record GetProjectsByWorkspaceIdResult
 {
     public required List<GetProjectsByWorkspaceIdResultItem> Projects { get; init; }
+    public string? NextCursor { get; init; }
 }
 
 public sealed record GetProjectsByWorkspaceIdResultItem
@@ -91,15 +100,24 @@ public sealed record GetProjectsByWorkspaceIdResultItemUser
     public string? AvatarUrl { get; init; }
 }
 
-public sealed class GetProjectsByWorkspaceIdQueryHandler(ApplicationDbContext dbContext, AccessGuard access) : IQueryHandler<GetProjectsByWorkspaceIdQuery, GetProjectsByWorkspaceIdResult>
+public sealed record GetProjectsByWorkspaceIdPosition(
+    bool IsArchived, bool IsFavorite, string Name, DateTime CreatedUtc, DateTime LastUpdatedUtc, DateOnly EndDate, Guid Id);
+
+public sealed class GetProjectsByWorkspaceIdQueryHandler(ApplicationDbContext dbContext, AccessGuard access, CursorProtector cursors)
+    : IQueryHandler<GetProjectsByWorkspaceIdQuery, GetProjectsByWorkspaceIdResult>
 {
     public async Task<GetProjectsByWorkspaceIdResult> ExecuteAsync(GetProjectsByWorkspaceIdQuery query, CancellationToken ct = default)
     {
         var (workspace, _, user) = await access.RequireWorkspaceAsync(query.WorkspaceId, Permission.ViewWorkspace, ct);
 
+        var scope = query.Scope(user.Id);
+        var position = cursors.Unprotect<GetProjectsByWorkspaceIdPosition>(scope, query.Cursor);
+
         var memberships = dbContext.ProjectUsers.Where(pu => pu.UserId == user.Id && pu.Project.WorkspaceId == workspace.Id);
 
-        var projects = await Sort(Filter(memberships, query), query)
+        var projects = await KeysetFor(query.Sort, position)
+            .Apply(Filter(memberships, query), query.IsDescending, isFirstPage: position is null)
+            .Take(query.Limit + 1)
             .Select(pu => new GetProjectsByWorkspaceIdResultItem
             {
                 Id = pu.Project.Id,
@@ -128,9 +146,12 @@ public sealed class GetProjectsByWorkspaceIdQueryHandler(ApplicationDbContext db
             })
             .ToListAsync(ct);
 
+        var page = projects.Take(query.Limit).ToList();
+
         return new GetProjectsByWorkspaceIdResult
         {
-            Projects = projects
+            Projects = page,
+            NextCursor = projects.Count > page.Count ? cursors.Protect(scope, PositionOf(page[^1])) : null
         };
     }
 
@@ -155,20 +176,31 @@ public sealed class GetProjectsByWorkspaceIdQueryHandler(ApplicationDbContext db
         return memberships;
     }
 
-    private static IOrderedQueryable<ProjectUser> Sort(IQueryable<ProjectUser> memberships, GetProjectsByWorkspaceIdQuery query)
+    private static Keyset<ProjectUser> KeysetFor(ProjectSort sort, GetProjectsByWorkspaceIdPosition? position)
     {
-        var sorted = query.Sort switch
+        var keyset = new Keyset<ProjectUser>();
+
+        keyset = sort switch
         {
-            ProjectSort.Name => By(pu => pu.Project.Name),
-            ProjectSort.Created => By(pu => pu.Project.CreatedUtc),
-            ProjectSort.LastUpdated => By(pu => pu.Project.LastUpdatedUtc),
-            ProjectSort.EndDate => By(pu => pu.Project.EndDate ?? DateOnly.MaxValue),
-            _ => memberships.OrderBy(pu => pu.Project.ArchivedUtc.HasValue).ThenByDescending(pu => pu.IsFavorite).ThenBy(pu => pu.Project.Name)
+            ProjectSort.Name => keyset.By(pu => pu.Project.Name, position?.Name ?? ""),
+            ProjectSort.Created => keyset.By(pu => pu.Project.CreatedUtc, position?.CreatedUtc ?? default),
+            ProjectSort.LastUpdated => keyset.By(pu => pu.Project.LastUpdatedUtc, position?.LastUpdatedUtc ?? default),
+            ProjectSort.EndDate => keyset.By(pu => pu.Project.EndDate ?? DateOnly.MaxValue, position?.EndDate ?? default),
+            _ => keyset
+                .By(pu => pu.Project.ArchivedUtc != null, position?.IsArchived ?? false)
+                .By(pu => !pu.IsFavorite, !(position?.IsFavorite ?? false))
+                .By(pu => pu.Project.Name, position?.Name ?? "")
         };
 
-        return sorted.ThenBy(pu => pu.ProjectId);
-
-        IOrderedQueryable<ProjectUser> By<TKey>(Expression<Func<ProjectUser, TKey>> key) =>
-            query.IsDescending ? memberships.OrderByDescending(key) : memberships.OrderBy(key);
+        return keyset.By(pu => pu.ProjectId, position?.Id ?? default);
     }
+
+    private static GetProjectsByWorkspaceIdPosition PositionOf(GetProjectsByWorkspaceIdResultItem project) => new(
+        project.ArchivedUtc is not null,
+        project.IsFavorite,
+        project.Name,
+        project.CreatedUtc,
+        project.LastUpdatedUtc,
+        project.EndDate ?? DateOnly.MaxValue,
+        project.Id);
 }
