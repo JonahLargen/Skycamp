@@ -61,13 +61,15 @@ public class ToggleTodoCompleteCommandHandler : CommandHandler<ToggleTodoComplet
         {
             var completedEvent = OutboxMessage.Create(new TodoCompletedEventV1()
             {
-                Id = todo.Id,
+                EventId = Guid.CreateVersion7(),
+                OccurredUtc = now,
+                WorkspaceId = todo.Project.WorkspaceId,
                 ProjectId = todo.ProjectId,
                 ProjectName = todo.Project.Name,
-                Text = todo.Text,
-                CompletedByUserId = user.Id,
-                CompletedByUserDisplayName = user.DisplayName,
-                CompletedUtc = now
+                ActorUserId = user.Id,
+                ActorDisplayName = user.DisplayName,
+                TodoId = todo.Id,
+                Text = todo.Text
             });
 
             await _dbContext.OutboxMessages.AddAsync(completedEvent, ct);
@@ -76,13 +78,15 @@ public class ToggleTodoCompleteCommandHandler : CommandHandler<ToggleTodoComplet
         {
             var uncompletedEvent = OutboxMessage.Create(new TodoUncompletedEventV1()
             {
-                Id = todo.Id,
+                EventId = Guid.CreateVersion7(),
+                OccurredUtc = now,
+                WorkspaceId = todo.Project.WorkspaceId,
                 ProjectId = todo.ProjectId,
                 ProjectName = todo.Project.Name,
-                Text = todo.Text,
-                UncompletedByUserId = user.Id,
-                UncompletedByUserDisplayName = user.DisplayName,
-                UncompletedUtc = now
+                ActorUserId = user.Id,
+                ActorDisplayName = user.DisplayName,
+                TodoId = todo.Id,
+                Text = todo.Text
             });
 
             await _dbContext.OutboxMessages.AddAsync(uncompletedEvent, ct);

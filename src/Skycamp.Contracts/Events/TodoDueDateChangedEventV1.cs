@@ -1,14 +1,13 @@
 namespace Skycamp.Contracts.Events;
 
-public class TodoDueDateChangedEventV1
+[EventType("todo.due-date-changed.v1")]
+public sealed record TodoDueDateChangedEventV1 : ProjectEvent
 {
-    public Guid Id { get; init; }
-    public Guid ProjectId { get; init; }
-    public string ProjectName { get; init; } = null!;
-    public string Text { get; init; } = null!;
+    public required Guid TodoId { get; init; }
+
+    public required string Text { get; init; }
+
     public DateOnly? OldDueDate { get; init; }
+
     public DateOnly? NewDueDate { get; init; }
-    public string? UpdateUserId { get; init; }
-    public string? UpdateUserDisplayName { get; init; }
-    public DateTime UpdatedUtc { get; init; }
 }

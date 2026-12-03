@@ -1,12 +1,9 @@
 namespace Skycamp.Contracts.Events;
 
-public class TodoDeletedEventV1
+[EventType("todo.deleted.v1")]
+public sealed record TodoDeletedEventV1 : ProjectEvent
 {
-    public Guid Id { get; init; }
-    public Guid ProjectId { get; init; }
-    public string ProjectName { get; init; } = null!;
-    public string Text { get; init; } = null!;
-    public string? DeleteUserId { get; init; }
-    public string? DeleteUserDisplayName { get; init; }
-    public DateTime DeletedUtc { get; init; }
+    public required Guid TodoId { get; init; }
+
+    public required string Text { get; init; }
 }

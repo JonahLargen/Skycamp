@@ -46,8 +46,21 @@ var serviceBus = builder.AddAzureServiceBus(isDevelopment ? "sbemulatorns" : "me
     });
 
 var outboxTopic = serviceBus.AddServiceBusTopic("outbox");
-var feedSubscription = outboxTopic.AddServiceBusSubscription("outbox-subscription-feed");
-var activitySubscription = outboxTopic.AddServiceBusSubscription("outbox-subscription-activity");
+
+// Sessions keep the events of one project in order. Changing this on an existing subscription requires recreating it.
+outboxTopic.AddServiceBusSubscription("outbox-subscription-feed")
+    .WithProperties(subscription =>
+    {
+        subscription.RequiresSession = true;
+        subscription.MaxDeliveryCount = 10;
+    });
+outboxTopic.AddServiceBusSubscription("outbox-subscription-activity")
+    .WithProperties(subscription =>
+    {
+        subscription.RequiresSession = true;
+        subscription.MaxDeliveryCount = 10;
+        subscription.DeadLetteringOnMessageExpiration = true;
+    });
 
 var apiService = builder.AddProject<Projects.Skycamp_ApiService>("apiservice")
     .WithReference(db, connectionName: "sqldb")

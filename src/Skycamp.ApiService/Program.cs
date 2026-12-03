@@ -6,7 +6,6 @@ using Hangfire;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Skycamp.ApiService.BackgroundServices;
 using Skycamp.ApiService.Common.Logging;
 using Skycamp.ApiService.Common.Tracing;
 using Skycamp.ApiService.Common.Validation;
@@ -14,6 +13,7 @@ using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Identity;
 using Skycamp.ApiService.Hubs;
 using Skycamp.ApiService.Jobs;
+using Skycamp.ApiService.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -99,9 +99,8 @@ builder.Services.AddCommandMiddleware(c =>
 //Service Bus
 builder.AddAzureServiceBusClient(connectionName: "sbemulatorns");
 
-//Hosted Services
-builder.Services.AddHostedService<FeedSubscriber>();
-builder.Services.AddHostedService<ProjectActivitySubscriber>();
+//Messaging
+builder.Services.AddOutboxMessaging();
 
 var app = builder.Build();
 
@@ -130,8 +129,14 @@ var recurringJobManager = app.Services.GetRequiredService<IRecurringJobManager>(
 
 recurringJobManager.AddOrUpdate<OutboxPublisherJob>(
     "OutboxPublisherJob",
-    job => job.PublishUnprocessedMessagesAsync(),
+    job => job.PublishUnprocessedMessagesAsync(CancellationToken.None),
     "*/5 * * * * *"
+);
+
+recurringJobManager.AddOrUpdate<OutboxCleanupJob>(
+    "OutboxCleanupJob",
+    job => job.DeleteExpiredMessagesAsync(CancellationToken.None),
+    Cron.Hourly()
 );
 
 if (app.Environment.IsDevelopment())
@@ -142,6 +147,6 @@ if (app.Environment.IsDevelopment())
 app.MapDefaultEndpoints();
 
 //Map Hubs
-app.MapHub<FeedHub>("/hubs/feed");
+app.MapHub<FeedHub>("/hubs/feed", options => options.CloseOnAuthenticationExpiration = true);
 
 app.Run();
