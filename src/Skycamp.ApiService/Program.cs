@@ -5,6 +5,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddPersistence();
+builder.AddCaching();
 builder.AddApiAuthentication();
 builder.AddBackgroundJobs();
 builder.AddMessaging();

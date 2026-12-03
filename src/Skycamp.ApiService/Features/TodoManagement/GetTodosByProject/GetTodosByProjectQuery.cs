@@ -1,14 +1,21 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Skycamp.ApiService.Common.Caching;
 using Skycamp.ApiService.Common.Cqrs;
 using Skycamp.ApiService.Common.Security;
 using Skycamp.ApiService.Data;
 
 namespace Skycamp.ApiService.Features.TodoManagement.GetTodosByProject;
 
-public sealed record GetTodosByProjectQuery : IQuery<GetTodosByProjectResult>
+public sealed record GetTodosByProjectQuery : IQuery<GetTodosByProjectResult>, ICachedQuery<GetTodosByProjectResult>
 {
     public required Guid ProjectId { get; set; }
+
+    string ICachedQuery<GetTodosByProjectResult>.CacheKey => ProjectId.ToString("N");
+
+    IReadOnlyList<string> ICachedQuery<GetTodosByProjectResult>.CacheTags => [CacheTags.ProjectTodos(ProjectId), CacheTags.UserProfiles];
+
+    TimeSpan ICachedQuery<GetTodosByProjectResult>.CacheDuration => TimeSpan.FromMinutes(5);
 }
 
 public sealed class GetTodosByProjectQueryValidator : AbstractValidator<GetTodosByProjectQuery>
@@ -42,12 +49,20 @@ public sealed record GetTodosByProjectResultTodo
     public DateTime LastUpdatedUtc { get; set; }
 }
 
-public sealed class GetTodosByProjectQueryHandler(ApplicationDbContext dbContext, AccessGuard access) : IQueryHandler<GetTodosByProjectQuery, GetTodosByProjectResult>
+public sealed class GetTodosByProjectQueryHandler(AccessGuard access, QueryCache cache) : IQueryHandler<GetTodosByProjectQuery, GetTodosByProjectResult>
 {
     public async Task<GetTodosByProjectResult> ExecuteAsync(GetTodosByProjectQuery query, CancellationToken ct = default)
     {
         await access.RequireProjectAsync(query.ProjectId, Permission.ViewProject, ct);
 
+        return await cache.GetAsync<GetTodosByProjectQuery, GetTodosByProjectResult>(query, ct);
+    }
+}
+
+public sealed class GetTodosByProjectLoader(ApplicationDbContext dbContext) : ICachedQueryLoader<GetTodosByProjectQuery, GetTodosByProjectResult>
+{
+    public async Task<GetTodosByProjectResult> LoadAsync(GetTodosByProjectQuery query, CancellationToken ct)
+    {
         var todos = await dbContext.Todos
             .Where(t => t.ProjectId == query.ProjectId)
             .OrderBy(t => t.IsCompleted)
