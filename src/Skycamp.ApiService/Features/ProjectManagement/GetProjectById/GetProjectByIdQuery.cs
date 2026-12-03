@@ -107,6 +107,8 @@ public sealed class GetProjectByIdMembersLoader(ApplicationDbContext dbContext) 
 
         var users = await dbContext.ProjectUsers
             .Where(pu => pu.ProjectId == query.ProjectId)
+            .OrderBy(pu => pu.User.DisplayName)
+            .ThenBy(pu => pu.UserId)
             .Select(pu => new GetProjectByIdResultUser
             {
                 Id = pu.User.Id,
