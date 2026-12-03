@@ -239,15 +239,6 @@ Skycamp requires several prerequisites to run locally, as it is a full-stack app
    }
    ```
 
-   Be sure to also manually add your database connection string to the API project (required to run migrations outside Aspire):
-   ```json
-   {
-     "ConnectionStrings": {
-       "sqldb": "Server=127.0.0.1,1433;Database=database;User ID=sa;Password=password;TrustServerCertificate=true"
-     }
-   }
-   ```
-
 5. **Run Migrations**
 
    Install ef core tools globally if not already installed:
@@ -255,7 +246,7 @@ Skycamp requires several prerequisites to run locally, as it is a full-stack app
    dotnet tool install --global dotnet-ef 
    ```
 
-   Run the following command within the API project to apply database migration to the latest version:
+   Set `ConnectionStrings__sqldb` to the connection string of the `database` resource in the Aspire dashboard (without it the tools target a local `Skycamp` database on LocalDB), then run the following command within the API project to apply database migration to the latest version:
    ```bash
    dotnet ef database update
    ```
