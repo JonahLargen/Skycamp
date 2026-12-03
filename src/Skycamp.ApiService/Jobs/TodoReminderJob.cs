@@ -3,14 +3,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Skycamp.ApiService.Data;
 using Skycamp.ApiService.Data.Notifications;
-using Skycamp.ApiService.Messaging;
 using Skycamp.ApiService.Notifications;
 using System.Globalization;
 
 namespace Skycamp.ApiService.Jobs;
 
 // Reminds assignees of todos due today or tomorrow, by the calendar of their time zone. Each due date of a todo is sent
-// to a user once, which the unique index on the notification's source enforces when runs overlap.
+// to a user once. Runs store one after another, and the unique index on the notification's source backs that up.
 public sealed partial class TodoReminderJob(
     ApplicationDbContext dbContext,
     NotificationPusher pusher,
@@ -84,50 +83,64 @@ public sealed partial class TodoReminderJob(
 
     private async Task<int> StoreAsync(List<DueTodo> batch, CancellationToken cancellationToken)
     {
-        while (true)
+        var notifications = await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
         {
-            var sources = batch.Select(SourceOf).ToList();
-            var sent = await dbContext.Notifications
-                .Where(n => sources.Contains(n.Source))
-                .Select(n => new { n.UserId, n.Source })
-                .ToHashSetAsync(cancellationToken);
-            var now = timeProvider.GetUtcNow().UtcDateTime;
-            var notifications = batch
-                .Where(t => !sent.Contains(new { UserId = t.AssigneeId, Source = SourceOf(t) }))
-                .Select(t => new Notification
-                {
-                    UserId = t.AssigneeId,
-                    Type = NotificationType.TodoDueSoon,
-                    Source = SourceOf(t),
-                    WorkspaceId = t.WorkspaceId,
-                    ProjectId = t.ProjectId,
-                    TodoId = t.Id,
-                    Subject = t.Text,
-                    Detail = t.DueDate.ToString("O", CultureInfo.InvariantCulture),
-                    CreatedUtc = now
-                })
-                .ToList();
+            // A failed attempt leaves its entities behind.
+            dbContext.ChangeTracker.Clear();
 
-            dbContext.Notifications.AddRange(notifications);
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
 
-            try
+            // Overlapping runs would insert the same keys in different orders and deadlock.
+            await dbContext.Database.ExecuteSqlAsync(
+                $"""
+                DECLARE @result int;
+                EXEC @result = sp_getapplock @Resource = N'skycamp-todo-reminders', @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
+                IF @result < 0 THROW 50000, N'The reminder lock was not granted.', 1;
+                """,
+                ct);
+
+            var created = await AddMissingAsync(batch, ct);
+
+            await dbContext.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+
+            return created;
+        }, cancellationToken);
+
+        dbContext.ChangeTracker.Clear();
+
+        await pusher.PushAsync(notifications, cancellationToken);
+
+        return notifications.Count;
+    }
+
+    private async Task<List<Notification>> AddMissingAsync(List<DueTodo> batch, CancellationToken cancellationToken)
+    {
+        var sources = batch.Select(SourceOf).ToList();
+        var sent = await dbContext.Notifications
+            .Where(n => sources.Contains(n.Source))
+            .Select(n => new { n.UserId, n.Source })
+            .ToHashSetAsync(cancellationToken);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var notifications = batch
+            .Where(t => !sent.Contains(new { UserId = t.AssigneeId, Source = SourceOf(t) }))
+            .Select(t => new Notification
             {
-                await dbContext.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException exception) when (Inbox.IsUniqueViolation(exception))
-            {
-                // An overlapping run stored some of them, so the next attempt finds those.
-                continue;
-            }
-            finally
-            {
-                dbContext.ChangeTracker.Clear();
-            }
+                UserId = t.AssigneeId,
+                Type = NotificationType.TodoDueSoon,
+                Source = SourceOf(t),
+                WorkspaceId = t.WorkspaceId,
+                ProjectId = t.ProjectId,
+                TodoId = t.Id,
+                Subject = t.Text,
+                Detail = t.DueDate.ToString("O", CultureInfo.InvariantCulture),
+                CreatedUtc = now
+            })
+            .ToList();
 
-            await pusher.PushAsync(notifications, cancellationToken);
+        dbContext.Notifications.AddRange(notifications);
 
-            return notifications.Count;
-        }
+        return notifications;
     }
 
     private static string SourceOf(DueTodo todo) => $"due:{todo.Id:N}:{todo.DueDate:yyyyMMdd}";

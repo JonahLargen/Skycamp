@@ -139,7 +139,7 @@ public sealed class TodoReminderJobTests(ContainersFixture containers) : Databas
             await AddTodoAsync($"todo {i}", _today);
         }
 
-        await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => RunAsync()));
+        await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => RunAsync()));
 
         Assert.Equal(30, (await GetAsync()).Count);
     }
