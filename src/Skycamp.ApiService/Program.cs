@@ -85,8 +85,8 @@ builder.Services.AddFastEndpoints()
         o.ShortSchemaNames = true;
     });
 
-//Add FluentValidation
-builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+// FastEndpoints caches request validators as singletons and resolves them from the root provider.
+builder.Services.AddValidatorsFromAssemblyContaining<Program>(ServiceLifetime.Singleton);
 
 // Add Command Middleware
 builder.Services.AddCommandMiddleware(c =>
