@@ -88,7 +88,7 @@ public sealed partial class Feed(
             StateHasChanged();
         });
 
-        await _connection.StartAsync(workspace.Id, Disposed);
+        await _connection.StartAsync(FeedScope.Workspace(workspace.Id), Disposed);
     }
 
     private async Task LoadEarlierAsync()

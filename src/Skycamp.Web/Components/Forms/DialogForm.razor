@@ -37,7 +37,7 @@
             {
                 <div class="dialog-footer">
                     <AppButton OnClick="RequestCloseAsync">Cancel</AppButton>
-                    <AppButton Submit="true" Primary="true" Busy="Saving">@SubmitText</AppButton>
+                    <AppButton Submit="true" Primary="@(!Danger)" Danger="Danger" Busy="Saving">@SubmitText</AppButton>
                 </div>
             }
         </EditForm>
@@ -61,6 +61,9 @@
 
     [Parameter]
     public string SubmitText { get; set; } = "Save";
+
+    [Parameter]
+    public bool Danger { get; set; }
 
     [Parameter]
     public string? Error { get; set; }

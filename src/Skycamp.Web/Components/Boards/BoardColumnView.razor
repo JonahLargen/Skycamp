@@ -1,0 +1,89 @@
+<section class="column @(IsOver ? "over" : null)" data-column-id="@Column.Id" data-full="@(Column.IsFull ? "true" : null)" aria-labelledby="@TitleId">
+    <header class="column-header">
+        <h2 id="@TitleId">@Column.Name</h2>
+        <span class="column-count">
+            @if (Column.WipLimit is { } limit)
+            {
+                <span aria-hidden="true">@Column.CardCount / @limit</span>
+                <span class="visually-hidden">@Column.CardCount of at most @limit todos</span>
+            }
+            else
+            {
+                <span aria-hidden="true">@Column.CardCount</span>
+                <span class="visually-hidden">@Column.CardCount todos</span>
+            }
+        </span>
+        <span class="column-tools">
+            @if (CanEdit && !Column.IsFull && !Column.IsDone)
+            {
+                <AppButton Ghost="true" Label="@($"Add todo to {Column.Name}")" Icon="@(new Icons.Regular.Size20.Add())" OnClick="OnAddCard" />
+            }
+            @if (CanManage)
+            {
+                <Menu Label="@($"Actions for column {Column.Name}")" AlignEnd="true">
+                    <Trigger><FluentIcon Value="@(new Icons.Regular.Size20.MoreHorizontal())" Color="Color.Custom" CustomColor="currentColor" /></Trigger>
+                    <ChildContent>
+                        <MenuItem Icon="@(new Icons.Regular.Size16.ArrowLeft())" Disabled="IsFirst" OnClick="() => OnShift.InvokeAsync(-1)">Move left</MenuItem>
+                        <MenuItem Icon="@(new Icons.Regular.Size16.ArrowRight())" Disabled="IsLast" OnClick="() => OnShift.InvokeAsync(1)">Move right</MenuItem>
+                        <hr />
+                        <MenuItem Icon="@(new Icons.Regular.Size16.Edit())" OnClick="OnEdit">@(Column.IsDone ? "Rename" : "Edit")</MenuItem>
+                        <MenuItem IsDanger="true" Icon="@(new Icons.Regular.Size16.Delete())" Disabled="@(!CanDelete)" OnClick="OnDelete">Delete</MenuItem>
+                    </ChildContent>
+                </Menu>
+            }
+        </span>
+    </header>
+
+    @if (IsOver)
+    {
+        <p class="column-note">Over its limit of @Column.WipLimit</p>
+    }
+
+    <ol class="column-cards" data-cards>
+        @ChildContent
+    </ol>
+    @if (Column.CardCount > Column.Cards.Count)
+    {
+        <p class="column-note">@(Column.CardCount - Column.Cards.Count) more are not shown</p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public BoardColumn Column { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+
+    [Parameter]
+    public bool IsFirst { get; set; }
+
+    [Parameter]
+    public bool IsLast { get; set; }
+
+    [Parameter]
+    public bool CanEdit { get; set; }
+
+    [Parameter]
+    public bool CanManage { get; set; }
+
+    [Parameter]
+    public bool CanDelete { get; set; }
+
+    [Parameter]
+    public EventCallback OnAddCard { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    // Receives -1 for left and 1 for right.
+    [Parameter]
+    public EventCallback<int> OnShift { get; set; }
+
+    private string TitleId => $"column-{Column.Id:N}";
+
+    private bool IsOver => Column.CardCount > Column.WipLimit;
+}

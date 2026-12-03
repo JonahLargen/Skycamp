@@ -1,0 +1,16 @@
+.board {
+    /* Contains the text for screen readers, which would otherwise widen the page. */
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sc-space-4);
+    /* Room for the focus outline, which scrolling would cut off. */
+    margin: -4px;
+    padding: 4px 4px var(--sc-space-4);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+}
+
+.new-column {
+    flex: none;
+}

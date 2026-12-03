@@ -1,0 +1,55 @@
+@inherits VersionedEditor<ColumnForm>
+@implements IDialogContentComponent<ColumnEditorContent>
+@inject BoardsApiClient Boards
+
+<DialogForm Title="@(Content.Column is null ? "New column" : "Edit column")" SubmitText="@(Content.Column is null ? "Add column" : "Save")"
+            EditContext="EditContext" Error="@Error" Saving="Saving" Conflict="Conflict"
+            OnSubmit="SubmitAsync" OnResolve="ResolveAsync" OnClose="CancelAsync">
+    <FormField Id="column-name" Label="Name" For="() => Model.Name">
+        <InputText @bind-Value="Model.Name" id="@context.Input" class="input" aria-describedby="@context.Error" aria-required="true" maxlength="50" autofocus />
+    </FormField>
+    @if (Content.Column?.IsDone != true)
+    {
+        <FormField Id="column-limit" Label="Limit" Optional="true" For="() => Model.WipLimit">
+            <InputNumber @bind-Value="Model.WipLimit" id="@context.Input" class="input" aria-describedby="@($"{context.Error} column-limit-help")" min="1" max="1000" />
+            <p id="column-limit-help" class="muted">The most todos that may be in this column at once.</p>
+        </FormField>
+    }
+</DialogForm>
+
+@code {
+    [Parameter]
+    public ColumnEditorContent Content { get; set; } = null!;
+
+    protected override void OnInitialized() =>
+        Start(Content.Column is { } column ? ColumnForm.From(column) : new ColumnForm(), Content.Column?.Version);
+
+    protected override async Task<ApiResult> SaveAsync(ColumnForm model, string? version, CancellationToken cancellationToken)
+    {
+        var request = new BoardColumnRequest(model.Name.Trim(), model.WipLimit);
+
+        return Content.Column is { } column
+            ? await Boards.UpdateColumnAsync(Content.ProjectId, column.Id, version!, request, cancellationToken)
+            : await Boards.CreateColumnAsync(Content.ProjectId, request, cancellationToken);
+    }
+
+    protected override async Task<ApiResult<Versioned<ColumnForm>>> LoadLatestAsync(CancellationToken cancellationToken)
+    {
+        var board = await Boards.GetAsync(Content.ProjectId, cancellationToken);
+
+        if (!board.IsSuccess)
+        {
+            return board.Error;
+        }
+
+        return board.Data.Columns.FirstOrDefault(column => column.Id == Content.Column!.Id) is { } latest
+            ? new Versioned<ColumnForm>(ColumnForm.From(latest), latest.Version)
+            : new ApiError(ApiErrorKind.NotFound, "The column no longer exists.");
+    }
+
+    protected override IReadOnlyList<ConflictField> Compare(ColumnForm theirs, ColumnForm mine) =>
+    [
+        new("Name", theirs.Name, mine.Name),
+        new("Limit", theirs.WipLimit?.ToString(CultureInfo.CurrentCulture), mine.WipLimit?.ToString(CultureInfo.CurrentCulture))
+    ];
+}

@@ -1,0 +1,79 @@
+@inject TimeZoneService TimeZone
+
+<article class="card-item" data-card-id="@Card.Id" draggable="@(CanEdit ? "true" : "false")">
+    <div class="card-top">
+        @if (CanEdit)
+        {
+            <button type="button" class="card-title" @onclick="OnEdit">@Card.Text</button>
+            <Menu Label="@($"Move or change {Card.Text}")" AlignEnd="true" TriggerClass="card-menu">
+                <Trigger><FluentIcon Value="@(new Icons.Regular.Size20.MoreHorizontal())" Color="Color.Custom" CustomColor="currentColor" /></Trigger>
+                <ChildContent>
+                    <MenuItem Icon="@(new Icons.Regular.Size16.ArrowUp())" Disabled="Index == 0" OnClick="() => MoveAsync(Column, Index - 1)">Move up</MenuItem>
+                    <MenuItem Icon="@(new Icons.Regular.Size16.ArrowDown())" Disabled="Index >= Column.Cards.Count - 1" OnClick="() => MoveAsync(Column, Index + 1)">Move down</MenuItem>
+                    @foreach (var column in Columns.Where(column => column.Id != Column.Id))
+                    {
+                        <MenuItem @key="column.Id" Icon="@(new Icons.Regular.Size16.ArrowRight())" Disabled="column.IsFull" OnClick="() => MoveAsync(column, 0)">
+                            Move to @column.Name@(column.IsFull ? " (full)" : null)
+                        </MenuItem>
+                    }
+                    <hr />
+                    <MenuItem Icon="@(new Icons.Regular.Size16.Edit())" OnClick="OnEdit">Edit</MenuItem>
+                    <MenuItem IsDanger="true" Icon="@(new Icons.Regular.Size16.Delete())" OnClick="OnDelete">Delete</MenuItem>
+                </ChildContent>
+            </Menu>
+        }
+        else
+        {
+            <span class="card-title">@Card.Text</span>
+        }
+    </div>
+
+    @if (Card.DueDate is not null || Card.PrimaryAssigneeDisplayName is not null)
+    {
+        <div class="card-bottom">
+            @if (Card.DueDate is { } due)
+            {
+                <Chip Tone="DueTone(due)"><span class="visually-hidden">Due </span>@DateText.RelativeDay(due, TimeZone.Today)</Chip>
+            }
+            @if (Card.PrimaryAssigneeDisplayName is { } assignee)
+            {
+                <span class="card-assignee"><Avatar Name="@assignee" ImageUrl="@Card.PrimaryAssigneeAvatarUrl" Size="AvatarSize.Small" /></span>
+            }
+        </div>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public TodoItem Card { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public BoardColumn Column { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<BoardColumn> Columns { get; set; } = null!;
+
+    [Parameter]
+    public int Index { get; set; }
+
+    [Parameter]
+    public bool CanEdit { get; set; }
+
+    [Parameter]
+    public EventCallback<CardPosition> OnMove { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    private ChipTone DueTone(DateOnly due) => TodoGroups.GetState(Card, TimeZone.Today) switch
+    {
+        DueState.Overdue => ChipTone.Danger,
+        DueState.Today => ChipTone.Warning,
+        _ => ChipTone.Neutral
+    };
+
+    private Task MoveAsync(BoardColumn column, int index) => OnMove.InvokeAsync(new CardPosition(column, index));
+}

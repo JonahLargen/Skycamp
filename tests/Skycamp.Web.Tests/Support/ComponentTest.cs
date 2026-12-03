@@ -1,9 +1,13 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.FluentUI.AspNetCore.Components;
 using Skycamp.Web.Api.Activities;
+using Skycamp.Web.Api.Boards;
 using Skycamp.Web.Api.Projects;
 using Skycamp.Web.Api.Todos;
 using Skycamp.Web.Api.Workspaces;
@@ -33,7 +37,14 @@ public abstract class ComponentTest : BunitContext
         Services.AddTransient(_ => new ProjectsApiClient(Api.CreateClient()));
         Services.AddTransient(_ => new ProjectMembersApiClient(Api.CreateClient()));
         Services.AddTransient(_ => new TodosApiClient(Api.CreateClient()));
+        Services.AddTransient(_ => new BoardsApiClient(Api.CreateClient()));
         Services.AddTransient(_ => new ActivitiesApiClient(Api.CreateClient()));
+
+        Services.AddSingleton(provider => new CurrentUserTokenAccessor(provider.GetRequiredService<AuthenticationStateProvider>(), null!));
+        Services.AddSingleton(provider => new FeedConnectionFactory(
+            new ConfigurationBuilder().AddInMemoryCollection([new("services:apiservice:http:0", "http://127.0.0.1:1")]).Build(),
+            provider.GetRequiredService<CurrentUserTokenAccessor>(),
+            NullLogger<FeedConnection>.Instance));
 
         var authorization = AddAuthorization();
         authorization.SetAuthorized("Alice Archer");

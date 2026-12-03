@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Skycamp.Web.Components.Todos;
 
-public sealed record TodoEditorContent(Guid ProjectId, TodoItem? Todo, IReadOnlyList<ProjectMember> People);
+public sealed record TodoEditorContent(Guid ProjectId, TodoItem? Todo, IReadOnlyList<ProjectMember> People, Guid? ColumnId = null);
 
 public sealed class TodoForm
 {

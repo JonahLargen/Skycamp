@@ -40,6 +40,10 @@ public sealed record TodoItem
 
 public sealed record TodoPage(List<TodoItem> Todos, string? NextCursor);
 
-public sealed record TodoRequest(string Text, DateOnly? DueDate, string? PrimaryAssigneeId, string? Notes);
+public sealed record TodoRequest(string Text, DateOnly? DueDate, string? PrimaryAssigneeId, string? Notes)
+{
+    // Only for new todos. Without it the API chooses the first column.
+    public Guid? ColumnId { get; init; }
+}
 
 public sealed record ToggleTodoResponse(bool IsCompleted);
